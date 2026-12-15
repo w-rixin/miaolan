@@ -256,7 +256,7 @@ void TestIntegration::controllerExportImport()
 
     // 导出后改动设置，再导入应恢复为导出时内容（整体替换根对象）。
     store.setValue(QStringLiteral("zoom"), 7);
-    QVERIFY(store.value(QStringLiteral("zoom")).isDefined());
+    QVERIFY(!store.value(QStringLiteral("zoom")).isUndefined());
     QVERIFY(controller.importConfig(bundlePath, &error));
     QCOMPARE(imported.count(), 1);
     QVERIFY(store.value(QStringLiteral("zoom")).isUndefined());

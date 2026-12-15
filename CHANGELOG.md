@@ -1,5 +1,9 @@
 # 变更记录
 
+## 1.3.5 — 2026-12-16
+
+- 修复 `test_integration` 使用 Qt 5.12 不存在的 `QJsonValue::isDefined()`（改用 `!isUndefined()`）
+
 ## 1.3.4 — 2026-12-16
 
 - 修复 `MainWindowTools.cpp` 缺少 `<QMenuBar>` 头文件导致编译失败
