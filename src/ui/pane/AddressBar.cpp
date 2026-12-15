@@ -1,12 +1,14 @@
 #include "ui/pane/AddressBar.h"
 
 #include <QEvent>
+#include <QKeySequence>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
 #include <QShortcut>
 #include <QSignalBlocker>
 #include <QSizePolicy>
+#include <QStyle>
 #include <QToolButton>
 
 namespace miaolan {

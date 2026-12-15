@@ -2,6 +2,7 @@
 
 #include "ui/fileview/IconProvider.h"
 
+#include <QAbstractItemView>
 #include <QAction>
 #include <QHash>
 #include <QMenu>

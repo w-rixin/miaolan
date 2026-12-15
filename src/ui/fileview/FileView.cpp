@@ -2,6 +2,7 @@
 
 #include "ui/fileview/FileItemDelegate.h"
 
+#include <QAbstractItemView>
 #include <QAction>
 #include <QHeaderView>
 #include <QListView>

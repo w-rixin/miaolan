@@ -1,5 +1,9 @@
 # 变更记录
 
+## 0.3.3 — 2026-12-15
+
+- 兼容 Qt 5.12：UI 层补齐显式头文件（`QTableView` / `QListView` / `QKeySequence` / `QStyle` / `QAbstractItemView`），不再依赖高版本头文件的间接包含
+
 ## 0.3.2 — 2026-12-15
 
 - 兼容 Qt 5.12：侧栏「视频」目录改用 `QStandardPaths::MoviesLocation`（`VideosLocation` 在该版本不存在）

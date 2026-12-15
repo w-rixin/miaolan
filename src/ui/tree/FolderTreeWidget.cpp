@@ -2,6 +2,7 @@
 
 #include "ui/tree/FolderTreeModel.h"
 
+#include <QAbstractItemView>
 #include <QHeaderView>
 
 namespace miaolan {

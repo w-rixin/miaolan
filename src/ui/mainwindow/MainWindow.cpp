@@ -7,6 +7,7 @@
 #include "ui/sidebar/SidebarWidget.h"
 
 #include <QAction>
+#include <QKeySequence>
 #include <QCoreApplication>
 #include <QHBoxLayout>
 #include <QLabel>
