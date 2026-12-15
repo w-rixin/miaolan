@@ -22,13 +22,13 @@ QString normalizePath(const QString &rawPath, const QString &baseDir)
 {
     const QString home = QDir::homePath();
     const QString trimmed = rawPath.trimmed();
-    if (ArchiveNavigator::isArchivePath(trimmed)) {
+    if (services::ArchiveNavigator::isArchivePath(trimmed)) {
         QString archiveFile;
         QString inner;
-        if (!ArchiveNavigator::parsePath(trimmed, &archiveFile, &inner)) {
+        if (!services::ArchiveNavigator::parsePath(trimmed, &archiveFile, &inner)) {
             return QString();
         }
-        return ArchiveNavigator::makePath(archiveFile, inner);
+        return services::ArchiveNavigator::makePath(archiveFile, inner);
     }
     QString cleaned = path::clean(path::expandHome(trimmed, home));
     if (cleaned.isEmpty()) {
@@ -38,10 +38,10 @@ QString normalizePath(const QString &rawPath, const QString &baseDir)
         cleaned = path::clean(path::child(baseDir, cleaned));
     }
     // 本地压缩包文件：进入只读浏览伪路径（列表由 DirectoryLoader 映射包内条目）。
-    if (ArchiveNavigator::isArchiveFileName(path::displayName(cleaned))) {
+    if (services::ArchiveNavigator::isArchiveFileName(path::displayName(cleaned))) {
         const QFileInfo info(cleaned);
         if (info.exists() && info.isFile()) {
-            return ArchiveNavigator::makePath(cleaned, QString());
+            return services::ArchiveNavigator::makePath(cleaned, QString());
         }
     }
     return cleaned;
@@ -264,7 +264,7 @@ void PaneController::reload(bool keepContent)
     }
     m_loading = true;
     m_loadSeq = services::DirectoryLoader::nextRequestId();
-    if (m_watcher && !ArchiveNavigator::isArchivePath(tab.path)) {
+    if (m_watcher && !services::ArchiveNavigator::isArchivePath(tab.path)) {
         m_watcher->watchPath(tab.path);
     }
     emit viewChanged();

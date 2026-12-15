@@ -1,5 +1,9 @@
 # 变更记录
 
+## 0.7.7 — 2026-12-16
+
+- 修复 0.7.6 编译失败：`PaneController.cpp` 内 `ArchiveNavigator` 未限定 `services::` 命名空间（匿名命名空间 `normalizePath` 与 `reload` 共 6 处）
+
 ## 0.7.6 — 2026-12-16
 
 M3 压缩包只读浏览与解压（8 项）：
