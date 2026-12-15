@@ -23,6 +23,7 @@
 #include <atomic>
 
 using namespace miaolan;
+using namespace miaolan::commands;
 using namespace miaolan::domain;
 using namespace miaolan::services;
 

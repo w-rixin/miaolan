@@ -1,5 +1,9 @@
 # 变更记录
 
+## 1.0.4 — 2026-12-16
+
+- 修复 `test_search.cpp` 新用例缺少 `using namespace miaolan::commands;`，`QuickSearchController`/`PaneController` 无法解析
+
 ## 1.0.3 — 2026-12-16
 
 - 修复 `QuickSearchPanelSearch.cpp` 缺少 `<QTimer>` 头文件导致 `QTimer` 不完整类型编译失败
