@@ -42,7 +42,7 @@ QuickSearchController::QuickSearchController(services::SearchService *search,
 
     m_previewController = new PreviewController(m_preview, this);
     connect(m_previewController, &PreviewController::previewUpdated, this,
-            [this](quint64, const domain::PreviewData &preview) { emit previewChanged(preview); });
+            [this](quint64, const domain::PreviewData &data) { emit previewChanged(data); });
 
     if (m_search) {
         connect(m_search, &services::SearchService::searchFinished, this,

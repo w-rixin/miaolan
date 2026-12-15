@@ -1,5 +1,9 @@
 # 变更记录
 
+## 1.0.2 — 2026-12-16
+
+- 修复 `QuickSearchController.cpp` 中 lambda 参数 `preview` 遮蔽构造函数参数触发 `-Wshadow`（重命名为 `data`）
+
 ## 1.0.1 — 2026-12-16
 
 - 修复 1.0.0 仍残留的多余闭合花括号：`PaneControllerSelection.cpp` 在 `selectByPattern` 后误闭合 `namespace commands`，导致 `parentDirectory/revealPath` 定义失去类作用域
