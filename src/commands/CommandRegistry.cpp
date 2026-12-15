@@ -5,6 +5,22 @@
 
 namespace miaolan {
 namespace commands {
+namespace {
+
+bool isValidShortcut(const QKeySequence &sequence)
+{
+    if (sequence.isEmpty()) {
+        return false;
+    }
+    for (int i = 0; i < sequence.count(); ++i) {
+        if (sequence[i] == Qt::Key_unknown) {
+            return false;
+        }
+    }
+    return true;
+}
+
+} // namespace
 
 CommandRegistry::CommandRegistry(QObject *parent)
     : QObject(parent)
@@ -148,8 +164,8 @@ QStringList CommandRegistry::applyShortcutOverrides(const QJsonObject &object)
         QKeySequence sequence;
         if (!text.isEmpty()) {
             sequence = QKeySequence::fromString(text, QKeySequence::PortableText);
-            if (sequence.isEmpty()) {
-                continue; // 无法解析的值直接忽略，按未配置处理
+            if (!isValidShortcut(sequence)) {
+                continue; // 无法解析的值（未知键名等）直接忽略，按未配置处理
             }
         }
         if (setShortcutOverride(id, sequence)) {

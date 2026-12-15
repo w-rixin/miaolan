@@ -293,14 +293,16 @@ void TestCustomize::toolbarDefaultsAndEditing()
     QCOMPARE(controller.items().size(), 13);
 
     QVERIFY(controller.addItem(QStringLiteral("file.paste"), &error));
-    QCOMPARE(controller.items().size(), 14);
+    // 末尾分隔线无意义：追加命令时顶替它。
+    QCOMPARE(controller.items().size(), 13);
+    QCOMPARE(controller.items().last(), QStringLiteral("file.paste"));
 
-    // 上移穿过分隔线后，末尾分隔线被规范化去掉。
+    // 上移一位：与 file.copy 交换位置。
     const int pasteIndex = controller.items().indexOf(QStringLiteral("file.paste"));
     QVERIFY(pasteIndex > 0);
     QVERIFY(controller.moveItem(pasteIndex, -1, &error));
     QCOMPARE(controller.items().size(), 13);
-    const QStringList expectedTail{QStringLiteral("file.copy"), QStringLiteral("file.paste")};
+    const QStringList expectedTail{QStringLiteral("file.paste"), QStringLiteral("file.copy")};
     QCOMPARE(controller.items().mid(controller.items().size() - 2), expectedTail);
 
     QVERIFY(!controller.moveItem(0, -1, &error));
@@ -308,7 +310,8 @@ void TestCustomize::toolbarDefaultsAndEditing()
     QVERIFY(controller.moveItem(0, 0, &error));
 
     QVERIFY(controller.removeAt(controller.items().size() - 1, &error));
-    QVERIFY(!controller.items().contains(QStringLiteral("file.paste")));
+    QVERIFY(controller.items().contains(QStringLiteral("file.paste")));
+    QVERIFY(!controller.items().contains(QStringLiteral("file.copy")));
     QVERIFY(!controller.removeAt(-1, &error));
 
     const QStringList messy{QStringLiteral("|"),        QStringLiteral("nav.back"),
