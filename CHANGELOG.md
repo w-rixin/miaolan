@@ -1,5 +1,16 @@
 # 变更记录
 
+## 0.9.0 — 2026-12-16
+
+- M4 快速检索内核（移植秒搜索引链路）：`IndexStore`（SQLite 索引库，sources/entries/changes 三表 + WAL，`PRAGMA user_version` 版本化并拒绝更高版本库）
+- `MemoryIndex`（文件名二元组倒排索引：多关键词与关系、引号短语、前缀优先排序、扩展名/类型分类/仅文件夹/目录前缀/大小/时间筛选、按名+大小重复项分组）
+- `LocalScanner`（后台全量扫描：隐藏项与默认/自定义排除规则、符号链接不跟进、按 size/mtime 增量写入、清理失效根与过期条目、可取消并汇报进度；目录级增量刷新会递归补全新出现的子目录）
+- `SearchEngine`（从索引库重建/按变更日志增量同步内存索引，变更积压过多自动完整重建，并清理已同步日志）
+- `SearchService`（单线程写池串行扫描/增量刷新，查询池并发异步查询并回主线程发 `searchFinished`，结果上限截断标记）
+- `InotifyTreeWatcher`（递归 inotify 监听根目录与子目录：目录新建/移入自动挂监视、移出/删除清理监视、隐藏与排除目录跳过、队列溢出/根失效触发重扫）
+- 单元测试 `test_search`（索引库持久化/子树删除/schema 拒绝、内存索引查询与筛选、扫描排除/增量/取消、服务增量同步含新建多级目录与目录改名、异步查询与截断）
+- 构建依赖接入 SQLite3（CI 安装 `libsqlite3-dev`，deb 依赖增加 `libsqlite3-0`）
+
 ## 0.8.3 — 2026-12-16
 
 - 修复 0.8.2 编译失败：拆分后的 `ArchiveReader.cpp` 补回 `<archive.h>`/`<archive_entry.h>`，`qstrcasecmp` 改用 `::strcasecmp`（`<strings.h>`）

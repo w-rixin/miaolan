@@ -17,6 +17,7 @@ endif()
 
 find_package(Qt5 5.12 REQUIRED COMPONENTS Core Gui Widgets Network)
 find_package(LibArchive REQUIRED)
+find_package(SQLite3 REQUIRED)
 
 # VERSION → 生成版本头（main.cpp 与测试使用，禁止手写版本号）
 configure_file(
@@ -51,6 +52,7 @@ add_library(miaolan_core STATIC
     src/infra/TextCodec.cpp
     src/infra/WildcardMatcher.cpp
     src/platform/linux/DesktopLauncher.cpp
+    src/platform/linux/InotifyTreeWatcher.cpp
     src/platform/linux/InotifyWatcher.cpp
     src/platform/linux/SingleInstance.cpp
     src/platform/linux/Trash.cpp
@@ -75,6 +77,13 @@ add_library(miaolan_core STATIC
     src/services/preview/PreviewText.cpp
     src/services/preview/ThumbnailCache.cpp
     src/services/rename/RenamePlan.cpp
+    src/services/search/IndexStore.cpp
+    src/services/search/IndexStoreEntries.cpp
+    src/services/search/LocalScanner.cpp
+    src/services/search/MemoryIndex.cpp
+    src/services/search/SearchEngine.cpp
+    src/services/search/SearchFilter.cpp
+    src/services/search/SearchService.cpp
     src/services/rename/RenameTemplate.cpp
     src/services/settings/SettingsStore.cpp
     src/ui/dialogs/BatchRenameDialog.cpp
@@ -110,10 +119,11 @@ target_include_directories(miaolan_core PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}/src"
     "${CMAKE_CURRENT_BINARY_DIR}/generated"
     ${LibArchive_INCLUDE_DIRS}
+    ${SQLite3_INCLUDE_DIRS}
 )
 target_compile_options(miaolan_core PRIVATE -Wall -Wextra -Wpedantic -Wshadow -Werror)
 target_link_libraries(miaolan_core PUBLIC Qt5::Core Qt5::Gui Qt5::Widgets Qt5::Network
-                      ${LibArchive_LIBRARIES})
+                      ${LibArchive_LIBRARIES} ${SQLite3_LIBRARIES})
 
 add_executable(miaolan src/main.cpp)
 target_link_libraries(miaolan PRIVATE miaolan_core)
@@ -145,6 +155,10 @@ if(BUILD_TESTING)
     add_executable(test_archive tests/unit/test_archive.cpp)
     target_link_libraries(test_archive PRIVATE miaolan_core Qt5::Test)
     add_test(NAME archive COMMAND test_archive)
+
+    add_executable(test_search tests/unit/test_search.cpp)
+    target_link_libraries(test_search PRIVATE miaolan_core Qt5::Test)
+    add_test(NAME search COMMAND test_search)
 endif()
 
 include(cmake/MiaolanPackaging.cmake)
