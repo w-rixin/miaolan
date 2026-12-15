@@ -1,5 +1,9 @@
 # 变更记录
 
+## 1.4.4 — 2026-12-16
+
+- 修复 `test_layout` 缺少 `using namespace miaolan::services;` 导致 `DirectoryLoader`/`SettingsStore` 未声明（编译失败）
+
 ## 1.4.3 — 2026-12-16
 
 - M5 批次 4：命名布局另存/切换——`LayoutConfig` 增加 `previewVisible`；`PaneController::applyState` 整体应用标签布局（空面板/空路径回退主目录、活动标签夹紧、清空选择并重载目录）；`WorkspaceController::applyLayout` 应用面板标签、双栏/活动面板、分栏比例与预览可见性并发出 `layoutApplied`
