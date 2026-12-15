@@ -2,6 +2,7 @@
 #include "domain/FileMetadata.h"
 #include "services/metadata/MetadataStore.h"
 
+#include <QByteArray>
 #include <QSignalSpy>
 #include <QStringList>
 #include <QTemporaryDir>

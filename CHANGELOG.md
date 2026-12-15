@@ -1,5 +1,9 @@
 # 变更记录
 
+## 1.2.1 — 2026-12-16
+
+- 修复 `MetadataDialog.cpp` 缺少 `<QLabel>` 头文件导致编译失败；`test_metadata.cpp` 补 `<QByteArray>`
+
 ## 1.2.0 — 2026-12-16
 
 - 修复 `DuplicateFinder.cpp` 缺少 `<QDateTime>` 头文件导致编译失败
