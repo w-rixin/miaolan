@@ -241,7 +241,7 @@ void OperationEngine::startNext()
 
     OperationEngine *self = this;
     const std::shared_ptr<std::atomic_bool> alive = m_alive;
-    m_pool->start(new infra::FunctionRunnable([self, alive, task, control]() {
+    m_pool->start(new infra::FunctionRunnable([self, alive, task, taskId, control]() {
         TaskOutcome outcome = self->executeTask(task, *control);
         if (!alive->load()) {
             return;
