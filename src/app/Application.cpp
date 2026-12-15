@@ -5,6 +5,7 @@
 #include "domain/LayoutConfig.h"
 #include "infra/Logger.h"
 #include "services/browse/Favorites.h"
+#include "services/filesystem/ArchiveReader.h"
 #include "services/filesystem/DirectoryLoader.h"
 #include "services/operations/OperationEngine.h"
 #include "services/preview/PreviewService.h"
@@ -24,6 +25,7 @@ Application::Application(int &argc, char **argv)
 {
     setApplicationDisplayName(QStringLiteral("秒览"));
     setQuitOnLastWindowClosed(true);
+    services::ArchiveReader::ensureUtf8Locale();
 }
 
 // 析构放在这里：此时各服务类型均已是完整类型，unique_ptr 才能正确析构。

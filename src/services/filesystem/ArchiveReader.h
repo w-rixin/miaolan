@@ -21,6 +21,10 @@ struct ArchiveEntryInfo {
 class ArchiveReader
 {
 public:
+    // 确保进程字符集为 UTF-8（libarchive 文件名转换目标取当前 locale；
+    // C/POSIX locale 下中文文件名会转换失败被丢弃）。进程内首次调用生效。
+    static void ensureUtf8Locale();
+
     static bool isArchiveFileName(const QString &name);
 
     static bool list(const QString &archivePath, QList<ArchiveEntryInfo> *entries, QString *error);

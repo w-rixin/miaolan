@@ -59,6 +59,8 @@ add_library(miaolan_core STATIC
     src/services/browse/PlacesProvider.cpp
     src/services/filesystem/ArchiveNavigator.cpp
     src/services/filesystem/ArchiveReader.cpp
+    src/services/filesystem/ArchiveReaderExtract.cpp
+    src/services/filesystem/ArchiveReaderSupport.cpp
     src/services/filesystem/DirectoryLoader.cpp
     src/services/filesystem/EntryInspector.cpp
     src/services/operations/FileOps.cpp

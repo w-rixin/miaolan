@@ -239,7 +239,7 @@ void TestArchive::navigatorPseudoPaths()
 
     const QString pseudoDir = ArchiveNavigator::makePath(m_zip, QStringLiteral("dir/sub"));
     QCOMPARE(pseudoDir, QStringLiteral("archive:") + m_zip + QStringLiteral("!/dir/sub"));
-    QCOMPARE(path::clean(QStringLiteral("archive:") + m_zip + QStringLiteral("!/dir/../sub/./")),
+    QCOMPARE(path::clean(QStringLiteral("archive:") + m_zip + QStringLiteral("!/x/../dir/sub/./")),
              pseudoDir);
     QCOMPARE(path::displayName(pseudoDir), QStringLiteral("sub"));
     const QString root = ArchiveNavigator::makePath(m_zip, QString());
