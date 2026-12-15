@@ -148,7 +148,7 @@ void TestRename::planConflictAndInvalidNames()
     emptyResult.useRegex = true;
     emptyResult.regexPattern = QStringLiteral(".*");
     emptyResult.regexReplacement = QString();
-    plan = buildRenamePlan({QStringLiteral("a.txt")}, {QStringLiteral("a.txt")}, emptyResult,
+    plan = buildRenamePlan({QStringLiteral("noext")}, {QStringLiteral("noext")}, emptyResult,
                            QStringLiteral("20261216"));
     QVERIFY(!plan.items.at(0).error.isEmpty());
 }
