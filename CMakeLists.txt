@@ -33,6 +33,7 @@ add_library(miaolan_core STATIC
     src/commands/FileActions.cpp
     src/commands/FileActionsArchive.cpp
     src/commands/FindToolsController.cpp
+    src/commands/MetadataController.cpp
     src/commands/PaneController.cpp
     src/commands/PaneControllerSelection.cpp
     src/commands/PaneControllerSettings.cpp
@@ -67,6 +68,7 @@ add_library(miaolan_core STATIC
     src/services/filesystem/ArchiveReaderSupport.cpp
     src/services/filesystem/DirectoryLoader.cpp
     src/services/filesystem/EntryInspector.cpp
+    src/services/metadata/MetadataStore.cpp
     src/services/operations/FileOps.cpp
     src/services/operations/OperationEngine.cpp
     src/services/operations/OperationWorker.cpp
@@ -95,6 +97,7 @@ add_library(miaolan_core STATIC
     src/ui/dialogs/DuplicateFilesDialog.cpp
     src/ui/dialogs/ImageViewerDialog.cpp
     src/ui/dialogs/IndexSettingsDialog.cpp
+    src/ui/dialogs/MetadataDialog.cpp
     src/ui/dialogs/OpenWithDialog.cpp
     src/ui/dialogs/PropertiesDialog.cpp
     src/ui/dialogs/RecursiveFindDialog.cpp
@@ -104,6 +107,7 @@ add_library(miaolan_core STATIC
     src/ui/fileview/FileView.cpp
     src/ui/fileview/FileViewInteraction.cpp
     src/ui/fileview/IconProvider.cpp
+    src/ui/fileview/MetadataVisuals.cpp
     src/ui/mainwindow/MainWindow.cpp
     src/ui/mainwindow/MainWindowArchive.cpp
     src/ui/mainwindow/MainWindowBatchRename.cpp
@@ -174,6 +178,10 @@ if(BUILD_TESTING)
     add_executable(test_find tests/unit/test_find.cpp)
     target_link_libraries(test_find PRIVATE miaolan_core Qt5::Test)
     add_test(NAME find COMMAND test_find)
+
+    add_executable(test_metadata tests/unit/test_metadata.cpp)
+    target_link_libraries(test_metadata PRIVATE miaolan_core Qt5::Test)
+    add_test(NAME metadata COMMAND test_metadata)
 endif()
 
 include(cmake/MiaolanPackaging.cmake)

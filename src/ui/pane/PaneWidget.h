@@ -39,6 +39,7 @@ public:
     void setActive(bool active);
     bool isActive() const { return m_active; }
     void setPreviewVisible(bool visible);
+    void openMetadataDialog();
 
 private slots:
     void refreshTabs();

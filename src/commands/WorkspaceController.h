@@ -19,6 +19,7 @@ namespace commands {
 
 class CommandRegistry;
 class FileActions;
+class MetadataController;
 class PaneController;
 class PreviewController;
 class TreeController;
@@ -56,6 +57,8 @@ public:
     FileActions *fileActions() const { return m_fileActions; }
     TreeController *treeController() const { return m_tree; }
     PreviewController *previewController(int index) const;
+    MetadataController *metadataController() const { return m_metadata; }
+    void setMetadataController(MetadataController *metadata) { m_metadata = metadata; }
 
     bool previewVisible() const { return m_previewVisible; }
     void setPreviewVisible(bool visible);
@@ -76,6 +79,7 @@ private:
     PaneController *m_panes[2] = {nullptr, nullptr};
     TreeController *m_tree = nullptr;
     FileActions *m_fileActions = nullptr;
+    MetadataController *m_metadata = nullptr;
     PreviewController *m_previewControllers[2] = {nullptr, nullptr};
     QList<int> m_splitterSizes;
     int m_activePane = 0;

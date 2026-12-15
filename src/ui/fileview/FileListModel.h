@@ -1,6 +1,7 @@
 #pragma once
 
 #include "domain/FileEntry.h"
+#include "domain/FileMetadata.h"
 #include "domain/ViewOrder.h"
 
 #include <QAbstractTableModel>
@@ -11,6 +12,9 @@
 class QMimeData;
 
 namespace miaolan {
+namespace commands {
+class MetadataController;
+}
 namespace ui {
 
 // 文件列表模型：持有条目与不可变可见顺序快照；分组时在条目行前插入组头行。
@@ -23,6 +27,10 @@ public:
         EntryIndexRole = Qt::UserRole + 1,
         GroupRowRole,
         GroupTitleRole,
+        MetadataRatingRole,
+        MetadataTagsRole,
+        MetadataColorRole,
+        MetadataDescriptionRole,
     };
 
     struct Row {
@@ -55,12 +63,17 @@ public:
     void setDragSourceId(const QString &id) { m_dragSourceId = id; }
     QString dragSourceId() const { return m_dragSourceId; }
 
+    // 元数据（标签/星级/颜色/描述）：由 MetadataController 按绝对路径查询，变更时刷新整表。
+    void setMetadataController(commands::MetadataController *metadata);
+    void refreshMetadata();
+
     QStringList mimeTypes() const override;
     QMimeData *mimeData(const QModelIndexList &indexes) const override;
     Qt::DropActions supportedDragActions() const override;
 
 private:
     void rebuildRows();
+    domain::FileMetadata metadataFor(const domain::FileEntry &entry) const;
 
     QList<domain::FileEntry> m_entries;
     domain::ViewOrder m_order;
@@ -68,6 +81,7 @@ private:
     QString m_directoryPath;
     QString m_dragSourceId;
     bool m_hideGroupHeaders = false;
+    commands::MetadataController *m_metadata = nullptr;
 };
 
 } // namespace ui

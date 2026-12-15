@@ -13,12 +13,14 @@ namespace miaolan {
 namespace commands {
 class CommandRegistry;
 class FindToolsController;
+class MetadataController;
 class QuickSearchController;
 class WorkspaceController;
 }
 namespace services {
 class DirectoryLoader;
 class Favorites;
+class MetadataStore;
 class OperationEngine;
 class PreviewService;
 class SearchService;
@@ -49,6 +51,8 @@ private:
     std::unique_ptr<services::OperationEngine> m_engine;
     std::unique_ptr<services::PreviewService> m_preview;
     std::unique_ptr<services::SearchService> m_search;
+    std::unique_ptr<services::MetadataStore> m_metadataStore;
+    std::unique_ptr<commands::MetadataController> m_metadata;
     std::unique_ptr<commands::QuickSearchController> m_quickSearch;
     std::unique_ptr<commands::FindToolsController> m_findTools;
     std::unique_ptr<services::Favorites> m_favorites;

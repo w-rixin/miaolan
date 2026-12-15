@@ -95,6 +95,16 @@ void FileView::setViewMode(domain::ViewMode mode)
     m_stack->setCurrentIndex(mode == domain::ViewMode::Icons ? 1 : 0);
 }
 
+void FileView::setMetadataController(commands::MetadataController *metadata)
+{
+    m_model->setMetadataController(metadata);
+}
+
+void FileView::refreshMetadata()
+{
+    m_model->refreshMetadata();
+}
+
 void FileView::setSortState(domain::SortField field, domain::SortOrder order)
 {
     m_details->horizontalHeader()->setSortIndicator(

@@ -1,5 +1,6 @@
 #include "ui/pane/PaneWidget.h"
 
+#include "commands/MetadataController.h"
 #include "commands/PaneController.h"
 #include "commands/PreviewController.h"
 #include "commands/WorkspaceController.h"
@@ -89,6 +90,7 @@ void PaneWidget::buildUi()
     contentLayout->addLayout(filterRow);
 
     m_fileView = new FileView(content);
+    m_fileView->setMetadataController(m_workspace ? m_workspace->metadataController() : nullptr);
     contentLayout->addWidget(m_fileView, 1);
 
     auto *statusRow = new QHBoxLayout();
@@ -186,6 +188,13 @@ void PaneWidget::connectSignals()
     connect(m_fileView, &FileView::contextMenuRequested, this,
             &PaneWidget::onContextMenuRequested);
     connect(m_fileView, &FileView::filesDropped, this, &PaneWidget::onFilesDropped);
+    if (commands::MetadataController *metadata =
+            m_workspace ? m_workspace->metadataController() : nullptr) {
+        connect(metadata, &commands::MetadataController::metadataChanged, this,
+                [this](const QString &) { m_fileView->refreshMetadata(); });
+        connect(metadata, &commands::MetadataController::cacheReloaded, this,
+                [this]() { m_fileView->refreshMetadata(); });
+    }
 
     connect(m_groupCombo, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
             [this, ctrl](int index) {

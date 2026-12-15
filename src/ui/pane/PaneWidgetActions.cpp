@@ -1,8 +1,10 @@
 #include "ui/pane/PaneWidget.h"
 
 #include "commands/FileActions.h"
+#include "commands/MetadataController.h"
 #include "commands/PaneController.h"
 #include "commands/WorkspaceController.h"
+#include "ui/dialogs/MetadataDialog.h"
 #include "ui/fileview/FileView.h"
 
 #include <QAction>
@@ -65,6 +67,8 @@ void PaneWidget::onContextMenuRequested(const QPoint &globalPos, int entryIndex)
         add(QStringLiteral("file.delete"), tr("永久删除"));
         menu.addSeparator();
         add(QStringLiteral("file.properties"), tr("属性"));
+        QAction *metadataAction = menu.addAction(tr("标注…"));
+        connect(metadataAction, &QAction::triggered, this, &PaneWidget::openMetadataDialog);
         menu.addSeparator();
     }
     add(QStringLiteral("file.paste"), tr("粘贴"));
@@ -77,6 +81,23 @@ void PaneWidget::onContextMenuRequested(const QPoint &globalPos, int entryIndex)
     menu.addSeparator();
     add(QStringLiteral("nav.refresh"), tr("刷新"));
     menu.exec(globalPos);
+}
+
+void PaneWidget::openMetadataDialog()
+{
+    if (!m_workspace || !m_workspace->metadataController()) {
+        return;
+    }
+    commands::PaneController *ctrl = controller();
+    if (!ctrl) {
+        return;
+    }
+    const QStringList paths = ctrl->selectedPaths();
+    if (paths.isEmpty()) {
+        return;
+    }
+    MetadataDialog dialog(m_workspace->metadataController(), paths, this);
+    dialog.exec();
 }
 
 void PaneWidget::onFilesDropped(const QStringList &paths, const QString &targetDir, bool copy)

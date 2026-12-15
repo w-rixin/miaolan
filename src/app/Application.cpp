@@ -2,6 +2,7 @@
 
 #include "commands/CommandRegistry.h"
 #include "commands/FindToolsController.h"
+#include "commands/MetadataController.h"
 #include "commands/QuickSearchController.h"
 #include "commands/WorkspaceController.h"
 #include "domain/LayoutConfig.h"
@@ -9,6 +10,7 @@
 #include "services/browse/Favorites.h"
 #include "services/filesystem/ArchiveReader.h"
 #include "services/filesystem/DirectoryLoader.h"
+#include "services/metadata/MetadataStore.h"
 #include "services/operations/OperationEngine.h"
 #include "services/preview/PreviewService.h"
 #include "services/search/SearchService.h"
@@ -103,6 +105,19 @@ int Application::run()
     m_quickSearch = std::make_unique<commands::QuickSearchController>(
         m_search.get(), m_preview.get(), m_settings.get());
     m_findTools = std::make_unique<commands::FindToolsController>();
+
+    m_metadataStore =
+        std::make_unique<services::MetadataStore>(dataBase + QStringLiteral("/metadata.db"));
+    m_metadata = std::make_unique<commands::MetadataController>(m_metadataStore.get());
+    QString metadataError;
+    if (m_metadataStore->open(&metadataError)) {
+        if (!m_metadata->load(&metadataError)) {
+            qWarning().noquote() << QStringLiteral("读取标注元数据失败：%1").arg(metadataError);
+        }
+    } else {
+        qWarning().noquote() << QStringLiteral("打开标注元数据库失败：%1").arg(metadataError);
+    }
+    m_workspace->setMetadataController(m_metadata.get());
 
     m_window = new ui::MainWindow(m_workspace.get(), m_commands.get(), m_quickSearch.get(),
                                   m_findTools.get());

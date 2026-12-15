@@ -2,10 +2,12 @@
 
 #include "domain/FileTypes.h"
 #include "domain/ViewTypes.h"
+#include "ui/fileview/MetadataVisuals.h"
 #include "infra/FormatUtils.h"
 #include "infra/PathUtils.h"
 #include "ui/fileview/IconProvider.h"
 
+#include <QColor>
 #include <QDataStream>
 #include <QIODevice>
 #include <QMimeData>
@@ -184,10 +186,25 @@ QVariant FileListModel::data(const QModelIndex &index, int role) const
     }
 
     switch (role) {
+    case MetadataRatingRole:
+        return metadataFor(entry).rating;
+    case MetadataTagsRole:
+        return metadataFor(entry).tags;
+    case MetadataColorRole:
+        return metadataFor(entry).color;
+    case MetadataDescriptionRole:
+        return metadataFor(entry).description;
+    case Qt::ForegroundRole: {
+        const QColor color = metadataColor(metadataFor(entry).color);
+        return color.isValid() ? QVariant(color) : QVariant();
+    }
     case Qt::DisplayRole:
         switch (index.column()) {
-        case static_cast<int>(domain::Column::Name):
-            return entry.name;
+        case static_cast<int>(domain::Column::Name): {
+            const domain::FileMetadata meta = metadataFor(entry);
+            const QString stars = metadataStars(meta.rating);
+            return stars.isEmpty() ? entry.name : entry.name + QStringLiteral(" ") + stars;
+        }
         case static_cast<int>(domain::Column::Size):
             return entry.isDir ? QString() : infra::formatByteSize(entry.size);
         case static_cast<int>(domain::Column::Type):
@@ -209,7 +226,7 @@ QVariant FileListModel::data(const QModelIndex &index, int role) const
         return static_cast<int>(Qt::AlignLeft | Qt::AlignVCenter);
     case Qt::ToolTipRole:
         if (index.column() == static_cast<int>(domain::Column::Name)) {
-            return entry.name;
+            return metadataTooltip(entry.name, metadataFor(entry));
         }
         return QVariant();
     default:

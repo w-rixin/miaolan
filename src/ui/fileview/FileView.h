@@ -16,6 +16,9 @@ class QStackedWidget;
 class QTableView;
 
 namespace miaolan {
+namespace commands {
+class MetadataController;
+}
 namespace ui {
 
 // 文件视图容器：详细信息（QTableView，支持组头/列配置/排序点击）与大图标（QListView）两页共用同一模型。
@@ -40,6 +43,8 @@ public:
     void setSelectedNames(const QStringList &names);
     void setDirectoryPath(const QString &dir);
     void setDragSourceId(const QString &id);
+    void setMetadataController(commands::MetadataController *metadata);
+    void refreshMetadata();
 
 signals:
     void sortRequested(domain::SortField field);

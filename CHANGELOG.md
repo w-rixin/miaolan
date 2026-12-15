@@ -1,5 +1,16 @@
 # 变更记录
 
+## 1.1.9 — 2026-12-16
+
+- 修复 1.1.1 的 CMake 源清单引用了未入库的 `FileListModelMeta.cpp`，导致 CI 生成的核心静态库缺少目标文件、全部测试链接失败
+- 新增 `domain::FileMetadata` 与 `MetadataStore`：SQLite `metadata.db` 保存标签/星级/颜色/描述，含 schema 版本闸门、标签 JSON 序列化与全量读取
+- 新增 `MetadataController` 命令层：内存缓存、标签去重/星级 0–5 夹取/预设颜色校验/清空即删除，并发出 `metadataChanged` 刷新列表
+- 新增 `MetadataVisuals`：六种预设颜色映射为列表前景色、下拉色块图标与中文名，以及星级文本与工具提示拼装
+- 文件列表呈现元数据：名称列追加星级、整行前景色着色、工具提示展示标签/星级/颜色/描述；元数据方法拆分到 `FileListModelMeta.cpp`
+- 新增 `MetadataDialog` 标注对话框与文件面板右键「标注…」入口：支持多选批量应用与清除标注
+- `Application` 装配 `dataBase/metadata.db` 并在启动时加载缓存注入工作区，标注重启后保留
+- 新增 `test_metadata` 单测覆盖持久化/删除、schema 版本闸门、规范化与重启保留
+
 ## 1.1.1 — 2026-12-16
 
 - 扩展 `SearchFilter` 公共工具：新增 `matchesFilterValues`（`MemoryIndex` 改为复用）与 `validateNamePattern`/`matchesNamePattern`
