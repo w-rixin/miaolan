@@ -1,5 +1,9 @@
 # 变更记录
 
+## 0.1.1 — 2026-12-15
+
+- CI 修复：focal 容器补装 `ca-certificates`，解决 Actions checkout 时 git 证书校验失败（verify-x64 与 kylin-arm64-deb 均通过，ABI 闸门通过，产出 `miaolan_0.1.1_arm64.deb`）。
+
 ## 0.1.0 — 2026-12-15
 
 M0 工程底座：
