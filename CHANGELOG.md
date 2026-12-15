@@ -1,11 +1,18 @@
 # 变更记录
 
+## 0.8.3 — 2026-12-16
+
+- 修复 0.8.2 编译失败：拆分后的 `ArchiveReader.cpp` 补回 `<archive.h>`/`<archive_entry.h>`，`qstrcasecmp` 改用 `::strcasecmp`（`<strings.h>`）
+
+## 0.8.2 — 2026-12-16
+
+- 拆分 `ArchiveReader.cpp`（超 400 行上限）：公共支撑移入 `ArchiveReaderSupport.h/.cpp`（句柄/路径规范/打开与字符集配置），解压实现移入 `ArchiveReaderExtract.cpp`
+
 ## 0.8.1 — 2026-12-16
 
 - 修复 GBK 压缩包中文文件名丢失：libarchive 文件名转换目标为当前 locale 字符集，C/POSIX locale 下中文转换失败；新增 `ArchiveReader::ensureUtf8Locale()`（进程内将 `LC_CTYPE` 提升为 C.UTF-8 等可用 UTF-8 locale，应用启动时调用），`hdrcharset` 依次尝试 CP936 / GBK / GB18030
 - 修复 `ARCHIVE_WARN` 条目被丢弃：`ArchiveReader::list/readEntry/extractAll` 对带警告的头部照常处理条目（仅 FATAL/FAILED 中止）
 - 修正 `test_archive` 伪路径清理用例：`x/../dir/sub/./` 规范化期望为 `dir/sub`（原用例输入写错）
-- 拆分 `ArchiveReader.cpp`（超 400 行上限）：公共支撑移入 `ArchiveReaderSupport.h/.cpp`（句柄/路径规范/打开与字符集配置），解压实现移入 `ArchiveReaderExtract.cpp`
 
 ## 0.7.8 — 2026-12-16
 

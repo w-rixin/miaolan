@@ -5,9 +5,12 @@
 #include <QSet>
 #include <QStringList>
 
+#include <archive.h>
+#include <archive_entry.h>
 #include <clocale>
 #include <langinfo.h>
 #include <mutex>
+#include <strings.h>
 
 namespace miaolan {
 namespace services {
@@ -18,7 +21,7 @@ bool isUtf8Codeset(const char *codeset)
     if (!codeset) {
         return false;
     }
-    return qstrcasecmp(codeset, "UTF-8") == 0 || qstrcasecmp(codeset, "UTF8") == 0;
+    return ::strcasecmp(codeset, "UTF-8") == 0 || ::strcasecmp(codeset, "UTF8") == 0;
 }
 
 } // namespace
