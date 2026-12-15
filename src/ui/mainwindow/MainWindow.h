@@ -69,6 +69,7 @@ private:
     void registerFileCommands();
     void openSelection();
     void openSelectionWith();
+    void viewImagesAction();
     void copySelectionAction();
     void cutSelectionAction();
     void pasteSelectionAction();
@@ -95,6 +96,7 @@ private:
     QAction *m_dualAction = nullptr;
     QAction *m_treeAction = nullptr;
     QAction *m_hiddenAction = nullptr;
+    QAction *m_previewAction = nullptr;
     QShortcut *m_searchEscape = nullptr;
 };
 

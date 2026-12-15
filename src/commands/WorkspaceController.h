@@ -12,6 +12,7 @@ namespace services {
 class DirectoryLoader;
 class Favorites;
 class OperationEngine;
+class PreviewService;
 }
 
 namespace commands {
@@ -19,6 +20,7 @@ namespace commands {
 class CommandRegistry;
 class FileActions;
 class PaneController;
+class PreviewController;
 class TreeController;
 
 // 工作区控制器：双面板、活动面板、收藏与侧栏位置、会话布局、内置命令注册。
@@ -28,8 +30,8 @@ class WorkspaceController : public QObject
 
 public:
     WorkspaceController(services::DirectoryLoader *loader, services::Favorites *favorites,
-                        services::OperationEngine *engine, const domain::LayoutConfig &restored,
-                        QObject *parent = nullptr);
+                        services::OperationEngine *engine, services::PreviewService *preview,
+                        const domain::LayoutConfig &restored, QObject *parent = nullptr);
     ~WorkspaceController() override;
 
     PaneController *pane(int index) const;
@@ -53,12 +55,17 @@ public:
 
     FileActions *fileActions() const { return m_fileActions; }
     TreeController *treeController() const { return m_tree; }
+    PreviewController *previewController(int index) const;
+
+    bool previewVisible() const { return m_previewVisible; }
+    void setPreviewVisible(bool visible);
 
 signals:
     void layoutChanged();
     void placesChanged();
     void activePaneChanged(int index);
     void dualPaneChanged(bool dual);
+    void previewVisibleChanged(bool visible);
 
 private:
     void saveFavorites();
@@ -69,9 +76,11 @@ private:
     PaneController *m_panes[2] = {nullptr, nullptr};
     TreeController *m_tree = nullptr;
     FileActions *m_fileActions = nullptr;
+    PreviewController *m_previewControllers[2] = {nullptr, nullptr};
     QList<int> m_splitterSizes;
     int m_activePane = 0;
     bool m_dualPane = true;
+    bool m_previewVisible = false;
 };
 
 } // namespace commands

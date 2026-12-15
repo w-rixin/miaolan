@@ -52,6 +52,8 @@ void MainWindow::connectSignals()
             });
     connect(m_workspace, &commands::WorkspaceController::layoutChanged, this,
             &MainWindow::syncCommandStates);
+    connect(m_workspace, &commands::WorkspaceController::previewVisibleChanged, this,
+            [this](bool) { syncCommandStates(); });
     connect(m_workspace, &commands::WorkspaceController::placesChanged, this, [this]() {
         if (m_sidebar) {
             m_sidebar->setPlaces(m_workspace->places());
@@ -99,6 +101,10 @@ void MainWindow::syncCommandStates()
     m_dualAction->setChecked(m_workspace->dualPane());
     m_treeAction->setChecked(active->state().treeVisible);
     m_hiddenAction->setChecked(active->currentTab().showHidden);
+    if (m_previewAction) {
+        QSignalBlocker blockPreview(m_previewAction);
+        m_previewAction->setChecked(m_workspace->previewVisible());
+    }
 }
 
 void MainWindow::onActivePaneChanged(int index)

@@ -55,6 +55,7 @@ void MainWindow::buildMenus()
     QMenu *fileMenu = menuBar()->addMenu(tr("文件(&F)"));
     fileMenu->addAction(bindCommand(QStringLiteral("file.open")));
     fileMenu->addAction(bindCommand(QStringLiteral("file.open_with")));
+    fileMenu->addAction(bindCommand(QStringLiteral("file.view_image")));
     fileMenu->addSeparator();
     fileMenu->addAction(bindCommand(QStringLiteral("file.new_folder"),
                                     QKeySequence(QStringLiteral("Ctrl+Shift+N"))));
@@ -118,9 +119,12 @@ void MainWindow::buildMenus()
                                           QKeySequence(QStringLiteral("Ctrl+H")));
     m_treeAction = bindCheckableCommand(QStringLiteral("view.toggle_tree"));
     m_dualAction = bindCheckableCommand(QStringLiteral("pane.toggle_dual"));
+    m_previewAction = bindCheckableCommand(QStringLiteral("view.toggle_preview"),
+                                           QKeySequence(QStringLiteral("Ctrl+P")));
     viewMenu->addAction(m_hiddenAction);
     viewMenu->addAction(m_treeAction);
     viewMenu->addAction(m_dualAction);
+    viewMenu->addAction(m_previewAction);
 
     QMenu *searchMenu = menuBar()->addMenu(tr("查找(&S)"));
     searchMenu->addAction(bindCommand(QStringLiteral("app.find"),

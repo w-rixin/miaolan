@@ -3,10 +3,12 @@
 #include "commands/CommandRegistry.h"
 #include "commands/FileActions.h"
 #include "commands/PaneController.h"
+#include "commands/PreviewController.h"
 #include "commands/TreeController.h"
 #include "services/browse/PlacesProvider.h"
 #include "services/filesystem/DirectoryLoader.h"
 #include "services/operations/OperationEngine.h"
+#include "services/preview/PreviewService.h"
 
 #include <QDebug>
 #include <QDir>
@@ -33,6 +35,7 @@ domain::PaneState initialPaneState(const domain::PaneState &restored)
 WorkspaceController::WorkspaceController(services::DirectoryLoader *loader,
                                          services::Favorites *favorites,
                                          services::OperationEngine *engine,
+                                         services::PreviewService *preview,
                                          const domain::LayoutConfig &restored, QObject *parent)
     : QObject(parent),
       m_favorites(favorites),
@@ -43,6 +46,8 @@ WorkspaceController::WorkspaceController(services::DirectoryLoader *loader,
     m_panes[1] = new PaneController(loader, initialPaneState(restored.panes[1]), this);
     m_tree = new TreeController(loader, this);
     m_fileActions = new FileActions(engine, this, this);
+    m_previewControllers[0] = new PreviewController(preview, this);
+    m_previewControllers[1] = new PreviewController(preview, this);
     if (engine) {
         connect(engine, &services::OperationEngine::taskFinished, this,
                 [this](quint64, bool, bool, const QString &) {
@@ -86,6 +91,20 @@ PaneController *WorkspaceController::pane(int index) const
 PaneController *WorkspaceController::activePaneController() const
 {
     return pane(m_activePane);
+}
+
+PreviewController *WorkspaceController::previewController(int index) const
+{
+    return (index == 0 || index == 1) ? m_previewControllers[index] : nullptr;
+}
+
+void WorkspaceController::setPreviewVisible(bool visible)
+{
+    if (m_previewVisible == visible) {
+        return;
+    }
+    m_previewVisible = visible;
+    emit previewVisibleChanged(m_previewVisible);
 }
 
 void WorkspaceController::setActivePane(int index)
@@ -246,6 +265,9 @@ void WorkspaceController::registerCommands(CommandRegistry *registry)
     });
     registry->registerCommand(QStringLiteral("pane.toggle_dual"), tr("双栏模式"),
                               [this]() { setDualPane(!m_dualPane); });
+    registry->registerCommand(QStringLiteral("view.toggle_preview"), tr("预览面板"), [this]() {
+        setPreviewVisible(!m_previewVisible);
+    });
 
     registry->registerCommand(QStringLiteral("edit.select_all"), tr("全选"), [this]() {
         if (PaneController *target = activePaneController()) {

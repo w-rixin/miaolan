@@ -1,9 +1,11 @@
 #include "ui/pane/PaneWidget.h"
 
 #include "commands/PaneController.h"
+#include "commands/PreviewController.h"
 #include "commands/WorkspaceController.h"
 #include "ui/fileview/FileView.h"
 #include "ui/pane/AddressBar.h"
+#include "ui/preview/PreviewPanel.h"
 #include "ui/tree/FolderTreeWidget.h"
 
 #include <QButtonGroup>
@@ -33,6 +35,9 @@ PaneWidget::PaneWidget(commands::WorkspaceController *workspace, int paneIndex, 
     buildUi();
     m_fileView->setDragSourceId(QString::number(m_paneIndex));
     connectSignals();
+    if (m_workspace && m_workspace->previewVisible()) {
+        setPreviewVisible(true);
+    }
     refreshCurrentTab();
 }
 
@@ -120,14 +125,21 @@ void PaneWidget::buildUi()
     contentLayout->addLayout(statusRow);
 
     m_splitter->addWidget(content);
+    m_previewPanel = new PreviewPanel(m_splitter);
+    m_previewPanel->setVisible(false);
+    m_splitter->addWidget(m_previewPanel);
     m_splitter->setStretchFactor(0, 0);
     m_splitter->setStretchFactor(1, 1);
-    m_splitter->setSizes(QList<int>{170, 600});
+    m_splitter->setStretchFactor(2, 0);
+    m_splitter->setSizes(QList<int>{170, 600, 280});
     root->addWidget(m_splitter, 1);
 
     m_filterTimer = new QTimer(this);
     m_filterTimer->setSingleShot(true);
     m_filterTimer->setInterval(150);
+    m_previewTimer = new QTimer(this);
+    m_previewTimer->setSingleShot(true);
+    m_previewTimer->setInterval(120);
 }
 
 void PaneWidget::connectSignals()
@@ -208,6 +220,13 @@ void PaneWidget::connectSignals()
             syncSelectionFromController();
         }
     });
+    connect(m_previewTimer, &QTimer::timeout, this, &PaneWidget::onPreviewTimerTimeout);
+    connect(m_workspace, &commands::WorkspaceController::previewVisibleChanged, this,
+            &PaneWidget::setPreviewVisible);
+    if (commands::PreviewController *preview = m_workspace->previewController(m_paneIndex)) {
+        connect(preview, &commands::PreviewController::previewUpdated, this,
+                &PaneWidget::onPreviewUpdated);
+    }
 }
 
 } // namespace ui

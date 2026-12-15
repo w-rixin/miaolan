@@ -16,6 +16,7 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
 endif()
 
 find_package(Qt5 5.12 REQUIRED COMPONENTS Core Gui Widgets Network)
+find_package(LibArchive REQUIRED)
 
 # VERSION → 生成版本头（main.cpp 与测试使用，禁止手写版本号）
 configure_file(
@@ -32,6 +33,7 @@ add_library(miaolan_core STATIC
     src/commands/PaneController.cpp
     src/commands/PaneControllerSelection.cpp
     src/commands/PaneControllerSettings.cpp
+    src/commands/PreviewController.cpp
     src/commands/TreeController.cpp
     src/commands/WorkspaceController.cpp
     src/domain/FileTypes.cpp
@@ -45,6 +47,7 @@ add_library(miaolan_core STATIC
     src/infra/Logger.cpp
     src/infra/NameFilter.cpp
     src/infra/PathUtils.cpp
+    src/infra/TextCodec.cpp
     src/infra/WildcardMatcher.cpp
     src/platform/linux/DesktopLauncher.cpp
     src/platform/linux/InotifyWatcher.cpp
@@ -53,6 +56,7 @@ add_library(miaolan_core STATIC
     src/services/browse/Favorites.cpp
     src/services/browse/FileViewOrder.cpp
     src/services/browse/PlacesProvider.cpp
+    src/services/filesystem/ArchiveReader.cpp
     src/services/filesystem/DirectoryLoader.cpp
     src/services/filesystem/EntryInspector.cpp
     src/services/operations/FileOps.cpp
@@ -60,11 +64,16 @@ add_library(miaolan_core STATIC
     src/services/operations/OperationWorker.cpp
     src/services/operations/OperationWorkerAux.cpp
     src/services/operations/OperationWorkerRename.cpp
+    src/services/preview/PreviewMedia.cpp
+    src/services/preview/PreviewService.cpp
+    src/services/preview/PreviewText.cpp
+    src/services/preview/ThumbnailCache.cpp
     src/services/rename/RenamePlan.cpp
     src/services/rename/RenameTemplate.cpp
     src/services/settings/SettingsStore.cpp
     src/ui/dialogs/BatchRenameDialog.cpp
     src/ui/dialogs/ConflictDialog.cpp
+    src/ui/dialogs/ImageViewerDialog.cpp
     src/ui/dialogs/OpenWithDialog.cpp
     src/ui/dialogs/PropertiesDialog.cpp
     src/ui/fileview/FileItemDelegate.cpp
@@ -76,11 +85,14 @@ add_library(miaolan_core STATIC
     src/ui/mainwindow/MainWindowBatchRename.cpp
     src/ui/mainwindow/MainWindowCommands.cpp
     src/ui/mainwindow/MainWindowFileActions.cpp
+    src/ui/mainwindow/MainWindowImage.cpp
     src/ui/operations/OperationUi.cpp
     src/ui/pane/AddressBar.cpp
     src/ui/pane/PaneWidget.cpp
     src/ui/pane/PaneWidgetActions.cpp
+    src/ui/pane/PaneWidgetPreview.cpp
     src/ui/pane/PaneWidgetState.cpp
+    src/ui/preview/PreviewPanel.cpp
     src/ui/quicksearch/QuickSearchPlaceholder.cpp
     src/ui/sidebar/SidebarWidget.cpp
     src/ui/tree/FolderTreeModel.cpp
@@ -90,9 +102,11 @@ add_library(miaolan_core STATIC
 target_include_directories(miaolan_core PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}/src"
     "${CMAKE_CURRENT_BINARY_DIR}/generated"
+    ${LibArchive_INCLUDE_DIRS}
 )
 target_compile_options(miaolan_core PRIVATE -Wall -Wextra -Wpedantic -Wshadow -Werror)
-target_link_libraries(miaolan_core PUBLIC Qt5::Core Qt5::Gui Qt5::Widgets Qt5::Network)
+target_link_libraries(miaolan_core PUBLIC Qt5::Core Qt5::Gui Qt5::Widgets Qt5::Network
+                      ${LibArchive_LIBRARIES})
 
 add_executable(miaolan src/main.cpp)
 target_link_libraries(miaolan PRIVATE miaolan_core)
@@ -116,6 +130,10 @@ if(BUILD_TESTING)
     add_executable(test_rename tests/unit/test_rename.cpp)
     target_link_libraries(test_rename PRIVATE miaolan_core Qt5::Test)
     add_test(NAME rename COMMAND test_rename)
+
+    add_executable(test_preview tests/unit/test_preview.cpp)
+    target_link_libraries(test_preview PRIVATE miaolan_core Qt5::Test)
+    add_test(NAME preview COMMAND test_preview)
 endif()
 
 include(cmake/MiaolanPackaging.cmake)

@@ -1,5 +1,17 @@
 # 变更记录
 
+## 0.6.8 — 2026-12-16
+
+M3 效率工具（预览 / 缩略图 / 图片查看器，7 项）：
+
+- 文本编码探测 `infra::TextCodec`：严格 UTF-8 校验、UTF-8/UTF-16 BOM、GB18030（兼容 GBK/GB2312）回退
+- 接入 `libarchive`（CMake `find_package(LibArchive)`、CI 安装 `libarchive-dev`、deb Depends 增加 `libarchive13`），新增 `ArchiveReader`：列清单、读取条目、安全解压（拒绝路径穿越、跳过符号链接、保留权限与时间）
+- GBK 压缩包文件名兼容：无 UTF-8 标志的 zip 条目按 CP936/GB18030 正确解码（测试内手工构造 GBK zip 样本验证）
+- 预览服务 `PreviewService` + Provider：文本（二进制检测/1 MB 截断）、图片（`QImageReader` 缩放限幅）、PDF（`pdftotext`）、Office 文本（docx/xlsx/pptx/odt/ods/odp，旧版走 antiword/catdoc/catppt 可选探测）、压缩包清单（前 500 项）
+- 可切换预览面板：`PreviewPanel`（图片/文本/清单/提示）+ 每面板 `PreviewController` 代次号丢弃过期结果 + `view.toggle_preview`（Ctrl+P）命令
+- 图片查看器 `ImageViewerDialog`：上一张/下一张、放大/缩小、左右旋转、适应窗口及方向键/`+`/`-`/`R` 快捷键，`file.view_image` 命令接入菜单与右键菜单
+- 缩略图磁盘缓存 `ThumbnailCache`：`dev/ino/mtime/size` 哈希 key、`QSaveFile` 原子写入、按最近修改时间淘汰；新增 `test_preview` 单测覆盖编码、GBK zip、路径穿越拒绝、缓存命中与淘汰、预览构建与防串台
+
 ## 0.6.1 — 2026-12-16
 
 - 修正 `test_rename` 空名称用例：带扩展名的文件清空基名后得到 `.txt` 仍属合法，改用无扩展名样本验证空名称报错

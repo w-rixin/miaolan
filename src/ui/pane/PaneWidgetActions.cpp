@@ -21,6 +21,7 @@ void PaneWidget::syncSelectionFromController()
     m_fileView->setSelectedNames(ctrl->selectedNames());
     m_syncingSelection = false;
     refreshStatus();
+    schedulePreviewUpdate();
 }
 
 void PaneWidget::onViewSelectionChanged()
@@ -36,6 +37,7 @@ void PaneWidget::onViewSelectionChanged()
     ctrl->setSelectedNames(m_fileView->selectedEntryNames());
     m_syncingSelection = false;
     refreshStatus();
+    schedulePreviewUpdate();
 }
 
 void PaneWidget::onContextMenuRequested(const QPoint &globalPos, int entryIndex)
@@ -50,6 +52,7 @@ void PaneWidget::onContextMenuRequested(const QPoint &globalPos, int entryIndex)
     if (entryIndex >= 0) {
         add(QStringLiteral("file.open"), tr("打开"));
         add(QStringLiteral("file.open_with"), tr("打开方式…"));
+        add(QStringLiteral("file.view_image"), tr("查看图片…"));
         menu.addSeparator();
         add(QStringLiteral("file.cut"), tr("剪切"));
         add(QStringLiteral("file.copy"), tr("复制"));

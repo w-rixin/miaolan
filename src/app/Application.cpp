@@ -7,6 +7,7 @@
 #include "services/browse/Favorites.h"
 #include "services/filesystem/DirectoryLoader.h"
 #include "services/operations/OperationEngine.h"
+#include "services/preview/PreviewService.h"
 #include "ui/mainwindow/MainWindow.h"
 
 #include <QCommandLineParser>
@@ -82,9 +83,10 @@ int Application::run()
 
     m_loader = std::make_unique<services::DirectoryLoader>();
     m_engine = std::make_unique<services::OperationEngine>();
+    m_preview = std::make_unique<services::PreviewService>();
     m_commands = std::make_unique<commands::CommandRegistry>();
     m_workspace = std::make_unique<commands::WorkspaceController>(
-        m_loader.get(), m_favorites.get(), m_engine.get(), restored);
+        m_loader.get(), m_favorites.get(), m_engine.get(), m_preview.get(), restored);
     m_workspace->registerCommands(m_commands.get());
 
     m_window = new ui::MainWindow(m_workspace.get(), m_commands.get());

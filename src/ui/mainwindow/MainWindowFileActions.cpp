@@ -45,6 +45,7 @@ void MainWindow::registerFileCommands()
     };
     add(QStringLiteral("file.open"), tr("打开"), [this]() { openSelection(); });
     add(QStringLiteral("file.open_with"), tr("打开方式…"), [this]() { openSelectionWith(); });
+    add(QStringLiteral("file.view_image"), tr("查看图片…"), [this]() { viewImagesAction(); });
     add(QStringLiteral("file.copy"), tr("复制"), [this]() { copySelectionAction(); });
     add(QStringLiteral("file.cut"), tr("剪切"), [this]() { cutSelectionAction(); });
     add(QStringLiteral("file.paste"), tr("粘贴"), [this]() { pasteSelectionAction(); });
