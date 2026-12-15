@@ -65,6 +65,10 @@ public:
     // 在面板中定位到指定本地文件：打开其父目录并选中（快速检索「打开所在位置」）。
     bool revealPath(const QString &absPath);
 
+    // 整体应用标签布局（命名布局切换/会话恢复）：空面板回退主目录，活动标签越界夹紧，
+    // 清空选择后重载当前目录。
+    void applyState(const domain::PaneState &state);
+
     // 当前标签的视图设置
     void setViewMode(domain::ViewMode mode);
     void setSortField(domain::SortField field);

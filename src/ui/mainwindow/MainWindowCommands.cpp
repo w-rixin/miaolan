@@ -58,6 +58,8 @@ void MainWindow::connectSignals()
             &MainWindow::syncCommandStates);
     connect(m_workspace, &commands::WorkspaceController::previewVisibleChanged, this,
             [this](bool) { syncCommandStates(); });
+    connect(m_workspace, &commands::WorkspaceController::layoutApplied, this,
+            &MainWindow::onLayoutApplied);
     connect(m_workspace, &commands::WorkspaceController::placesChanged, this, [this]() {
         if (m_sidebar) {
             m_sidebar->setPlaces(m_workspace->places());

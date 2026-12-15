@@ -23,6 +23,7 @@ class CommandRegistry;
 class FileActions;
 class FindToolsController;
 class IntegrationController;
+class LayoutController;
 class PaneController;
 class QuickSearchController;
 class ShortcutController;
@@ -49,7 +50,8 @@ public:
                commands::AppearanceController *appearance,
                commands::IntegrationController *integration,
                commands::ShortcutController *shortcuts,
-               commands::ToolbarController *toolbarCustom, QWidget *parent = nullptr);
+               commands::ToolbarController *toolbarCustom,
+               commands::LayoutController *layouts, QWidget *parent = nullptr);
 
     void restoreWindowState(const QByteArray &geometry);
     void openLocations(const QStringList &paths);
@@ -90,6 +92,12 @@ private:
     void registerFindToolsMenu(QMenu *searchMenu);
     void registerAppearanceMenu(QMenu *viewMenu);
     void syncAppearanceMenu();
+    void registerLayoutMenu(QMenu *viewMenu);
+    void syncLayoutMenu();
+    void saveLayoutPrompt();
+    void applyLayoutByName(const QString &name);
+    void openLayoutManager();
+    void onLayoutApplied();
     void registerToolsMenu();
     void syncToolsMenu();
     void showRecursiveFind();
@@ -121,10 +129,12 @@ private:
     commands::IntegrationController *m_integration = nullptr;
     commands::ShortcutController *m_shortcuts = nullptr;
     commands::ToolbarController *m_toolbarCustom = nullptr;
+    commands::LayoutController *m_layouts = nullptr;
     QHash<QString, QAction *> m_commandActions;
     QList<QAction *> m_toolBarSeparators;
     QToolBar *m_toolBar = nullptr;
     QActionGroup *m_appearanceGroup = nullptr;
+    QMenu *m_layoutMenu = nullptr;
     QAction *m_defaultManagerAction = nullptr;
     QStackedWidget *m_stack = nullptr;
     QWidget *m_browsePage = nullptr;

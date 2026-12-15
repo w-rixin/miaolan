@@ -32,6 +32,7 @@ QJsonObject LayoutConfig::toJson() const
 
     object.insert(key("dualPane"), dualPane);
     object.insert(key("activePane"), activePane);
+    object.insert(key("previewVisible"), previewVisible);
     object.insert(key("pane0"), panes[0].toJson());
     object.insert(key("pane1"), panes[1].toJson());
     return object;
@@ -51,6 +52,7 @@ LayoutConfig LayoutConfig::fromJson(const QJsonObject &object)
     }
     config.dualPane = object.value(key("dualPane")).toBool(true);
     config.activePane = qBound(0, object.value(key("activePane")).toInt(0), 1);
+    config.previewVisible = object.value(key("previewVisible")).toBool(false);
     config.panes[0] = PaneState::fromJson(object.value(key("pane0")).toObject());
     config.panes[1] = PaneState::fromJson(object.value(key("pane1")).toObject());
     return config;

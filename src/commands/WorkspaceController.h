@@ -47,6 +47,8 @@ public:
     QList<domain::Place> places() const;
 
     domain::LayoutConfig layout() const;
+    // 整体应用布局（命名布局切换）：面板标签、双栏/活动面板、分栏比例与预览可见性。
+    void applyLayout(const domain::LayoutConfig &config);
     QList<int> splitterSizes() const { return m_splitterSizes; }
     void setSplitterSizes(const QList<int> &sizes);
 
@@ -65,6 +67,7 @@ public:
 
 signals:
     void layoutChanged();
+    void layoutApplied();
     void placesChanged();
     void activePaneChanged(int index);
     void dualPaneChanged(bool dual);

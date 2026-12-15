@@ -30,7 +30,8 @@ MainWindow::MainWindow(commands::WorkspaceController *workspace,
                        commands::AppearanceController *appearance,
                        commands::IntegrationController *integration,
                        commands::ShortcutController *shortcuts,
-                       commands::ToolbarController *toolbarCustom, QWidget *parent)
+                       commands::ToolbarController *toolbarCustom,
+                       commands::LayoutController *layouts, QWidget *parent)
     : QMainWindow(parent),
       m_workspace(workspace),
       m_commands(commands),
@@ -39,13 +40,18 @@ MainWindow::MainWindow(commands::WorkspaceController *workspace,
       m_appearance(appearance),
       m_integration(integration),
       m_shortcuts(shortcuts),
-      m_toolbarCustom(toolbarCustom)
+      m_toolbarCustom(toolbarCustom),
+      m_layouts(layouts)
 {
     setWindowTitle(tr("秒览"));
     resize(1200, 760);
     m_commands->registerCommand(QStringLiteral("app.find"), tr("快速检索"),
                                 [this]() { enterSearchPage(); },
                                 QKeySequence(QStringLiteral("Ctrl+Shift+F")));
+    m_commands->registerCommand(QStringLiteral("layout.save"), tr("另存当前布局…"),
+                                [this]() { saveLayoutPrompt(); });
+    m_commands->registerCommand(QStringLiteral("layout.manage"), tr("管理布局…"),
+                                [this]() { openLayoutManager(); });
     registerFileCommands();
     buildUi();
     connectSignals();
@@ -121,6 +127,7 @@ void MainWindow::buildMenus()
     viewMenu->addAction(m_dualAction);
     viewMenu->addAction(m_previewAction);
     registerAppearanceMenu(viewMenu);
+    registerLayoutMenu(viewMenu);
 
     QMenu *searchMenu = menuBar()->addMenu(tr("查找(&S)"));
     searchMenu->addAction(bindCommand(QStringLiteral("app.find")));

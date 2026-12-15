@@ -15,6 +15,7 @@ struct LayoutConfig {
     QList<int> splitterSizes;
     bool dualPane = true;
     int activePane = 0;
+    bool previewVisible = false;
     PaneState panes[2];
 
     // 是否带有可恢复的标签布局。

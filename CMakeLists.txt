@@ -35,16 +35,19 @@ add_library(miaolan_core STATIC
     src/commands/FileActionsArchive.cpp
     src/commands/FindToolsController.cpp
     src/commands/IntegrationController.cpp
+    src/commands/LayoutController.cpp
     src/commands/MetadataController.cpp
     src/commands/PaneController.cpp
     src/commands/PaneControllerSelection.cpp
     src/commands/PaneControllerSettings.cpp
+    src/commands/PaneControllerState.cpp
     src/commands/PreviewController.cpp
     src/commands/QuickSearchController.cpp
     src/commands/ShortcutController.cpp
     src/commands/TreeController.cpp
     src/commands/ToolbarController.cpp
     src/commands/WorkspaceController.cpp
+    src/commands/WorkspaceControllerLayout.cpp
     src/domain/FileTypes.cpp
     src/domain/LayoutConfig.cpp
     src/domain/MimeApps.cpp
@@ -105,6 +108,7 @@ add_library(miaolan_core STATIC
     src/ui/dialogs/DuplicateFilesDialog.cpp
     src/ui/dialogs/ImageViewerDialog.cpp
     src/ui/dialogs/IndexSettingsDialog.cpp
+    src/ui/dialogs/LayoutManagerDialog.cpp
     src/ui/dialogs/MetadataDialog.cpp
     src/ui/dialogs/OpenWithDialog.cpp
     src/ui/dialogs/PropertiesDialog.cpp
@@ -126,6 +130,7 @@ add_library(miaolan_core STATIC
     src/ui/mainwindow/MainWindowCustomize.cpp
     src/ui/mainwindow/MainWindowFileActions.cpp
     src/ui/mainwindow/MainWindowImage.cpp
+    src/ui/mainwindow/MainWindowLayout.cpp
     src/ui/mainwindow/MainWindowSearch.cpp
     src/ui/mainwindow/MainWindowTools.cpp
     src/ui/operations/OperationUi.cpp
@@ -210,6 +215,10 @@ if(BUILD_TESTING)
     add_executable(test_customize tests/unit/test_customize.cpp)
     target_link_libraries(test_customize PRIVATE miaolan_core Qt5::Test)
     add_test(NAME customize COMMAND test_customize)
+
+    add_executable(test_layout tests/unit/test_layout.cpp)
+    target_link_libraries(test_layout PRIVATE miaolan_core Qt5::Test)
+    add_test(NAME layout COMMAND test_layout)
 endif()
 
 include(cmake/MiaolanPackaging.cmake)

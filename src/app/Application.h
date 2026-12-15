@@ -15,6 +15,7 @@ class AppearanceController;
 class CommandRegistry;
 class FindToolsController;
 class IntegrationController;
+class LayoutController;
 class MetadataController;
 class QuickSearchController;
 class ShortcutController;
@@ -65,6 +66,7 @@ private:
     std::unique_ptr<commands::IntegrationController> m_integration;
     std::unique_ptr<commands::ShortcutController> m_shortcuts;
     std::unique_ptr<commands::ToolbarController> m_toolbarCustom;
+    std::unique_ptr<commands::LayoutController> m_layouts;
     std::unique_ptr<services::Favorites> m_favorites;
     std::unique_ptr<commands::CommandRegistry> m_commands;
     std::unique_ptr<commands::WorkspaceController> m_workspace;

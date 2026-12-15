@@ -41,7 +41,8 @@ WorkspaceController::WorkspaceController(services::DirectoryLoader *loader,
     : QObject(parent),
       m_favorites(favorites),
       m_activePane(qBound(0, restored.activePane, 1)),
-      m_dualPane(restored.dualPane)
+      m_dualPane(restored.dualPane),
+      m_previewVisible(restored.previewVisible)
 {
     m_panes[0] = new PaneController(loader, initialPaneState(restored.panes[0]), this);
     m_panes[1] = new PaneController(loader, initialPaneState(restored.panes[1]), this);
@@ -171,17 +172,6 @@ QList<domain::Place> WorkspaceController::places() const
         return QList<domain::Place>();
     }
     return services::PlacesProvider::build(*m_favorites);
-}
-
-domain::LayoutConfig WorkspaceController::layout() const
-{
-    domain::LayoutConfig config;
-    config.splitterSizes = m_splitterSizes;
-    config.dualPane = m_dualPane;
-    config.activePane = m_activePane;
-    config.panes[0] = m_panes[0]->state();
-    config.panes[1] = m_panes[1]->state();
-    return config;
 }
 
 void WorkspaceController::setSplitterSizes(const QList<int> &sizes)
