@@ -61,7 +61,8 @@ QString lowerExtensionOf(const QString &name)
 
 bool matchesSearchCategory(const QString &extLower, bool isDir, const QString &category)
 {
-    if (category.isEmpty()) {
+    // 空分类或未知分类都不参与类型过滤（未知值按“全部类型”处理，含目录）。
+    if (category.isEmpty() || !domain::isValidTypeCategory(category)) {
         return true;
     }
     if (category == QStringLiteral("folders")) {
