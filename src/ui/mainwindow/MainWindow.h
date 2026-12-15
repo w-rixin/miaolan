@@ -14,6 +14,8 @@ class QStackedWidget;
 namespace miaolan {
 namespace commands {
 class CommandRegistry;
+class FileActions;
+class PaneController;
 class WorkspaceController;
 }
 
@@ -60,6 +62,24 @@ private:
     void buildCentral();
     void buildStatusBar();
     void connectSignals();
+
+    commands::PaneController *activePane() const;
+    commands::FileActions *fileActions() const;
+    QStringList selectedPathsOrWarn();
+    void registerFileCommands();
+    void openSelection();
+    void openSelectionWith();
+    void copySelectionAction();
+    void cutSelectionAction();
+    void pasteSelectionAction();
+    void renameSelectionAction();
+    void trashSelectionAction();
+    void deleteSelectionAction();
+    void showPropertiesAction();
+    void newFolderAction();
+    void newFileAction();
+    void selectByPatternAction();
+    void undoAction();
 
     commands::WorkspaceController *m_workspace = nullptr;
     commands::CommandRegistry *m_commands = nullptr;

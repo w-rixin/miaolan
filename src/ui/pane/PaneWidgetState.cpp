@@ -1,5 +1,6 @@
 #include "ui/pane/PaneWidget.h"
 
+#include "commands/FileActions.h"
 #include "commands/PaneController.h"
 #include "commands/WorkspaceController.h"
 #include "domain/FileEntry.h"
@@ -13,6 +14,7 @@
 #include <QComboBox>
 #include <QLabel>
 #include <QLineEdit>
+#include <QMessageBox>
 #include <QSignalBlocker>
 #include <QStyle>
 #include <QTabBar>
@@ -99,7 +101,11 @@ void PaneWidget::refreshView()
     const domain::TabState &tab = ctrl->currentTab();
     const bool iconMode = tab.viewMode == domain::ViewMode::Icons;
     m_fileView->setViewMode(tab.viewMode);
+    m_fileView->setDirectoryPath(tab.path);
+    m_syncingSelection = true;
     m_fileView->model()->setContent(ctrl->entries(), ctrl->viewOrder(), iconMode);
+    m_syncingSelection = false;
+    syncSelectionFromController();
     refreshStatus();
 }
 
@@ -150,7 +156,7 @@ void PaneWidget::refreshStatus()
     } else {
         const int total = ctrl->entries().size();
         const int shown = ctrl->viewOrder().order.size();
-        const int selected = m_fileView->selectedEntryCount();
+        const int selected = ctrl->selectedCount();
         if (shown != total) {
             text = tr("显示 %1 / 共 %2 项，已选 %3 项").arg(shown).arg(total).arg(selected);
         } else {
@@ -175,10 +181,14 @@ void PaneWidget::onEntryActivated(int entryIndex)
         return;
     }
     const domain::FileEntry &entry = ctrl->entries().at(entryIndex);
+    const QString fullPath = path::child(ctrl->currentTab().path, entry.name);
     if (entry.isDir) {
-        ctrl->openPath(path::child(ctrl->currentTab().path, entry.name));
+        ctrl->openPath(fullPath);
     } else {
-        m_statusLabel->setText(tr("打开文件在 M2 接入：%1").arg(entry.name));
+        QString error;
+        if (!m_workspace->fileActions()->openPath(fullPath, &error) && !error.isEmpty()) {
+            QMessageBox::warning(this, tr("打开失败"), error);
+        }
     }
 }
 

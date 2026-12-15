@@ -3,7 +3,14 @@
 #include "domain/FileTypes.h"
 #include "domain/ViewTypes.h"
 #include "infra/FormatUtils.h"
+#include "infra/PathUtils.h"
 #include "ui/fileview/IconProvider.h"
+
+#include <QDataStream>
+#include <QIODevice>
+#include <QMimeData>
+#include <QSet>
+#include <QUrl>
 
 namespace miaolan {
 namespace ui {
@@ -73,6 +80,72 @@ int FileListModel::entryIndexAt(int row) const
         return -1;
     }
     return m_rows.at(row).entryIndex;
+}
+
+int FileListModel::rowForEntryIndex(int entryIndex) const
+{
+    if (entryIndex < 0) {
+        return -1;
+    }
+    for (int row = 0; row < m_rows.size(); ++row) {
+        if (m_rows.at(row).entryIndex == entryIndex) {
+            return row;
+        }
+    }
+    return -1;
+}
+
+int FileListModel::rowForName(const QString &name) const
+{
+    for (int index = 0; index < m_entries.size(); ++index) {
+        if (m_entries.at(index).name == name) {
+            return rowForEntryIndex(index);
+        }
+    }
+    return -1;
+}
+
+QStringList FileListModel::mimeTypes() const
+{
+    return QStringList{QStringLiteral("text/uri-list"), QStringLiteral("text/plain"),
+                       QStringLiteral("application/x-miaolan-paths")};
+}
+
+QMimeData *FileListModel::mimeData(const QModelIndexList &indexes) const
+{
+    QStringList paths;
+    QSet<int> seenRows;
+    for (const QModelIndex &index : indexes) {
+        if (!index.isValid() || seenRows.contains(index.row())) {
+            continue;
+        }
+        seenRows.insert(index.row());
+        const int entryIndex = entryIndexAt(index.row());
+        if (entryIndex < 0 || entryIndex >= m_entries.size() || m_directoryPath.isEmpty()) {
+            continue;
+        }
+        paths.append(path::child(m_directoryPath, m_entries.at(entryIndex).name));
+    }
+    if (paths.isEmpty()) {
+        return nullptr;
+    }
+    auto *mime = new QMimeData();
+    QList<QUrl> urls;
+    for (const QString &item : paths) {
+        urls.append(QUrl::fromLocalFile(item));
+    }
+    mime->setUrls(urls);
+    mime->setText(paths.join(QLatin1Char('\n')));
+    QByteArray payload;
+    QDataStream stream(&payload, QIODevice::WriteOnly);
+    stream << m_dragSourceId << paths;
+    mime->setData(QStringLiteral("application/x-miaolan-paths"), payload);
+    return mime;
+}
+
+Qt::DropActions FileListModel::supportedDragActions() const
+{
+    return Qt::CopyAction | Qt::MoveAction;
 }
 
 QVariant FileListModel::data(const QModelIndex &index, int role) const
@@ -171,7 +244,7 @@ Qt::ItemFlags FileListModel::flags(const QModelIndex &index) const
     if (isGroupRow(index.row())) {
         return Qt::ItemIsEnabled;
     }
-    return Qt::ItemIsEnabled | Qt::ItemIsSelectable;
+    return Qt::ItemIsEnabled | Qt::ItemIsSelectable | Qt::ItemIsDragEnabled;
 }
 
 } // namespace ui

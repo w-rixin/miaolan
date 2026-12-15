@@ -5,6 +5,7 @@
 #include <QAbstractItemView>
 #include <QAction>
 #include <QHeaderView>
+#include <QItemSelectionModel>
 #include <QListView>
 #include <QMenu>
 #include <QStackedWidget>
@@ -43,6 +44,16 @@ FileView::FileView(QWidget *parent)
             &FileView::onHeaderContextMenu);
     connect(header, &QHeaderView::sectionResized, this, &FileView::onSectionResized);
     connect(m_details, &QTableView::doubleClicked, this, &FileView::onDetailsDoubleClicked);
+    m_details->setDragEnabled(true);
+    m_details->setDragDropMode(QAbstractItemView::DragDrop);
+    m_details->setDefaultDropAction(Qt::CopyAction);
+    m_details->setContextMenuPolicy(Qt::CustomContextMenu);
+    m_details->viewport()->setAcceptDrops(true);
+    m_details->viewport()->installEventFilter(this);
+    connect(m_details, &QWidget::customContextMenuRequested, this,
+            [this](const QPoint &position) { handleContextMenu(m_details, position); });
+    connect(m_details->selectionModel(), &QItemSelectionModel::selectionChanged, this,
+            &FileView::onViewSelectionChanged);
 
     m_icons = new QListView(this);
     m_icons->setObjectName(QStringLiteral("iconsView"));
@@ -59,6 +70,16 @@ FileView::FileView(QWidget *parent)
     m_icons->setSelectionMode(QAbstractItemView::ExtendedSelection);
     m_icons->setTextElideMode(Qt::ElideMiddle);
     connect(m_icons, &QListView::doubleClicked, this, &FileView::onIconsDoubleClicked);
+    m_icons->setDragEnabled(true);
+    m_icons->setDragDropMode(QAbstractItemView::DragDrop);
+    m_icons->setDefaultDropAction(Qt::CopyAction);
+    m_icons->setContextMenuPolicy(Qt::CustomContextMenu);
+    m_icons->viewport()->setAcceptDrops(true);
+    m_icons->viewport()->installEventFilter(this);
+    connect(m_icons, &QWidget::customContextMenuRequested, this,
+            [this](const QPoint &position) { handleContextMenu(m_icons, position); });
+    connect(m_icons->selectionModel(), &QItemSelectionModel::selectionChanged, this,
+            &FileView::onViewSelectionChanged);
 
     m_stack = new QStackedWidget(this);
     m_stack->addWidget(m_details);

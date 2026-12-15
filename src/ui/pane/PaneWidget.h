@@ -1,5 +1,7 @@
 #pragma once
 
+#include <QPoint>
+#include <QStringList>
 #include <QWidget>
 
 class QComboBox;
@@ -45,11 +47,15 @@ private slots:
     void onFilterTimeout();
     void onEntryActivated(int entryIndex);
     void onTreePathActivated(const QString &path);
+    void onViewSelectionChanged();
+    void onContextMenuRequested(const QPoint &globalPos, int entryIndex);
+    void onFilesDropped(const QStringList &paths, const QString &targetDir, bool copy);
 
 private:
     commands::PaneController *controller() const;
     void buildUi();
     void connectSignals();
+    void syncSelectionFromController();
 
     commands::WorkspaceController *m_workspace = nullptr;
     int m_paneIndex = 0;
@@ -68,6 +74,7 @@ private:
     QToolButton *m_treeButton = nullptr;
     QToolButton *m_detailsButton = nullptr;
     QToolButton *m_iconsButton = nullptr;
+    bool m_syncingSelection = false;
 };
 
 } // namespace ui

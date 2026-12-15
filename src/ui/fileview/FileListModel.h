@@ -5,7 +5,10 @@
 
 #include <QAbstractTableModel>
 #include <QList>
+#include <QStringList>
 #include <QVector>
+
+class QMimeData;
 
 namespace miaolan {
 namespace ui {
@@ -43,6 +46,18 @@ public:
     const QList<domain::FileEntry> &entries() const { return m_entries; }
     bool isGroupRow(int row) const;
     int entryIndexAt(int row) const;
+    int rowForEntryIndex(int entryIndex) const;
+    int rowForName(const QString &name) const;
+
+    // 拖放：条目的绝对路径由当前目录 + 名称拼出；自定义 MIME 携带来源面板与路径列表。
+    void setDirectoryPath(const QString &dir) { m_directoryPath = dir; }
+    QString directoryPath() const { return m_directoryPath; }
+    void setDragSourceId(const QString &id) { m_dragSourceId = id; }
+    QString dragSourceId() const { return m_dragSourceId; }
+
+    QStringList mimeTypes() const override;
+    QMimeData *mimeData(const QModelIndexList &indexes) const override;
+    Qt::DropActions supportedDragActions() const override;
 
 private:
     void rebuildRows();
@@ -50,6 +65,8 @@ private:
     QList<domain::FileEntry> m_entries;
     domain::ViewOrder m_order;
     QVector<Row> m_rows;
+    QString m_directoryPath;
+    QString m_dragSourceId;
     bool m_hideGroupHeaders = false;
 };
 

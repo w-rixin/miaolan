@@ -1,0 +1,129 @@
+#include "commands/PaneController.h"
+
+#include "domain/Selection.h"
+#include "infra/NameFilter.h"
+#include "infra/PathUtils.h"
+
+#include <QSet>
+
+namespace miaolan {
+namespace commands {
+namespace {
+
+bool sameNameSet(const QStringList &left, const QStringList &right)
+{
+    if (left.size() != right.size()) {
+        return false;
+    }
+    QSet<QString> set;
+    for (const QString &name : left) {
+        set.insert(name);
+    }
+    for (const QString &name : right) {
+        if (!set.contains(name)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+} // namespace
+
+QStringList PaneController::visibleNames() const
+{
+    QStringList names;
+    names.reserve(m_order.order.size());
+    for (int entryIndex : m_order.order) {
+        if (entryIndex >= 0 && entryIndex < m_entries.size()) {
+            names.append(m_entries.at(entryIndex).name);
+        }
+    }
+    return names;
+}
+
+QStringList PaneController::selectedPaths() const
+{
+    QStringList paths;
+    const QString dir = currentTab().path;
+    if (dir.isEmpty()) {
+        return paths;
+    }
+    for (const domain::FileEntry &entry : m_entries) {
+        if (m_selectedNames.contains(entry.name)) {
+            paths.append(path::child(dir, entry.name));
+        }
+    }
+    return paths;
+}
+
+void PaneController::setSelectedNames(const QStringList &names)
+{
+    QSet<QString> existing;
+    for (const domain::FileEntry &entry : m_entries) {
+        existing.insert(entry.name);
+    }
+    QStringList filtered;
+    filtered.reserve(names.size());
+    for (const QString &name : names) {
+        if (existing.contains(name) && !filtered.contains(name)) {
+            filtered.append(name);
+        }
+    }
+    if (sameNameSet(filtered, m_selectedNames)) {
+        return;
+    }
+    m_selectedNames = filtered;
+    emit selectionChanged();
+}
+
+void PaneController::selectAll()
+{
+    const QStringList visible = visibleNames();
+    if (sameNameSet(visible, m_selectedNames)) {
+        return;
+    }
+    m_selectedNames = visible;
+    emit selectionChanged();
+}
+
+void PaneController::clearSelection()
+{
+    if (m_selectedNames.isEmpty()) {
+        return;
+    }
+    m_selectedNames.clear();
+    emit selectionChanged();
+}
+
+void PaneController::invertSelection()
+{
+    const QStringList inverted = domain::invertSelection(visibleNames(), m_selectedNames);
+    if (sameNameSet(inverted, m_selectedNames)) {
+        return;
+    }
+    m_selectedNames = inverted;
+    emit selectionChanged();
+}
+
+void PaneController::selectByPattern(const QString &pattern)
+{
+    const QString trimmed = pattern.trimmed();
+    if (trimmed.isEmpty()) {
+        clearSelection();
+        return;
+    }
+    QStringList matched;
+    for (const QString &name : visibleNames()) {
+        if (infra::matchesNameFilter(name, trimmed)) {
+            matched.append(name);
+        }
+    }
+    if (sameNameSet(matched, m_selectedNames)) {
+        return;
+    }
+    m_selectedNames = matched;
+    emit selectionChanged();
+}
+
+} // namespace commands
+} // namespace miaolan

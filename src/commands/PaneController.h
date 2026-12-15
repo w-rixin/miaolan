@@ -6,6 +6,7 @@
 
 #include <QList>
 #include <QObject>
+#include <QStringList>
 #include <memory>
 #include <atomic>
 
@@ -41,6 +42,16 @@ public:
     bool canGoForward() const;
     bool canGoUp() const;
 
+    // 选择（按文件名保存，刷新/过滤后仍存在的选中项保持选中）
+    const QStringList &selectedNames() const { return m_selectedNames; }
+    QStringList selectedPaths() const;
+    int selectedCount() const { return m_selectedNames.size(); }
+    void setSelectedNames(const QStringList &names);
+    void selectAll();
+    void clearSelection();
+    void invertSelection();
+    void selectByPattern(const QString &pattern);
+
     // 导航
     void openPath(const QString &rawPath, bool recordHistory = true);
     void openInNewTab(const QString &rawPath, bool activate = true);
@@ -69,6 +80,7 @@ signals:
     void viewChanged();
     void viewStateChanged();
     void historyChanged();
+    void selectionChanged();
 
 private slots:
     void onLoadFinished(quint64 requestId, const QString &path,
@@ -78,6 +90,7 @@ private:
     void setupWatcher();
     void reload(bool keepContent);
     void scheduleOrder();
+    QStringList visibleNames() const;
     domain::TabState &activeTabState();
 
     services::DirectoryLoader *m_loader = nullptr;
@@ -89,6 +102,7 @@ private:
     QString m_error;
     quint64 m_loadSeq = 0;
     quint64 m_orderSeq = 0;
+    QStringList m_selectedNames;
     std::shared_ptr<std::atomic_bool> m_alive;
 };
 

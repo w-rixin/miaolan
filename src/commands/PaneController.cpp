@@ -1,6 +1,7 @@
 #include "commands/PaneController.h"
 
 #include "domain/NavigationHistory.h"
+#include "domain/Selection.h"
 #include "infra/PathUtils.h"
 #include "infra/Runnable.h"
 #include "platform/linux/InotifyWatcher.h"
@@ -90,6 +91,7 @@ void PaneController::openPath(const QString &rawPath, bool recordHistory)
     if (cleaned.isEmpty() || cleaned == currentTab().path) {
         return;
     }
+    clearSelection();
     if (recordHistory) {
         domain::NavigationHistory::record(activeTabState(), cleaned);
     }
@@ -124,6 +126,7 @@ void PaneController::openInNewTab(const QString &rawPath, bool activate)
         return;
     }
     m_state.activeTab = insertAt;
+    clearSelection();
     reload(false);
     emit currentTabChanged();
     emit historyChanged();
@@ -135,6 +138,7 @@ void PaneController::activateTab(int index)
         return;
     }
     m_state.activeTab = index;
+    clearSelection();
     reload(false);
     emit tabListChanged();
     emit currentTabChanged();
@@ -156,6 +160,7 @@ void PaneController::closeTab(int index)
     }
     emit tabListChanged();
     if (index == oldActive) {
+        clearSelection();
         reload(false);
         emit currentTabChanged();
         emit historyChanged();
@@ -182,6 +187,7 @@ bool PaneController::goBack()
     if (!domain::NavigationHistory::goBack(tab)) {
         return false;
     }
+    clearSelection();
     reload(false);
     emit tabListChanged();
     emit currentTabChanged();
@@ -195,6 +201,7 @@ bool PaneController::goForward()
     if (!domain::NavigationHistory::goForward(tab)) {
         return false;
     }
+    clearSelection();
     reload(false);
     emit tabListChanged();
     emit currentTabChanged();
@@ -208,6 +215,7 @@ bool PaneController::goUp()
     if (!domain::NavigationHistory::goUp(tab)) {
         return false;
     }
+    clearSelection();
     reload(false);
     emit tabListChanged();
     emit currentTabChanged();
@@ -259,6 +267,16 @@ void PaneController::onLoadFinished(quint64 requestId, const QString &path,
     }
     m_error = error;
     m_entries = entries;
+    QStringList existingNames;
+    existingNames.reserve(entries.size());
+    for (const domain::FileEntry &entry : entries) {
+        existingNames.append(entry.name);
+    }
+    const QStringList pruned = domain::intersectExisting(m_selectedNames, existingNames);
+    if (pruned != m_selectedNames) {
+        m_selectedNames = pruned;
+        emit selectionChanged();
+    }
     if (!error.isEmpty()) {
         m_loading = false;
         m_order = domain::ViewOrder();

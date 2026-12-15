@@ -11,11 +11,13 @@ namespace miaolan {
 namespace services {
 class DirectoryLoader;
 class Favorites;
+class OperationEngine;
 }
 
 namespace commands {
 
 class CommandRegistry;
+class FileActions;
 class PaneController;
 class TreeController;
 
@@ -26,7 +28,8 @@ class WorkspaceController : public QObject
 
 public:
     WorkspaceController(services::DirectoryLoader *loader, services::Favorites *favorites,
-                        const domain::LayoutConfig &restored, QObject *parent = nullptr);
+                        services::OperationEngine *engine, const domain::LayoutConfig &restored,
+                        QObject *parent = nullptr);
     ~WorkspaceController() override;
 
     PaneController *pane(int index) const;
@@ -46,7 +49,9 @@ public:
 
     void openLocations(const QStringList &paths);
     void registerCommands(CommandRegistry *registry);
+    bool executeCommand(const QString &id) const;
 
+    FileActions *fileActions() const { return m_fileActions; }
     TreeController *treeController() const { return m_tree; }
 
 signals:
@@ -60,8 +65,10 @@ private:
     PaneController *activePaneController() const;
 
     services::Favorites *m_favorites = nullptr;
+    CommandRegistry *m_registry = nullptr;
     PaneController *m_panes[2] = {nullptr, nullptr};
     TreeController *m_tree = nullptr;
+    FileActions *m_fileActions = nullptr;
     QList<int> m_splitterSizes;
     int m_activePane = 0;
     bool m_dualPane = true;

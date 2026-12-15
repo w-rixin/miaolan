@@ -28,7 +28,9 @@ configure_file(
 add_library(miaolan_core STATIC
     src/app/Application.cpp
     src/commands/CommandRegistry.cpp
+    src/commands/FileActions.cpp
     src/commands/PaneController.cpp
+    src/commands/PaneControllerSelection.cpp
     src/commands/PaneControllerSettings.cpp
     src/commands/TreeController.cpp
     src/commands/WorkspaceController.cpp
@@ -36,27 +38,42 @@ add_library(miaolan_core STATIC
     src/domain/LayoutConfig.cpp
     src/domain/NavigationHistory.cpp
     src/domain/PaneState.cpp
+    src/domain/Selection.cpp
     src/domain/TabState.cpp
     src/infra/FormatUtils.cpp
     src/infra/Logger.cpp
     src/infra/NameFilter.cpp
     src/infra/PathUtils.cpp
     src/infra/WildcardMatcher.cpp
+    src/platform/linux/DesktopLauncher.cpp
     src/platform/linux/InotifyWatcher.cpp
     src/platform/linux/SingleInstance.cpp
+    src/platform/linux/Trash.cpp
     src/services/browse/Favorites.cpp
     src/services/browse/FileViewOrder.cpp
     src/services/browse/PlacesProvider.cpp
     src/services/filesystem/DirectoryLoader.cpp
+    src/services/filesystem/EntryInspector.cpp
+    src/services/operations/FileOps.cpp
+    src/services/operations/OperationEngine.cpp
+    src/services/operations/OperationWorker.cpp
+    src/services/operations/OperationWorkerAux.cpp
     src/services/settings/SettingsStore.cpp
+    src/ui/dialogs/ConflictDialog.cpp
+    src/ui/dialogs/OpenWithDialog.cpp
+    src/ui/dialogs/PropertiesDialog.cpp
     src/ui/fileview/FileItemDelegate.cpp
     src/ui/fileview/FileListModel.cpp
     src/ui/fileview/FileView.cpp
+    src/ui/fileview/FileViewInteraction.cpp
     src/ui/fileview/IconProvider.cpp
     src/ui/mainwindow/MainWindow.cpp
     src/ui/mainwindow/MainWindowCommands.cpp
+    src/ui/mainwindow/MainWindowFileActions.cpp
+    src/ui/operations/OperationUi.cpp
     src/ui/pane/AddressBar.cpp
     src/ui/pane/PaneWidget.cpp
+    src/ui/pane/PaneWidgetActions.cpp
     src/ui/pane/PaneWidgetState.cpp
     src/ui/quicksearch/QuickSearchPlaceholder.cpp
     src/ui/sidebar/SidebarWidget.cpp
@@ -85,6 +102,10 @@ if(BUILD_TESTING)
     add_executable(test_browse tests/unit/test_browse.cpp)
     target_link_libraries(test_browse PRIVATE miaolan_core Qt5::Test)
     add_test(NAME browse COMMAND test_browse)
+
+    add_executable(test_operations tests/unit/test_operations.cpp)
+    target_link_libraries(test_operations PRIVATE miaolan_core Qt5::Test)
+    add_test(NAME operations COMMAND test_operations)
 endif()
 
 include(cmake/MiaolanPackaging.cmake)

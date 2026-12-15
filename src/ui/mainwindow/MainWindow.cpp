@@ -32,6 +32,7 @@ MainWindow::MainWindow(commands::WorkspaceController *workspace,
     resize(1200, 760);
     m_commands->registerCommand(QStringLiteral("app.find"), tr("快速检索"),
                                 [this]() { enterSearchPage(); });
+    registerFileCommands();
     buildUi();
     connectSignals();
     if (m_rightPane) {
@@ -52,6 +53,23 @@ void MainWindow::buildUi()
 void MainWindow::buildMenus()
 {
     QMenu *fileMenu = menuBar()->addMenu(tr("文件(&F)"));
+    fileMenu->addAction(bindCommand(QStringLiteral("file.open")));
+    fileMenu->addAction(bindCommand(QStringLiteral("file.open_with")));
+    fileMenu->addSeparator();
+    fileMenu->addAction(bindCommand(QStringLiteral("file.new_folder"),
+                                    QKeySequence(QStringLiteral("Ctrl+Shift+N"))));
+    fileMenu->addAction(bindCommand(QStringLiteral("file.new_file")));
+    fileMenu->addSeparator();
+    fileMenu->addAction(bindCommand(QStringLiteral("file.rename"),
+                                    QKeySequence(QStringLiteral("F2"))));
+    fileMenu->addAction(bindCommand(QStringLiteral("file.trash"),
+                                    QKeySequence(QStringLiteral("Delete"))));
+    fileMenu->addAction(bindCommand(QStringLiteral("file.delete"),
+                                    QKeySequence(QStringLiteral("Shift+Delete"))));
+    fileMenu->addSeparator();
+    fileMenu->addAction(bindCommand(QStringLiteral("file.properties"),
+                                    QKeySequence(QStringLiteral("Alt+Return"))));
+    fileMenu->addSeparator();
     fileMenu->addAction(bindCommand(QStringLiteral("nav.new_tab"),
                                     QKeySequence(QStringLiteral("Ctrl+T"))));
     fileMenu->addAction(bindCommand(QStringLiteral("nav.close_tab"),
@@ -60,6 +78,24 @@ void MainWindow::buildMenus()
     QAction *quitAction = fileMenu->addAction(tr("退出(&Q)"));
     quitAction->setShortcut(QKeySequence::Quit);
     connect(quitAction, &QAction::triggered, this, &QWidget::close);
+
+    QMenu *editMenu = menuBar()->addMenu(tr("编辑(&E)"));
+    editMenu->addAction(bindCommand(QStringLiteral("file.undo"),
+                                    QKeySequence(QStringLiteral("Ctrl+Z"))));
+    editMenu->addSeparator();
+    editMenu->addAction(bindCommand(QStringLiteral("file.cut"),
+                                    QKeySequence(QStringLiteral("Ctrl+X"))));
+    editMenu->addAction(bindCommand(QStringLiteral("file.copy"),
+                                    QKeySequence(QStringLiteral("Ctrl+C"))));
+    editMenu->addAction(bindCommand(QStringLiteral("file.paste"),
+                                    QKeySequence(QStringLiteral("Ctrl+V"))));
+    editMenu->addSeparator();
+    editMenu->addAction(bindCommand(QStringLiteral("edit.select_all"),
+                                    QKeySequence(QStringLiteral("Ctrl+A"))));
+    editMenu->addAction(bindCommand(QStringLiteral("edit.invert_selection"),
+                                    QKeySequence(QStringLiteral("Ctrl+Shift+I"))));
+    editMenu->addAction(bindCommand(QStringLiteral("edit.select_pattern")));
+    editMenu->addAction(bindCommand(QStringLiteral("edit.clear_selection")));
 
     QMenu *navMenu = menuBar()->addMenu(tr("导航(&N)"));
     navMenu->addAction(bindCommand(QStringLiteral("nav.back"),

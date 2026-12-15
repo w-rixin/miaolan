@@ -31,6 +31,7 @@ PaneWidget::PaneWidget(commands::WorkspaceController *workspace, int paneIndex, 
     setObjectName(QStringLiteral("paneWidget"));
     setStyleSheet(QStringLiteral("QWidget#paneWidget { border: 1px solid %1; } QWidget#paneWidget[active=\"true\"] { border: 1px solid %2; }").arg(palette().color(QPalette::Mid).name(), palette().color(QPalette::Highlight).name()));
     buildUi();
+    m_fileView->setDragSourceId(QString::number(m_paneIndex));
     connectSignals();
     refreshCurrentTab();
 }
@@ -169,6 +170,10 @@ void PaneWidget::connectSignals()
     connect(m_fileView, &FileView::columnVisibilityChanged, this,
             [ctrl](int column, bool hidden) { ctrl->setColumnHidden(column, hidden); });
     connect(m_fileView, &FileView::entryActivated, this, &PaneWidget::onEntryActivated);
+    connect(m_fileView, &FileView::selectionChanged, this, &PaneWidget::onViewSelectionChanged);
+    connect(m_fileView, &FileView::contextMenuRequested, this,
+            &PaneWidget::onContextMenuRequested);
+    connect(m_fileView, &FileView::filesDropped, this, &PaneWidget::onFilesDropped);
 
     connect(m_groupCombo, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
             [this, ctrl](int index) {
@@ -198,11 +203,11 @@ void PaneWidget::connectSignals()
     connect(m_workspace, &commands::WorkspaceController::placesChanged, this, [this, ctrl]() {
         m_addressBar->setFavorite(m_workspace->isFavorite(ctrl->currentTab().path));
     });
-
-    connect(m_fileView->detailsView()->selectionModel(),
-            &QItemSelectionModel::selectionChanged, this, [this]() { refreshStatus(); });
-    connect(m_fileView->iconsView()->selectionModel(), &QItemSelectionModel::selectionChanged,
-            this, [this]() { refreshStatus(); });
+    connect(ctrl, &commands::PaneController::selectionChanged, this, [this]() {
+        if (!m_syncingSelection) {
+            syncSelectionFromController();
+        }
+    });
 }
 
 } // namespace ui

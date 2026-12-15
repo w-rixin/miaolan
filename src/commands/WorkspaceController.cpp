@@ -1,10 +1,12 @@
 #include "commands/WorkspaceController.h"
 
 #include "commands/CommandRegistry.h"
+#include "commands/FileActions.h"
 #include "commands/PaneController.h"
 #include "commands/TreeController.h"
 #include "services/browse/PlacesProvider.h"
 #include "services/filesystem/DirectoryLoader.h"
+#include "services/operations/OperationEngine.h"
 
 #include <QDebug>
 #include <QDir>
@@ -30,6 +32,7 @@ domain::PaneState initialPaneState(const domain::PaneState &restored)
 
 WorkspaceController::WorkspaceController(services::DirectoryLoader *loader,
                                          services::Favorites *favorites,
+                                         services::OperationEngine *engine,
                                          const domain::LayoutConfig &restored, QObject *parent)
     : QObject(parent),
       m_favorites(favorites),
@@ -39,6 +42,17 @@ WorkspaceController::WorkspaceController(services::DirectoryLoader *loader,
     m_panes[0] = new PaneController(loader, initialPaneState(restored.panes[0]), this);
     m_panes[1] = new PaneController(loader, initialPaneState(restored.panes[1]), this);
     m_tree = new TreeController(loader, this);
+    m_fileActions = new FileActions(engine, this, this);
+    if (engine) {
+        connect(engine, &services::OperationEngine::taskFinished, this,
+                [this](quint64, bool, bool, const QString &) {
+                    for (PaneController *paneController : m_panes) {
+                        if (paneController) {
+                            paneController->refresh();
+                        }
+                    }
+                });
+    }
 
     for (int size : restored.splitterSizes) {
         if (size > 0) {
@@ -177,6 +191,7 @@ void WorkspaceController::registerCommands(CommandRegistry *registry)
     if (!registry) {
         return;
     }
+    m_registry = registry;
     auto withViewMode = [this](domain::ViewMode mode) {
         return [this, mode]() {
             if (PaneController *target = activePaneController()) {
@@ -231,6 +246,27 @@ void WorkspaceController::registerCommands(CommandRegistry *registry)
     });
     registry->registerCommand(QStringLiteral("pane.toggle_dual"), tr("双栏模式"),
                               [this]() { setDualPane(!m_dualPane); });
+
+    registry->registerCommand(QStringLiteral("edit.select_all"), tr("全选"), [this]() {
+        if (PaneController *target = activePaneController()) {
+            target->selectAll();
+        }
+    });
+    registry->registerCommand(QStringLiteral("edit.invert_selection"), tr("反选"), [this]() {
+        if (PaneController *target = activePaneController()) {
+            target->invertSelection();
+        }
+    });
+    registry->registerCommand(QStringLiteral("edit.clear_selection"), tr("清空选择"), [this]() {
+        if (PaneController *target = activePaneController()) {
+            target->clearSelection();
+        }
+    });
+}
+
+bool WorkspaceController::executeCommand(const QString &id) const
+{
+    return m_registry && m_registry->execute(id);
 }
 
 } // namespace commands

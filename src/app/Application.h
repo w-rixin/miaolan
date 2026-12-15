@@ -17,6 +17,7 @@ class WorkspaceController;
 namespace services {
 class DirectoryLoader;
 class Favorites;
+class OperationEngine;
 }
 namespace ui {
 class MainWindow;
@@ -41,6 +42,7 @@ private:
     std::unique_ptr<services::SettingsStore> m_settings;
     std::unique_ptr<platform::SingleInstance> m_singleInstance;
     std::unique_ptr<services::DirectoryLoader> m_loader;
+    std::unique_ptr<services::OperationEngine> m_engine;
     std::unique_ptr<services::Favorites> m_favorites;
     std::unique_ptr<commands::CommandRegistry> m_commands;
     std::unique_ptr<commands::WorkspaceController> m_workspace;

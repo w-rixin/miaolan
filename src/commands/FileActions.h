@@ -1,0 +1,96 @@
+#pragma once
+
+#include "domain/EntryProperties.h"
+#include "domain/FileOperation.h"
+
+#include <QList>
+#include <QObject>
+#include <QStringList>
+
+namespace miaolan {
+namespace services {
+class OperationEngine;
+}
+
+namespace commands {
+
+class WorkspaceController;
+
+// 文件动作门面（命令层）：内部文件剪贴板（同时写入系统剪贴板）、拖放落点、
+// 打开/打开方式、属性读取，以及操作队列的信号转发与控制（供 UI 进度/冲突对话框使用）。
+class FileActions : public QObject
+{
+    Q_OBJECT
+
+public:
+    struct AppChoice {
+        QString name;
+        QString exec;
+        QString icon;
+    };
+
+    FileActions(services::OperationEngine *engine, WorkspaceController *workspace,
+                QObject *parent = nullptr);
+
+    // 内部剪贴板
+    bool hasClipboard() const { return !m_paths.isEmpty(); }
+    bool clipboardIsCut() const { return m_cut; }
+    QStringList clipboardPaths() const { return m_paths; }
+    void copySelection();
+    void cutSelection();
+    void copyPaths(const QStringList &paths);
+    void cutPaths(const QStringList &paths);
+    void clearClipboard();
+    void pasteInto(const QString &destDir);
+
+    // 拖放：copy=true 复制，false 移动。
+    bool dropPaths(const QStringList &paths, const QString &destDir, bool copy);
+
+    // 队列入口（供 UI 对话框调用）。
+    void renamePath(const QString &path, const QString &newName);
+    void trashPaths(const QStringList &paths);
+    void deletePaths(const QStringList &paths);
+    void createFolder(const QString &parentDir, const QString &name);
+    void createFile(const QString &parentDir, const QString &name);
+
+    // 打开与属性
+    bool openPath(const QString &path, QString *error) const;
+    QList<AppChoice> applications() const;
+    bool openWith(const QString &path, const QString &exec, QString *error) const;
+    static domain::EntryProperties inspect(const QString &path);
+
+    // 操作队列（进度/冲突/撤销）
+    bool isBusy() const;
+    quint64 activeTaskId() const;
+    bool canUndo() const;
+    QString undoDescription() const;
+    void undo();
+    void pauseTask(quint64 taskId);
+    void resumeTask(quint64 taskId);
+    void cancelTask(quint64 taskId);
+    void resolveConflict(quint64 taskId, domain::ConflictChoice choice, bool applyToAll);
+
+signals:
+    void taskStarted(quint64 taskId, const QString &description);
+    void progressChanged(quint64 taskId, qint64 doneBytes, qint64 totalBytes,
+                         const QString &currentFile);
+    void pausedChanged(quint64 taskId, bool paused);
+    void conflictDetected(quint64 taskId, const QString &sourcePath, const QString &targetPath);
+    void taskFinished(quint64 taskId, bool success, bool cancelled, const QString &error);
+    void clipboardChanged();
+    void undoStateChanged();
+
+private:
+    void setClipboard(const QStringList &paths, bool cut);
+    void syncSystemClipboard();
+    QStringList externalClipboardPaths(bool *cut) const;
+    QStringList cleaned(const QStringList &paths) const;
+
+    services::OperationEngine *m_engine = nullptr;
+    WorkspaceController *m_workspace = nullptr;
+    QStringList m_paths;
+    bool m_cut = false;
+};
+
+} // namespace commands
+} // namespace miaolan
