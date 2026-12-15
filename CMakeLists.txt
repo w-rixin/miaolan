@@ -43,6 +43,7 @@ add_library(miaolan_core STATIC
     src/commands/PaneControllerState.cpp
     src/commands/PreviewController.cpp
     src/commands/QuickSearchController.cpp
+    src/commands/SendToController.cpp
     src/commands/ShortcutController.cpp
     src/commands/TreeController.cpp
     src/commands/ToolbarController.cpp
@@ -55,6 +56,7 @@ add_library(miaolan_core STATIC
     src/domain/PaneState.cpp
     src/domain/Rename.cpp
     src/domain/Selection.cpp
+    src/domain/SendToTarget.cpp
     src/domain/TabState.cpp
     src/domain/ThemeTokens.cpp
     src/infra/FormatUtils.cpp
@@ -112,6 +114,7 @@ add_library(miaolan_core STATIC
     src/ui/dialogs/MetadataDialog.cpp
     src/ui/dialogs/OpenWithDialog.cpp
     src/ui/dialogs/PropertiesDialog.cpp
+    src/ui/dialogs/SendTargetsDialog.cpp
     src/ui/dialogs/ToolbarSettingsDialog.cpp
     src/ui/dialogs/RecursiveFindDialog.cpp
     src/ui/dialogs/ShortcutSettingsDialog.cpp
@@ -219,6 +222,10 @@ if(BUILD_TESTING)
     add_executable(test_layout tests/unit/test_layout.cpp)
     target_link_libraries(test_layout PRIVATE miaolan_core Qt5::Test)
     add_test(NAME layout COMMAND test_layout)
+
+    add_executable(test_sendto tests/unit/test_sendto.cpp)
+    target_link_libraries(test_sendto PRIVATE miaolan_core Qt5::Test)
+    add_test(NAME sendto COMMAND test_sendto)
 endif()
 
 include(cmake/MiaolanPackaging.cmake)

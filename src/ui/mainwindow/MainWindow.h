@@ -26,6 +26,7 @@ class IntegrationController;
 class LayoutController;
 class PaneController;
 class QuickSearchController;
+class SendToController;
 class ShortcutController;
 class ToolbarController;
 class WorkspaceController;
@@ -51,7 +52,8 @@ public:
                commands::IntegrationController *integration,
                commands::ShortcutController *shortcuts,
                commands::ToolbarController *toolbarCustom,
-               commands::LayoutController *layouts, QWidget *parent = nullptr);
+               commands::LayoutController *layouts, commands::SendToController *sendTo,
+               QWidget *parent = nullptr);
 
     void restoreWindowState(const QByteArray &geometry);
     void openLocations(const QStringList &paths);
@@ -100,6 +102,9 @@ private:
     void onLayoutApplied();
     void registerToolsMenu();
     void syncToolsMenu();
+    void rebuildSendToMenu();
+    void sendSelectionTo(const QString &id);
+    void openSendTargetsDialog();
     void showRecursiveFind();
     void showDuplicateFind();
     void openFromSearch(const QString &absPath);
@@ -130,11 +135,13 @@ private:
     commands::ShortcutController *m_shortcuts = nullptr;
     commands::ToolbarController *m_toolbarCustom = nullptr;
     commands::LayoutController *m_layouts = nullptr;
+    commands::SendToController *m_sendTo = nullptr;
     QHash<QString, QAction *> m_commandActions;
     QList<QAction *> m_toolBarSeparators;
     QToolBar *m_toolBar = nullptr;
     QActionGroup *m_appearanceGroup = nullptr;
     QMenu *m_layoutMenu = nullptr;
+    QMenu *m_sendToMenu = nullptr;
     QAction *m_defaultManagerAction = nullptr;
     QStackedWidget *m_stack = nullptr;
     QWidget *m_browsePage = nullptr;

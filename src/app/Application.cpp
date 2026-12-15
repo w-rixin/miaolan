@@ -7,6 +7,7 @@
 #include "commands/LayoutController.h"
 #include "commands/MetadataController.h"
 #include "commands/QuickSearchController.h"
+#include "commands/SendToController.h"
 #include "commands/ShortcutController.h"
 #include "commands/ToolbarController.h"
 #include "commands/WorkspaceController.h"
@@ -112,6 +113,8 @@ int Application::run()
     m_toolbarCustom =
         std::make_unique<commands::ToolbarController>(m_commands.get(), m_settings.get());
     m_layouts = std::make_unique<commands::LayoutController>(m_workspace.get(), m_settings.get());
+    m_sendTo = std::make_unique<commands::SendToController>(m_settings.get());
+    m_sendTo->load();
 
     QString dataBase = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
     if (dataBase.isEmpty()) {
@@ -137,7 +140,8 @@ int Application::run()
 
     m_window = new ui::MainWindow(m_workspace.get(), m_commands.get(), m_quickSearch.get(),
                                   m_findTools.get(), m_appearance.get(), m_integration.get(),
-                                  m_shortcuts.get(), m_toolbarCustom.get(), m_layouts.get());
+                                  m_shortcuts.get(), m_toolbarCustom.get(), m_layouts.get(),
+                                  m_sendTo.get());
     // 快捷键/工具栏覆盖须在主窗口注册完全部命令后载入：命令表补齐后校验才完整。
     m_toolbarCustom->load();
     m_shortcuts->load();

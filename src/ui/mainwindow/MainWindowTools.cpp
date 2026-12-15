@@ -1,6 +1,11 @@
 #include "ui/mainwindow/MainWindow.h"
 
 #include "commands/IntegrationController.h"
+#include "commands/PaneController.h"
+#include "commands/SendToController.h"
+#include "domain/SendToTarget.h"
+#include "domain/TabState.h"
+#include "ui/dialogs/SendTargetsDialog.h"
 
 #include <QAction>
 #include <QFileDialog>
@@ -20,6 +25,10 @@ void MainWindow::registerToolsMenu()
     connect(shortcutAction, &QAction::triggered, this, &MainWindow::openShortcutSettings);
     QAction *toolbarAction = toolsMenu->addAction(tr("工具栏设置…"));
     connect(toolbarAction, &QAction::triggered, this, &MainWindow::openToolbarSettings);
+    toolsMenu->addSeparator();
+
+    m_sendToMenu = toolsMenu->addMenu(tr("发送到(&D)"));
+    connect(m_sendToMenu, &QMenu::aboutToShow, this, &MainWindow::rebuildSendToMenu);
     toolsMenu->addSeparator();
 
     m_defaultManagerAction = toolsMenu->addAction(tr("设为默认文件管理器"));
@@ -85,6 +94,58 @@ void MainWindow::syncToolsMenu()
     }
     const QSignalBlocker blocker(m_defaultManagerAction);
     m_defaultManagerAction->setChecked(m_integration->isDefaultFileManager());
+}
+
+void MainWindow::rebuildSendToMenu()
+{
+    if (!m_sendToMenu) {
+        return;
+    }
+    m_sendToMenu->clear();
+    const QList<domain::SendToTarget> targets =
+        m_sendTo ? m_sendTo->targets() : QList<domain::SendToTarget>();
+    if (targets.isEmpty()) {
+        QAction *empty = m_sendToMenu->addAction(tr("（未配置发送目标）"));
+        empty->setEnabled(false);
+    } else {
+        for (const domain::SendToTarget &target : targets) {
+            QAction *action = m_sendToMenu->addAction(target.name);
+            action->setToolTip(target.command);
+            const QString id = target.id;
+            connect(action, &QAction::triggered, this, [this, id]() { sendSelectionTo(id); });
+        }
+    }
+    m_sendToMenu->addSeparator();
+    QAction *manageAction = m_sendToMenu->addAction(tr("管理发送目标…"));
+    connect(manageAction, &QAction::triggered, this, &MainWindow::openSendTargetsDialog);
+}
+
+void MainWindow::sendSelectionTo(const QString &id)
+{
+    if (!m_sendTo) {
+        return;
+    }
+    QStringList paths;
+    QString workingDir;
+    commands::PaneController *pane = activePane();
+    if (pane) {
+        paths = pane->selectedPaths();
+        workingDir = pane->currentTab().path;
+    }
+    QString error;
+    if (!m_sendTo->run(id, paths, workingDir, &error)) {
+        QMessageBox::warning(this, tr("发送失败"),
+                             error.isEmpty() ? tr("无法启动外部程序") : error);
+    }
+}
+
+void MainWindow::openSendTargetsDialog()
+{
+    if (!m_sendTo) {
+        return;
+    }
+    SendTargetsDialog dialog(m_sendTo, this);
+    dialog.exec();
 }
 
 } // namespace ui

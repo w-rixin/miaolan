@@ -31,7 +31,8 @@ MainWindow::MainWindow(commands::WorkspaceController *workspace,
                        commands::IntegrationController *integration,
                        commands::ShortcutController *shortcuts,
                        commands::ToolbarController *toolbarCustom,
-                       commands::LayoutController *layouts, QWidget *parent)
+                       commands::LayoutController *layouts,
+                       commands::SendToController *sendTo, QWidget *parent)
     : QMainWindow(parent),
       m_workspace(workspace),
       m_commands(commands),
@@ -41,7 +42,8 @@ MainWindow::MainWindow(commands::WorkspaceController *workspace,
       m_integration(integration),
       m_shortcuts(shortcuts),
       m_toolbarCustom(toolbarCustom),
-      m_layouts(layouts)
+      m_layouts(layouts),
+      m_sendTo(sendTo)
 {
     setWindowTitle(tr("秒览"));
     resize(1200, 760);
