@@ -1,5 +1,9 @@
 # 变更记录
 
+## 1.0.0 — 2026-12-16
+
+- 修复 0.9.9 编译失败：`PaneControllerSelection.cpp` 命名空间结尾与 `parentDirectory` 定义之间被误拼接，恢复正确语法
+
 ## 0.9.9 — 2026-12-16
 
 - M4 快速检索命令层 `QuickSearchController`：配置持久化（`search/roots`、`search/excludes`）、防串号查询转发、选中结果预览、索引维护入口与不可用根目录校验
