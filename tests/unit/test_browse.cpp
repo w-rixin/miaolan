@@ -86,7 +86,10 @@ void TestBrowse::historyNavigation()
     rootTab.path = QStringLiteral("/");
     QVERIFY(!NavigationHistory::goUp(rootTab));
     QCOMPARE(NavigationHistory::parentPath(QStringLiteral("/")), QString());
-    QCOMPARE(NavigationHistory::parentPath(QStringLiteral("/home/")), QStringLiteral("/home"));
+    QCOMPARE(NavigationHistory::parentPath(QStringLiteral("/home")), QStringLiteral("/"));
+    // 末尾斜杠与不带斜杠指向同一目录，上一级都应回到根
+    QCOMPARE(NavigationHistory::parentPath(QStringLiteral("/home/")), QStringLiteral("/"));
+    QCOMPARE(NavigationHistory::parentPath(QStringLiteral("/home/demo/")), QStringLiteral("/home"));
     QCOMPARE(NavigationHistory::parentPath(QStringLiteral("/tmp")), QStringLiteral("/"));
     QCOMPARE(NavigationHistory::parentPath(QStringLiteral("relative")), QStringLiteral("/"));
 

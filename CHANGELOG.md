@@ -1,5 +1,9 @@
 # 变更记录
 
+## 0.3.4 — 2026-12-15
+
+- 修正 `test_browse` 中 `parentPath("/home/")` 的错误期望（末尾斜杠与不带斜杠是同一目录，上一级应回到 `/`），并补充 `/home`、`/home/demo/` 用例
+
 ## 0.3.3 — 2026-12-15
 
 - 兼容 Qt 5.12：UI 层补齐显式头文件（`QTableView` / `QListView` / `QKeySequence` / `QStyle` / `QAbstractItemView`），不再依赖高版本头文件的间接包含
