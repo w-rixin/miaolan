@@ -19,6 +19,8 @@ struct TabState {
     GroupBy groupBy = GroupBy::None;
     bool showHidden = false;
     QString quickFilter;
+    // 类型筛选分类（见 searchTypeCategories()），空串为全部类型。
+    QString typeFilter;
     QStringList backStack;
     QStringList forwardStack;
     QVector<int> columnWidths{280, 96, 140, 150};

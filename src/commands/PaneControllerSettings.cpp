@@ -1,5 +1,7 @@
 #include "commands/PaneController.h"
 
+#include "domain/SearchModels.h"
+
 namespace miaolan {
 namespace commands {
 
@@ -63,6 +65,18 @@ void PaneController::setQuickFilter(const QString &text)
         return;
     }
     activeTabState().quickFilter = text;
+    emit viewStateChanged();
+    scheduleOrder();
+}
+
+void PaneController::setTypeFilter(const QString &category)
+{
+    const QString normalized =
+        domain::isValidTypeCategory(category) ? category : QString();
+    if (currentTab().typeFilter == normalized) {
+        return;
+    }
+    activeTabState().typeFilter = normalized;
     emit viewStateChanged();
     scheduleOrder();
 }

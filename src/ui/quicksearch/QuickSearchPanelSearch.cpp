@@ -3,6 +3,7 @@
 #include "commands/QuickSearchController.h"
 #include "ui/preview/PreviewPanel.h"
 #include "ui/quicksearch/SearchResultModel.h"
+#include "ui/widgets/TypeFilterCombo.h"
 
 #include <QAction>
 #include <QClipboard>
@@ -27,7 +28,7 @@ domain::FilterSpec QuickSearchPanel::buildFilter() const
 {
     domain::FilterSpec filter;
     if (m_typeCombo) {
-        filter.typeCategory = m_typeCombo->currentData().toString();
+        filter.typeCategory = currentTypeFilter(m_typeCombo);
     }
     if (m_sizeCombo) {
         const QString code = m_sizeCombo->currentData().toString();

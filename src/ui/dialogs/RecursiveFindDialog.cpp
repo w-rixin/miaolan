@@ -2,6 +2,7 @@
 
 #include "commands/FindToolsController.h"
 #include "ui/quicksearch/SearchResultModel.h"
+#include "ui/widgets/TypeFilterCombo.h"
 
 #include <QAbstractItemView>
 #include <QAction>
@@ -56,15 +57,7 @@ RecursiveFindDialog::RecursiveFindDialog(commands::FindToolsController *controll
     auto *filterRow = new QHBoxLayout();
     filterRow->addWidget(new QLabel(tr("类型"), this));
     m_typeCombo = new QComboBox(this);
-    m_typeCombo->addItem(tr("全部类型"), QString());
-    m_typeCombo->addItem(tr("文档"), QStringLiteral("documents"));
-    m_typeCombo->addItem(tr("表格"), QStringLiteral("sheets"));
-    m_typeCombo->addItem(tr("演示"), QStringLiteral("slides"));
-    m_typeCombo->addItem(tr("图片"), QStringLiteral("images"));
-    m_typeCombo->addItem(tr("音视频"), QStringLiteral("media"));
-    m_typeCombo->addItem(tr("压缩包"), QStringLiteral("archives"));
-    m_typeCombo->addItem(tr("文件夹"), QStringLiteral("folders"));
-    m_typeCombo->addItem(tr("其他"), QStringLiteral("others"));
+    populateTypeFilterCombo(m_typeCombo);
     filterRow->addWidget(m_typeCombo);
     filterRow->addStretch(1);
     m_startButton = new QPushButton(tr("开始查找"), this);
@@ -161,7 +154,7 @@ void RecursiveFindDialog::onStartClicked()
     query.namePattern = m_patternEdit->text().trimmed();
     query.regexMode = m_regexCheck->isChecked();
     query.caseSensitive = m_caseCheck->isChecked();
-    query.filter.typeCategory = m_typeCombo->currentData().toString();
+    query.filter.typeCategory = currentTypeFilter(m_typeCombo);
     query.excludes = commands::FindToolsController::defaultExcludes();
 
     m_model->setResults(QVector<domain::SearchResult>());

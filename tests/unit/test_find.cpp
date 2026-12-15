@@ -83,10 +83,11 @@ void TestFind::recursiveFinderPatternsFiltersAndExcludes()
     QVERIFY(finder.start(query) > 0);
     QVERIFY(QTest::qWaitFor([&finishedSpy]() { return finishedSpy.count() > 0; }, 5000));
     QCOMPARE(failedSpy.count(), 0);
+    // 默认排除隐藏目录、build 等，但 skip 尚未排除，e.txt 应命中。
     QCOMPARE(collectBatchNames(batchSpy),
              (QStringList{QStringLiteral("Keep.txt"), QStringLiteral("a.txt"),
-                          QStringLiteral("c.txt")}));
-    QCOMPARE(finishedSpy.last().at(1).toInt(), 3);
+                          QStringLiteral("c.txt"), QStringLiteral("e.txt")}));
+    QCOMPARE(finishedSpy.last().at(1).toInt(), 4);
     QVERIFY(!finishedSpy.last().at(2).toBool());
     QVERIFY(!finishedSpy.last().at(3).toBool());
 

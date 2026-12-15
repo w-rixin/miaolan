@@ -72,6 +72,8 @@ public:
     void setGroupBy(domain::GroupBy groupBy);
     void setShowHidden(bool show);
     void setQuickFilter(const QString &text);
+    // 按类型分类筛选当前目录（空串清除）；与 setQuickFilter 叠加生效。
+    void setTypeFilter(const QString &category);
     void setTreeVisible(bool visible);
     void setColumnWidth(int column, int width);
     void setColumnHidden(int column, bool hidden);

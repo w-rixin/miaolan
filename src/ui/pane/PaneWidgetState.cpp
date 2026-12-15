@@ -140,6 +140,11 @@ void PaneWidget::refreshViewState()
         QSignalBlocker blocker(m_filterEdit);
         m_filterEdit->setText(tab.quickFilter);
     }
+    {
+        QSignalBlocker blocker(m_typeCombo);
+        const int index = m_typeCombo->findData(tab.typeFilter);
+        m_typeCombo->setCurrentIndex(index >= 0 ? index : 0);
+    }
 }
 
 void PaneWidget::refreshStatus()

@@ -2,6 +2,7 @@
 
 #include "domain/FileTypes.h"
 #include "infra/NameFilter.h"
+#include "services/search/SearchFilter.h"
 
 #include <QVector>
 #include <algorithm>
@@ -57,6 +58,11 @@ int compareByField(const domain::FileEntry &a, const domain::FileEntry &b,
 bool entryMatches(const domain::FileEntry &entry, const domain::TabState &state)
 {
     if (!state.showHidden && entry.isHidden) {
+        return false;
+    }
+    if (!state.typeFilter.isEmpty()
+        && !matchesSearchCategory(lowerExtensionOf(entry.name), entry.isDir,
+                                  state.typeFilter)) {
         return false;
     }
     return infra::matchesNameFilter(entry.name, state.quickFilter);

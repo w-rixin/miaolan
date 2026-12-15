@@ -2,6 +2,7 @@
 
 #include <QMetaType>
 #include <QString>
+#include <QStringList>
 #include <QVector>
 #include <QtGlobal>
 
@@ -60,6 +61,23 @@ struct FilterSpec {
     qint64 minMtime = -1;
     qint64 maxMtime = -1;
 };
+
+// 类型快捷筛选的分类代码（顺序即界面下拉顺序）：documents/sheets/slides/images/media/archives/folders/others。
+// 空串表示“全部类型”；过滤、检索、浏览页类型筛选与归档校验共用这一份清单。
+inline QStringList searchTypeCategories()
+{
+    return QStringList{
+        QStringLiteral("documents"), QStringLiteral("sheets"), QStringLiteral("slides"),
+        QStringLiteral("images"),    QStringLiteral("media"),  QStringLiteral("archives"),
+        QStringLiteral("folders"),   QStringLiteral("others")
+    };
+}
+
+// 仅当 category 为空或属于 searchTypeCategories() 时返回 true。
+inline bool isValidTypeCategory(const QString &category)
+{
+    return category.isEmpty() || searchTypeCategories().contains(category);
+}
 
 enum class ChangeOp { Upsert = 1, RemovePath = 2, RemoveSource = 3 };
 

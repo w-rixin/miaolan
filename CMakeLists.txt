@@ -123,11 +123,13 @@ add_library(miaolan_core STATIC
     src/ui/pane/PaneWidgetState.cpp
     src/ui/preview/PreviewPanel.cpp
     src/ui/quicksearch/QuickSearchPanel.cpp
+    src/ui/quicksearch/QuickSearchPanelColumns.cpp
     src/ui/quicksearch/QuickSearchPanelSearch.cpp
     src/ui/quicksearch/SearchResultModel.cpp
     src/ui/sidebar/SidebarWidget.cpp
     src/ui/tree/FolderTreeModel.cpp
     src/ui/tree/FolderTreeWidget.cpp
+    src/ui/widgets/TypeFilterCombo.cpp
 )
 
 target_include_directories(miaolan_core PUBLIC

@@ -37,6 +37,7 @@ public:
 
     void focusSearch();
     void showIndexSettings();
+    void showColumnsMenu();
 
 signals:
     void backRequested();
@@ -77,6 +78,7 @@ private:
     QComboBox *m_sizeCombo = nullptr;
     QComboBox *m_timeCombo = nullptr;
     QPushButton *m_clearFilterButton = nullptr;
+    QPushButton *m_columnsButton = nullptr;
     QTableView *m_table = nullptr;
     SearchResultModel *m_model = nullptr;
     PreviewPanel *m_previewPanel = nullptr;

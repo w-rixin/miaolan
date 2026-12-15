@@ -75,6 +75,7 @@ private:
     QSplitter *m_splitter = nullptr;
     FolderTreeWidget *m_tree = nullptr;
     QLineEdit *m_filterEdit = nullptr;
+    QComboBox *m_typeCombo = nullptr;
     QTimer *m_filterTimer = nullptr;
     FileView *m_fileView = nullptr;
     QLabel *m_statusLabel = nullptr;

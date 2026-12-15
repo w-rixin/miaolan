@@ -1,5 +1,7 @@
 #include "domain/TabState.h"
 
+#include "domain/SearchModels.h"
+
 #include <QJsonArray>
 #include <QJsonValue>
 
@@ -75,6 +77,7 @@ QJsonObject TabState::toJson() const
     object.insert(key("groupBy"), static_cast<int>(groupBy));
     object.insert(key("showHidden"), showHidden);
     object.insert(key("quickFilter"), quickFilter);
+    object.insert(key("typeFilter"), typeFilter);
     object.insert(key("backStack"), toStringArray(backStack));
     object.insert(key("forwardStack"), toStringArray(forwardStack));
     object.insert(key("columnWidths"), toIntArray(columnWidths));
@@ -92,6 +95,8 @@ TabState TabState::fromJson(const QJsonObject &object)
     state.groupBy = enumFromInt<GroupBy>(object.value(key("groupBy")), 0, 1);
     state.showHidden = object.value(key("showHidden")).toBool(false);
     state.quickFilter = object.value(key("quickFilter")).toString();
+    const QString typeFilter = object.value(key("typeFilter")).toString();
+    state.typeFilter = isValidTypeCategory(typeFilter) ? typeFilter : QString();
 
     state.backStack = fromStringArray(object.value(key("backStack")));
     if (state.backStack.size() > kMaxHistoryDepth) {

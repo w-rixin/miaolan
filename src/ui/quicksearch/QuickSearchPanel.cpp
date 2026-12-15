@@ -4,6 +4,7 @@
 #include "ui/dialogs/IndexSettingsDialog.h"
 #include "ui/preview/PreviewPanel.h"
 #include "ui/quicksearch/SearchResultModel.h"
+#include "ui/widgets/TypeFilterCombo.h"
 
 #include <QAbstractItemView>
 #include <QComboBox>
@@ -52,15 +53,7 @@ void QuickSearchPanel::buildUi()
     auto *filters = new QHBoxLayout();
     filters->addWidget(new QLabel(tr("类型"), this));
     m_typeCombo = new QComboBox(this);
-    m_typeCombo->addItem(tr("全部类型"), QString());
-    m_typeCombo->addItem(tr("文档"), QStringLiteral("documents"));
-    m_typeCombo->addItem(tr("表格"), QStringLiteral("sheets"));
-    m_typeCombo->addItem(tr("演示"), QStringLiteral("slides"));
-    m_typeCombo->addItem(tr("图片"), QStringLiteral("images"));
-    m_typeCombo->addItem(tr("音视频"), QStringLiteral("media"));
-    m_typeCombo->addItem(tr("压缩包"), QStringLiteral("archives"));
-    m_typeCombo->addItem(tr("文件夹"), QStringLiteral("folders"));
-    m_typeCombo->addItem(tr("其他"), QStringLiteral("others"));
+    populateTypeFilterCombo(m_typeCombo);
     filters->addWidget(m_typeCombo);
 
     filters->addWidget(new QLabel(tr("大小"), this));
@@ -83,6 +76,9 @@ void QuickSearchPanel::buildUi()
     filters->addWidget(m_timeCombo);
 
     filters->addStretch(1);
+    m_columnsButton = new QPushButton(tr("列设置"), this);
+    m_columnsButton->setToolTip(tr("选择结果表显示的列"));
+    filters->addWidget(m_columnsButton);
     m_clearFilterButton = new QPushButton(tr("清除筛选"), this);
     filters->addWidget(m_clearFilterButton);
     root->addLayout(filters);
@@ -165,6 +161,7 @@ void QuickSearchPanel::connectSignals()
     connect(m_sizeCombo, indexChanged, this, &QuickSearchPanel::onFilterChanged);
     connect(m_timeCombo, indexChanged, this, &QuickSearchPanel::onFilterChanged);
     connect(m_clearFilterButton, &QPushButton::clicked, this, &QuickSearchPanel::onClearFilters);
+    connect(m_columnsButton, &QPushButton::clicked, this, &QuickSearchPanel::showColumnsMenu);
 
     connect(m_table, &QTableView::doubleClicked, this, &QuickSearchPanel::onActivated);
     connect(m_table, &QWidget::customContextMenuRequested, this,

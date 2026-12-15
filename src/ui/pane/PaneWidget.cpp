@@ -8,6 +8,7 @@
 #include "ui/pane/AddressBar.h"
 #include "ui/preview/PreviewPanel.h"
 #include "ui/tree/FolderTreeWidget.h"
+#include "ui/widgets/TypeFilterCombo.h"
 
 #include <QButtonGroup>
 #include <QComboBox>
@@ -87,6 +88,10 @@ void PaneWidget::buildUi()
     m_filterEdit->setClearButtonEnabled(true);
     m_filterEdit->setPlaceholderText(tr("快速过滤：子串、* ? 通配符或 /正则/"));
     filterRow->addWidget(m_filterEdit, 1);
+    m_typeCombo = new QComboBox(content);
+    populateTypeFilterCombo(m_typeCombo);
+    m_typeCombo->setToolTip(tr("按文件类型筛选当前目录"));
+    filterRow->addWidget(m_typeCombo);
     contentLayout->addLayout(filterRow);
 
     m_fileView = new FileView(content);
@@ -176,6 +181,12 @@ void PaneWidget::connectSignals()
     connect(m_filterEdit, &QLineEdit::textChanged, this,
             [this](const QString &) { m_filterTimer->start(); });
     connect(m_filterTimer, &QTimer::timeout, this, &PaneWidget::onFilterTimeout);
+    connect(m_typeCombo, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
+            [this, ctrl](int index) {
+                if (index >= 0) {
+                    ctrl->setTypeFilter(currentTypeFilter(m_typeCombo));
+                }
+            });
 
     connect(m_fileView, &FileView::sortRequested, this,
             [ctrl](domain::SortField field) { ctrl->setSortField(field); });

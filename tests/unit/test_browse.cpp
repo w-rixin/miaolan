@@ -3,6 +3,7 @@
 #include "domain/LayoutConfig.h"
 #include "domain/NavigationHistory.h"
 #include "domain/PaneState.h"
+#include "domain/SearchModels.h"
 #include "domain/TabState.h"
 #include "infra/FormatUtils.h"
 #include "infra/NameFilter.h"
@@ -56,6 +57,7 @@ private slots:
     void sortByName();
     void sortBySizeModifiedType();
     void hiddenAndQuickFilter();
+    void typeFilter();
     void groupByKind();
     void stateSerialization();
     void emptyOrder();
@@ -220,6 +222,59 @@ void TestBrowse::hiddenAndQuickFilter()
     filtered.quickFilter = QStringLiteral("/^c/");
     const QVector<int> onlyC{4};
     QVERIFY(buildViewOrder(entries, filtered).order == onlyC);
+}
+
+void TestBrowse::typeFilter()
+{
+    const QList<FileEntry> entries = sampleEntries();
+    // 条目：0 docs(目录)、1 b.txt、2 a.PNG、3 .hidden、4 c.zip（隐藏默认不显示）。
+
+    TabState state;
+    state.typeFilter = QStringLiteral("images");
+    QVERIFY(buildViewOrder(entries, state).order == QVector<int>{2});
+
+    // 选「文件夹」只留目录；选其他分类时目录被排除。
+    state.typeFilter = QStringLiteral("folders");
+    QVERIFY(buildViewOrder(entries, state).order == QVector<int>{0});
+
+    state.typeFilter = QStringLiteral("documents");
+    QVERIFY(buildViewOrder(entries, state).order == QVector<int>{1});
+
+    state.typeFilter = QStringLiteral("archives");
+    QVERIFY(buildViewOrder(entries, state).order == QVector<int>{4});
+
+    state.typeFilter = QStringLiteral("others");
+    QVERIFY(buildViewOrder(entries, state).order.isEmpty());
+
+    // 显示隐藏文件后，「其他」包含 .hidden。
+    state.showHidden = true;
+    QVERIFY(buildViewOrder(entries, state).order == QVector<int>{3});
+
+    // 与快速过滤名称模式叠加生效（交集）。
+    state.showHidden = false;
+    state.typeFilter = QStringLiteral("images");
+    state.quickFilter = QStringLiteral("*.png");
+    QVERIFY(buildViewOrder(entries, state).order == QVector<int>{2});
+    state.quickFilter = QStringLiteral("*.txt");
+    QVERIFY(buildViewOrder(entries, state).order.isEmpty());
+
+    // 未知分类不参与过滤（等价全部类型），且不合法值在反序列化时被清空。
+    state.quickFilter.clear();
+    state.typeFilter = QStringLiteral("no-such-category");
+    const QVector<int> allVisible{0, 1, 2, 4};
+    QVERIFY(buildViewOrder(entries, state).order == allVisible);
+    QVERIFY(isValidTypeCategory(QString()));
+    QVERIFY(isValidTypeCategory(QStringLiteral("images")));
+    QVERIFY(!isValidTypeCategory(QStringLiteral("no-such-category")));
+    QCOMPARE(searchTypeCategories().size(), 8);
+
+    QJsonObject bogus;
+    bogus.insert(QStringLiteral("typeFilter"), QStringLiteral("bogus"));
+    QCOMPARE(TabState::fromJson(bogus).typeFilter, QString());
+
+    TabState persisted;
+    persisted.typeFilter = QStringLiteral("images");
+    QCOMPARE(TabState::fromJson(persisted.toJson()).typeFilter, QStringLiteral("images"));
 }
 
 void TestBrowse::groupByKind()
