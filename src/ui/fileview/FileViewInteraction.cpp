@@ -13,6 +13,7 @@
 #include <QListView>
 #include <QMimeData>
 #include <QSet>
+#include <QStackedWidget>
 #include <QTableView>
 #include <QUrl>
 

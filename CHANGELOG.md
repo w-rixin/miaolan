@@ -1,10 +1,14 @@
 # 变更记录
 
+## 0.5.5 — 2026-12-15
+
+- 补齐 UI 层显式头文件：`FileViewInteraction.cpp` 增加 `<QStackedWidget>`，`PropertiesDialog.cpp` 增加 `<QStringList>`，不再依赖高版本头文件的间接包含
+
 ## 0.5.4 — 2026-12-15
 
 - 修复 `OperationEngine::startNext` 工作线程 lambda 未捕获 `taskId` 导致的编译错误
 
-## 0.5.3 — 2026-12-15 — 2026-12-15
+## 0.5.3 — 2026-12-15
 
 M2 文件操作（19 项）：
 
