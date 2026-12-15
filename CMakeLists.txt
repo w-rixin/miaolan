@@ -41,7 +41,9 @@ add_library(miaolan_core STATIC
     src/commands/PaneControllerSettings.cpp
     src/commands/PreviewController.cpp
     src/commands/QuickSearchController.cpp
+    src/commands/ShortcutController.cpp
     src/commands/TreeController.cpp
+    src/commands/ToolbarController.cpp
     src/commands/WorkspaceController.cpp
     src/domain/FileTypes.cpp
     src/domain/LayoutConfig.cpp
@@ -106,7 +108,9 @@ add_library(miaolan_core STATIC
     src/ui/dialogs/MetadataDialog.cpp
     src/ui/dialogs/OpenWithDialog.cpp
     src/ui/dialogs/PropertiesDialog.cpp
+    src/ui/dialogs/ToolbarSettingsDialog.cpp
     src/ui/dialogs/RecursiveFindDialog.cpp
+    src/ui/dialogs/ShortcutSettingsDialog.cpp
     src/ui/fileview/FileItemDelegate.cpp
     src/ui/fileview/FileListModel.cpp
     src/ui/fileview/FileListModelMeta.cpp
@@ -119,6 +123,7 @@ add_library(miaolan_core STATIC
     src/ui/mainwindow/MainWindowArchive.cpp
     src/ui/mainwindow/MainWindowBatchRename.cpp
     src/ui/mainwindow/MainWindowCommands.cpp
+    src/ui/mainwindow/MainWindowCustomize.cpp
     src/ui/mainwindow/MainWindowFileActions.cpp
     src/ui/mainwindow/MainWindowImage.cpp
     src/ui/mainwindow/MainWindowSearch.cpp
@@ -201,6 +206,10 @@ if(BUILD_TESTING)
     add_executable(test_integration tests/unit/test_integration.cpp)
     target_link_libraries(test_integration PRIVATE miaolan_core Qt5::Test)
     add_test(NAME integration COMMAND test_integration)
+
+    add_executable(test_customize tests/unit/test_customize.cpp)
+    target_link_libraries(test_customize PRIVATE miaolan_core Qt5::Test)
+    add_test(NAME customize COMMAND test_customize)
 endif()
 
 include(cmake/MiaolanPackaging.cmake)

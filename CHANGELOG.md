@@ -1,5 +1,12 @@
 # 变更记录
 
+## 1.3.8 — 2026-12-16
+
+- M5 批次 3：`CommandRegistry` 支持默认快捷键、用户覆盖、冲突查询与覆盖表 JSON 序列化；新增 `commands::ShortcutController`（冲突校验、落盘、失败回滚，读写 settings.json 的 `shortcuts`）与 `commands::ToolbarController`（有序工具栏命令列表含分隔线，增删/移动/恢复默认/规范化，读写 `toolbar`）
+- 「工具」菜单新增「快捷键设置…」「工具栏设置…」：快捷键对话框支持筛选、录制按键、冲突提示与恢复默认；工具栏对话框支持添加/移除/上移下移/分隔线/恢复默认并即时生效
+- 菜单与工具栏动作按命令 ID 复用同一 `QAction`，快捷键统一取自命令注册表；启动时在命令全部注册后载入覆盖
+- 新增 `test_customize` 单测（默认/覆盖/冲突/序列化、快捷键跨重启保留与写盘失败回滚、工具栏编辑/规范化/损坏配置回退/持久化与回滚）
+
 ## 1.3.5 — 2026-12-16
 
 - 修复 `test_integration` 使用 Qt 5.12 不存在的 `QJsonValue::isDefined()`（改用 `!isUndefined()`）

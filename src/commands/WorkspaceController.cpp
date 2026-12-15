@@ -12,6 +12,7 @@
 
 #include <QDebug>
 #include <QDir>
+#include <QKeySequence>
 
 namespace miaolan {
 namespace commands {
@@ -218,46 +219,47 @@ void WorkspaceController::registerCommands(CommandRegistry *registry)
             }
         };
     };
+    const auto key = [](const char *text) { return QKeySequence(QString::fromLatin1(text)); };
 
     registry->registerCommand(QStringLiteral("nav.back"), tr("后退"), [this]() {
         if (PaneController *target = activePaneController()) {
             target->goBack();
         }
-    });
+    }, key("Alt+Left"));
     registry->registerCommand(QStringLiteral("nav.forward"), tr("前进"), [this]() {
         if (PaneController *target = activePaneController()) {
             target->goForward();
         }
-    });
+    }, key("Alt+Right"));
     registry->registerCommand(QStringLiteral("nav.up"), tr("上一级"), [this]() {
         if (PaneController *target = activePaneController()) {
             target->goUp();
         }
-    });
+    }, key("Alt+Up"));
     registry->registerCommand(QStringLiteral("nav.refresh"), tr("刷新"), [this]() {
         if (PaneController *target = activePaneController()) {
             target->refresh();
         }
-    });
+    }, key("F5"));
     registry->registerCommand(QStringLiteral("nav.new_tab"), tr("新标签页"), [this]() {
         if (PaneController *target = activePaneController()) {
             target->openInNewTab(target->currentTab().path);
         }
-    });
+    }, key("Ctrl+T"));
     registry->registerCommand(QStringLiteral("nav.close_tab"), tr("关闭标签页"), [this]() {
         if (PaneController *target = activePaneController()) {
             target->closeTab(target->state().activeTab);
         }
-    });
+    }, key("Ctrl+W"));
     registry->registerCommand(QStringLiteral("view.mode.details"), tr("详细信息"),
-                              withViewMode(domain::ViewMode::Details));
+                              withViewMode(domain::ViewMode::Details), key("Ctrl+1"));
     registry->registerCommand(QStringLiteral("view.mode.icons"), tr("大图标"),
-                              withViewMode(domain::ViewMode::Icons));
+                              withViewMode(domain::ViewMode::Icons), key("Ctrl+2"));
     registry->registerCommand(QStringLiteral("view.toggle_hidden"), tr("显示隐藏文件"), [this]() {
         if (PaneController *target = activePaneController()) {
             target->setShowHidden(!target->currentTab().showHidden);
         }
-    });
+    }, key("Ctrl+H"));
     registry->registerCommand(QStringLiteral("view.toggle_tree"), tr("显示目录树"), [this]() {
         if (PaneController *target = activePaneController()) {
             target->setTreeVisible(!target->state().treeVisible);
@@ -267,18 +269,18 @@ void WorkspaceController::registerCommands(CommandRegistry *registry)
                               [this]() { setDualPane(!m_dualPane); });
     registry->registerCommand(QStringLiteral("view.toggle_preview"), tr("预览面板"), [this]() {
         setPreviewVisible(!m_previewVisible);
-    });
+    }, key("Ctrl+P"));
 
     registry->registerCommand(QStringLiteral("edit.select_all"), tr("全选"), [this]() {
         if (PaneController *target = activePaneController()) {
             target->selectAll();
         }
-    });
+    }, key("Ctrl+A"));
     registry->registerCommand(QStringLiteral("edit.invert_selection"), tr("反选"), [this]() {
         if (PaneController *target = activePaneController()) {
             target->invertSelection();
         }
-    });
+    }, key("Ctrl+Shift+I"));
     registry->registerCommand(QStringLiteral("edit.clear_selection"), tr("清空选择"), [this]() {
         if (PaneController *target = activePaneController()) {
             target->clearSelection();

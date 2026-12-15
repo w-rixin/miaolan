@@ -10,6 +10,7 @@
 #include "ui/operations/OperationUi.h"
 
 #include <QInputDialog>
+#include <QKeySequence>
 #include <QLineEdit>
 #include <QMessageBox>
 #include <functional>
@@ -51,28 +52,38 @@ bool MainWindow::ensureWritableLocation()
 
 void MainWindow::registerFileCommands()
 {
-    auto add = [this](const QString &id, const QString &title, std::function<void()> handler) {
-        m_commands->registerCommand(id, title, std::move(handler));
+    auto add = [this](const QString &id, const QString &title, std::function<void()> handler,
+                      const QKeySequence &shortcut = QKeySequence()) {
+        m_commands->registerCommand(id, title, std::move(handler), shortcut);
     };
+    const auto key = [](const char *text) { return QKeySequence(QString::fromLatin1(text)); };
     add(QStringLiteral("file.open"), tr("打开"), [this]() { openSelection(); });
     add(QStringLiteral("file.open_with"), tr("打开方式…"), [this]() { openSelectionWith(); });
     add(QStringLiteral("file.view_image"), tr("查看图片…"), [this]() { viewImagesAction(); });
-    add(QStringLiteral("file.copy"), tr("复制"), [this]() { copySelectionAction(); });
-    add(QStringLiteral("file.cut"), tr("剪切"), [this]() { cutSelectionAction(); });
-    add(QStringLiteral("file.paste"), tr("粘贴"), [this]() { pasteSelectionAction(); });
-    add(QStringLiteral("file.rename"), tr("重命名"), [this]() { renameSelectionAction(); });
+    add(QStringLiteral("file.copy"), tr("复制"), [this]() { copySelectionAction(); },
+        key("Ctrl+C"));
+    add(QStringLiteral("file.cut"), tr("剪切"), [this]() { cutSelectionAction(); },
+        key("Ctrl+X"));
+    add(QStringLiteral("file.paste"), tr("粘贴"), [this]() { pasteSelectionAction(); },
+        key("Ctrl+V"));
+    add(QStringLiteral("file.rename"), tr("重命名"), [this]() { renameSelectionAction(); },
+        key("F2"));
     add(QStringLiteral("file.batch_rename"), tr("批量重命名…"),
         [this]() { batchRenameAction(); });
     add(QStringLiteral("file.extract_here"), tr("解压到此处"),
         [this]() { extractArchiveAction(false); });
     add(QStringLiteral("file.extract_to_folder"), tr("解压到文件夹"),
         [this]() { extractArchiveAction(true); });
-    add(QStringLiteral("file.trash"), tr("删除到回收站"), [this]() { trashSelectionAction(); });
-    add(QStringLiteral("file.delete"), tr("永久删除"), [this]() { deleteSelectionAction(); });
-    add(QStringLiteral("file.properties"), tr("属性"), [this]() { showPropertiesAction(); });
-    add(QStringLiteral("file.new_folder"), tr("新建文件夹"), [this]() { newFolderAction(); });
+    add(QStringLiteral("file.trash"), tr("删除到回收站"), [this]() { trashSelectionAction(); },
+        key("Delete"));
+    add(QStringLiteral("file.delete"), tr("永久删除"), [this]() { deleteSelectionAction(); },
+        key("Shift+Delete"));
+    add(QStringLiteral("file.properties"), tr("属性"), [this]() { showPropertiesAction(); },
+        key("Alt+Return"));
+    add(QStringLiteral("file.new_folder"), tr("新建文件夹"), [this]() { newFolderAction(); },
+        key("Ctrl+Shift+N"));
     add(QStringLiteral("file.new_file"), tr("新建文件"), [this]() { newFileAction(); });
-    add(QStringLiteral("file.undo"), tr("撤销"), [this]() { undoAction(); });
+    add(QStringLiteral("file.undo"), tr("撤销"), [this]() { undoAction(); }, key("Ctrl+Z"));
     add(QStringLiteral("edit.select_pattern"), tr("按模式选择…"),
         [this]() { selectByPatternAction(); });
 

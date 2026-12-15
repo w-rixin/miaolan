@@ -6,6 +6,8 @@
 #include "commands/IntegrationController.h"
 #include "commands/MetadataController.h"
 #include "commands/QuickSearchController.h"
+#include "commands/ShortcutController.h"
+#include "commands/ToolbarController.h"
 #include "commands/WorkspaceController.h"
 #include "domain/LayoutConfig.h"
 #include "infra/Logger.h"
@@ -105,6 +107,9 @@ int Application::run()
     m_workspace = std::make_unique<commands::WorkspaceController>(
         m_loader.get(), m_favorites.get(), m_engine.get(), m_preview.get(), restored);
     m_workspace->registerCommands(m_commands.get());
+    m_shortcuts = std::make_unique<commands::ShortcutController>(m_commands.get(), m_settings.get());
+    m_toolbarCustom =
+        std::make_unique<commands::ToolbarController>(m_commands.get(), m_settings.get());
 
     QString dataBase = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
     if (dataBase.isEmpty()) {
@@ -129,7 +134,11 @@ int Application::run()
     m_workspace->setMetadataController(m_metadata.get());
 
     m_window = new ui::MainWindow(m_workspace.get(), m_commands.get(), m_quickSearch.get(),
-                                  m_findTools.get(), m_appearance.get(), m_integration.get());
+                                  m_findTools.get(), m_appearance.get(), m_integration.get(),
+                                  m_shortcuts.get(), m_toolbarCustom.get());
+    // 快捷键/工具栏覆盖须在主窗口注册完全部命令后载入：命令表补齐后校验才完整。
+    m_toolbarCustom->load();
+    m_shortcuts->load();
     if (!restored.windowGeometry.isEmpty()) {
         m_window->restoreWindowState(
             QByteArray::fromBase64(restored.windowGeometry.toLatin1()));

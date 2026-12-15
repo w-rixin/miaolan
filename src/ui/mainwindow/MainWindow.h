@@ -1,6 +1,8 @@
 #pragma once
 
 #include <QByteArray>
+#include <QHash>
+#include <QList>
 #include <QKeySequence>
 #include <QMainWindow>
 #include <QStringList>
@@ -12,6 +14,7 @@ class QShortcut;
 class QMenu;
 class QSplitter;
 class QStackedWidget;
+class QToolBar;
 
 namespace miaolan {
 namespace commands {
@@ -22,6 +25,8 @@ class FindToolsController;
 class IntegrationController;
 class PaneController;
 class QuickSearchController;
+class ShortcutController;
+class ToolbarController;
 class WorkspaceController;
 }
 
@@ -42,7 +47,9 @@ public:
                commands::QuickSearchController *quickSearch,
                commands::FindToolsController *findTools,
                commands::AppearanceController *appearance,
-               commands::IntegrationController *integration, QWidget *parent = nullptr);
+               commands::IntegrationController *integration,
+               commands::ShortcutController *shortcuts,
+               commands::ToolbarController *toolbarCustom, QWidget *parent = nullptr);
 
     void restoreWindowState(const QByteArray &geometry);
     void openLocations(const QStringList &paths);
@@ -62,12 +69,15 @@ private slots:
     void leaveSearchPage();
 
 private:
-    QAction *bindCommand(const QString &id, const QKeySequence &shortcut = QKeySequence());
-    QAction *bindCheckableCommand(const QString &id,
-                                  const QKeySequence &shortcut = QKeySequence());
+    // 同一命令 ID 复用同一个 QAction（菜单/工具栏共享），快捷键取自命令注册表。
+    QAction *bindCommand(const QString &id);
+    QAction *bindCheckableCommand(const QString &id);
     void buildUi();
     void buildMenus();
     void buildToolBar();
+    void rebuildToolBar();
+    void openShortcutSettings();
+    void openToolbarSettings();
     void buildCentral();
     void buildStatusBar();
     void connectSignals();
@@ -109,6 +119,11 @@ private:
     commands::FindToolsController *m_findTools = nullptr;
     commands::AppearanceController *m_appearance = nullptr;
     commands::IntegrationController *m_integration = nullptr;
+    commands::ShortcutController *m_shortcuts = nullptr;
+    commands::ToolbarController *m_toolbarCustom = nullptr;
+    QHash<QString, QAction *> m_commandActions;
+    QList<QAction *> m_toolBarSeparators;
+    QToolBar *m_toolBar = nullptr;
     QActionGroup *m_appearanceGroup = nullptr;
     QAction *m_defaultManagerAction = nullptr;
     QStackedWidget *m_stack = nullptr;

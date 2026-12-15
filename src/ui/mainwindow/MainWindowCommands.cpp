@@ -2,6 +2,7 @@
 
 #include "commands/CommandRegistry.h"
 #include "commands/PaneController.h"
+#include "commands/ToolbarController.h"
 #include "commands/WorkspaceController.h"
 #include "ui/pane/PaneWidget.h"
 #include "ui/quicksearch/QuickSearchPanel.h"
@@ -22,19 +23,22 @@
 namespace miaolan {
 namespace ui {
 
-QAction *MainWindow::bindCommand(const QString &id, const QKeySequence &shortcut)
+QAction *MainWindow::bindCommand(const QString &id)
 {
-    auto *action = new QAction(m_commands->title(id), this);
-    if (!shortcut.isEmpty()) {
-        action->setShortcut(shortcut);
+    if (QAction *existing = m_commandActions.value(id)) {
+        return existing;
     }
+    auto *action = new QAction(m_commands->title(id), this);
+    action->setShortcut(m_commands->shortcut(id));
+    action->setToolTip(m_commands->title(id));
     connect(action, &QAction::triggered, this, [this, id]() { m_commands->execute(id); });
+    m_commandActions.insert(id, action);
     return action;
 }
 
-QAction *MainWindow::bindCheckableCommand(const QString &id, const QKeySequence &shortcut)
+QAction *MainWindow::bindCheckableCommand(const QString &id)
 {
-    QAction *action = bindCommand(id, shortcut);
+    QAction *action = bindCommand(id);
     action->setCheckable(true);
     return action;
 }
@@ -60,6 +64,16 @@ void MainWindow::connectSignals()
         }
     });
     connect(qApp, &QApplication::focusChanged, this, &MainWindow::onFocusChanged);
+    connect(m_commands, &commands::CommandRegistry::shortcutsChanged, this,
+            [this](const QString &id) {
+                if (QAction *action = m_commandActions.value(id)) {
+                    action->setShortcut(m_commands->shortcut(id));
+                }
+            });
+    if (m_toolbarCustom) {
+        connect(m_toolbarCustom, &commands::ToolbarController::toolbarChanged, this,
+                &MainWindow::rebuildToolBar);
+    }
 
     if (m_paneSplitter) {
         connect(m_paneSplitter, &QSplitter::splitterMoved, this, [this](int, int) {

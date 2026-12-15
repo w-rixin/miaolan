@@ -28,19 +28,24 @@ MainWindow::MainWindow(commands::WorkspaceController *workspace,
                        commands::QuickSearchController *quickSearch,
                        commands::FindToolsController *findTools,
                        commands::AppearanceController *appearance,
-                       commands::IntegrationController *integration, QWidget *parent)
+                       commands::IntegrationController *integration,
+                       commands::ShortcutController *shortcuts,
+                       commands::ToolbarController *toolbarCustom, QWidget *parent)
     : QMainWindow(parent),
       m_workspace(workspace),
       m_commands(commands),
       m_quickSearch(quickSearch),
       m_findTools(findTools),
       m_appearance(appearance),
-      m_integration(integration)
+      m_integration(integration),
+      m_shortcuts(shortcuts),
+      m_toolbarCustom(toolbarCustom)
 {
     setWindowTitle(tr("秒览"));
     resize(1200, 760);
     m_commands->registerCommand(QStringLiteral("app.find"), tr("快速检索"),
-                                [this]() { enterSearchPage(); });
+                                [this]() { enterSearchPage(); },
+                                QKeySequence(QStringLiteral("Ctrl+Shift+F")));
     registerFileCommands();
     buildUi();
     connectSignals();
@@ -66,72 +71,51 @@ void MainWindow::buildMenus()
     fileMenu->addAction(bindCommand(QStringLiteral("file.open_with")));
     fileMenu->addAction(bindCommand(QStringLiteral("file.view_image")));
     fileMenu->addSeparator();
-    fileMenu->addAction(bindCommand(QStringLiteral("file.new_folder"),
-                                    QKeySequence(QStringLiteral("Ctrl+Shift+N"))));
+    fileMenu->addAction(bindCommand(QStringLiteral("file.new_folder")));
     fileMenu->addAction(bindCommand(QStringLiteral("file.new_file")));
     fileMenu->addSeparator();
-    fileMenu->addAction(bindCommand(QStringLiteral("file.rename"),
-                                    QKeySequence(QStringLiteral("F2"))));
+    fileMenu->addAction(bindCommand(QStringLiteral("file.rename")));
     fileMenu->addAction(bindCommand(QStringLiteral("file.batch_rename")));
     fileMenu->addAction(bindCommand(QStringLiteral("file.extract_here")));
     fileMenu->addAction(bindCommand(QStringLiteral("file.extract_to_folder")));
-    fileMenu->addAction(bindCommand(QStringLiteral("file.trash"),
-                                    QKeySequence(QStringLiteral("Delete"))));
-    fileMenu->addAction(bindCommand(QStringLiteral("file.delete"),
-                                    QKeySequence(QStringLiteral("Shift+Delete"))));
+    fileMenu->addAction(bindCommand(QStringLiteral("file.trash")));
+    fileMenu->addAction(bindCommand(QStringLiteral("file.delete")));
     fileMenu->addSeparator();
-    fileMenu->addAction(bindCommand(QStringLiteral("file.properties"),
-                                    QKeySequence(QStringLiteral("Alt+Return"))));
+    fileMenu->addAction(bindCommand(QStringLiteral("file.properties")));
     fileMenu->addSeparator();
-    fileMenu->addAction(bindCommand(QStringLiteral("nav.new_tab"),
-                                    QKeySequence(QStringLiteral("Ctrl+T"))));
-    fileMenu->addAction(bindCommand(QStringLiteral("nav.close_tab"),
-                                    QKeySequence(QStringLiteral("Ctrl+W"))));
+    fileMenu->addAction(bindCommand(QStringLiteral("nav.new_tab")));
+    fileMenu->addAction(bindCommand(QStringLiteral("nav.close_tab")));
     fileMenu->addSeparator();
     QAction *quitAction = fileMenu->addAction(tr("退出(&Q)"));
     quitAction->setShortcut(QKeySequence::Quit);
     connect(quitAction, &QAction::triggered, this, &QWidget::close);
 
     QMenu *editMenu = menuBar()->addMenu(tr("编辑(&E)"));
-    editMenu->addAction(bindCommand(QStringLiteral("file.undo"),
-                                    QKeySequence(QStringLiteral("Ctrl+Z"))));
+    editMenu->addAction(bindCommand(QStringLiteral("file.undo")));
     editMenu->addSeparator();
-    editMenu->addAction(bindCommand(QStringLiteral("file.cut"),
-                                    QKeySequence(QStringLiteral("Ctrl+X"))));
-    editMenu->addAction(bindCommand(QStringLiteral("file.copy"),
-                                    QKeySequence(QStringLiteral("Ctrl+C"))));
-    editMenu->addAction(bindCommand(QStringLiteral("file.paste"),
-                                    QKeySequence(QStringLiteral("Ctrl+V"))));
+    editMenu->addAction(bindCommand(QStringLiteral("file.cut")));
+    editMenu->addAction(bindCommand(QStringLiteral("file.copy")));
+    editMenu->addAction(bindCommand(QStringLiteral("file.paste")));
     editMenu->addSeparator();
-    editMenu->addAction(bindCommand(QStringLiteral("edit.select_all"),
-                                    QKeySequence(QStringLiteral("Ctrl+A"))));
-    editMenu->addAction(bindCommand(QStringLiteral("edit.invert_selection"),
-                                    QKeySequence(QStringLiteral("Ctrl+Shift+I"))));
+    editMenu->addAction(bindCommand(QStringLiteral("edit.select_all")));
+    editMenu->addAction(bindCommand(QStringLiteral("edit.invert_selection")));
     editMenu->addAction(bindCommand(QStringLiteral("edit.select_pattern")));
     editMenu->addAction(bindCommand(QStringLiteral("edit.clear_selection")));
 
     QMenu *navMenu = menuBar()->addMenu(tr("导航(&N)"));
-    navMenu->addAction(bindCommand(QStringLiteral("nav.back"),
-                                   QKeySequence(QStringLiteral("Alt+Left"))));
-    navMenu->addAction(bindCommand(QStringLiteral("nav.forward"),
-                                   QKeySequence(QStringLiteral("Alt+Right"))));
-    navMenu->addAction(bindCommand(QStringLiteral("nav.up"),
-                                   QKeySequence(QStringLiteral("Alt+Up"))));
-    navMenu->addAction(bindCommand(QStringLiteral("nav.refresh"),
-                                   QKeySequence(QStringLiteral("F5"))));
+    navMenu->addAction(bindCommand(QStringLiteral("nav.back")));
+    navMenu->addAction(bindCommand(QStringLiteral("nav.forward")));
+    navMenu->addAction(bindCommand(QStringLiteral("nav.up")));
+    navMenu->addAction(bindCommand(QStringLiteral("nav.refresh")));
 
     QMenu *viewMenu = menuBar()->addMenu(tr("视图(&V)"));
-    viewMenu->addAction(bindCommand(QStringLiteral("view.mode.details"),
-                                    QKeySequence(QStringLiteral("Ctrl+1"))));
-    viewMenu->addAction(bindCommand(QStringLiteral("view.mode.icons"),
-                                    QKeySequence(QStringLiteral("Ctrl+2"))));
+    viewMenu->addAction(bindCommand(QStringLiteral("view.mode.details")));
+    viewMenu->addAction(bindCommand(QStringLiteral("view.mode.icons")));
     viewMenu->addSeparator();
-    m_hiddenAction = bindCheckableCommand(QStringLiteral("view.toggle_hidden"),
-                                          QKeySequence(QStringLiteral("Ctrl+H")));
+    m_hiddenAction = bindCheckableCommand(QStringLiteral("view.toggle_hidden"));
     m_treeAction = bindCheckableCommand(QStringLiteral("view.toggle_tree"));
     m_dualAction = bindCheckableCommand(QStringLiteral("pane.toggle_dual"));
-    m_previewAction = bindCheckableCommand(QStringLiteral("view.toggle_preview"),
-                                           QKeySequence(QStringLiteral("Ctrl+P")));
+    m_previewAction = bindCheckableCommand(QStringLiteral("view.toggle_preview"));
     viewMenu->addAction(m_hiddenAction);
     viewMenu->addAction(m_treeAction);
     viewMenu->addAction(m_dualAction);
@@ -139,8 +123,7 @@ void MainWindow::buildMenus()
     registerAppearanceMenu(viewMenu);
 
     QMenu *searchMenu = menuBar()->addMenu(tr("查找(&S)"));
-    searchMenu->addAction(bindCommand(QStringLiteral("app.find"),
-                                      QKeySequence(QStringLiteral("Ctrl+Shift+F"))));
+    searchMenu->addAction(bindCommand(QStringLiteral("app.find")));
     registerFindToolsMenu(searchMenu);
     searchMenu->addSeparator();
     QAction *indexSettingsAction = searchMenu->addAction(tr("索引设置…"));
@@ -161,24 +144,6 @@ void MainWindow::buildMenus()
     QMenu *helpMenu = menuBar()->addMenu(tr("帮助(&H)"));
     QAction *aboutAction = helpMenu->addAction(tr("关于秒览(&A)"));
     connect(aboutAction, &QAction::triggered, this, &MainWindow::showAbout);
-}
-
-void MainWindow::buildToolBar()
-{
-    QToolBar *toolBar = addToolBar(tr("主工具栏"));
-    toolBar->setObjectName(QStringLiteral("mainToolBar"));
-    toolBar->setMovable(false);
-    toolBar->addAction(bindCommand(QStringLiteral("nav.back")));
-    toolBar->addAction(bindCommand(QStringLiteral("nav.forward")));
-    toolBar->addAction(bindCommand(QStringLiteral("nav.up")));
-    toolBar->addAction(bindCommand(QStringLiteral("nav.refresh")));
-    toolBar->addSeparator();
-    toolBar->addAction(bindCommand(QStringLiteral("nav.new_tab")));
-    toolBar->addAction(bindCommand(QStringLiteral("app.find")));
-    toolBar->addSeparator();
-    toolBar->addAction(m_dualAction);
-    toolBar->addAction(m_treeAction);
-    toolBar->addAction(m_hiddenAction);
 }
 
 void MainWindow::buildCentral()

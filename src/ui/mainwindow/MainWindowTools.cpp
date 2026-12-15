@@ -16,6 +16,12 @@ void MainWindow::registerToolsMenu()
 {
     QMenu *toolsMenu = menuBar()->addMenu(tr("工具(&T)"));
 
+    QAction *shortcutAction = toolsMenu->addAction(tr("快捷键设置…"));
+    connect(shortcutAction, &QAction::triggered, this, &MainWindow::openShortcutSettings);
+    QAction *toolbarAction = toolsMenu->addAction(tr("工具栏设置…"));
+    connect(toolbarAction, &QAction::triggered, this, &MainWindow::openToolbarSettings);
+    toolsMenu->addSeparator();
+
     m_defaultManagerAction = toolsMenu->addAction(tr("设为默认文件管理器"));
     m_defaultManagerAction->setCheckable(true);
     m_defaultManagerAction->setToolTip(tr("把「秒览」注册为打开文件夹的默认程序；取消勾选即撤销注册"));
