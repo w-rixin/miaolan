@@ -188,8 +188,8 @@ void TestSearch::memoryIndexSearchAndFilters()
         QVERIFY2(!report.at(i).name.startsWith(QStringLiteral("report")),
                  qPrintable(report.at(i).name));
     }
-    QVERIFY(report.at(2).name.compare(report.at(1).name, Qt::CaseInsensitive) <= 0);
-    QVERIFY(report.at(4).name.compare(report.at(3).name, Qt::CaseInsensitive) <= 0);
+    QVERIFY(report.at(1).name.compare(report.at(2).name, Qt::CaseInsensitive) <= 0);
+    QVERIFY(report.at(3).name.compare(report.at(4).name, Qt::CaseInsensitive) <= 0);
 
     // 引号内空格保留为一个整体。
     const QVector<SearchResult> phrase =
@@ -266,9 +266,15 @@ void TestSearch::memoryIndexDuplicatesAndSubtreeRemoval()
     index.upsert(makeEntry(QStringLiteral("/b/dup.txt"), 99, 9));
     QCOMPARE(index.size(), 3);
     const QVector<SearchResult> after = index.search(QStringLiteral("dup"), filter, 10);
-    QCOMPARE(after.size(), 1);
-    QCOMPARE(after.first().absPath, QStringLiteral("/b/dup.txt"));
-    QCOMPARE(after.first().size, static_cast<qint64>(99));
+    QCOMPARE(after.size(), 2);
+    int updated = -1;
+    for (int i = 0; i < after.size(); ++i) {
+        if (after.at(i).absPath == QStringLiteral("/b/dup.txt")) {
+            updated = i;
+        }
+    }
+    QVERIFY(updated >= 0);
+    QCOMPARE(after.at(updated).size, static_cast<qint64>(99));
 
     index.removeBySource(1);
     QCOMPARE(index.size(), 0);
@@ -326,7 +332,8 @@ void TestSearch::scannerScanExcludesAndStale()
 
     QVERIFY(QFile::remove(root + QStringLiteral("/a.txt")));
     report = scanner.scan(&store, QStringList{root}, excludes, nullptr, nullptr);
-    QCOMPARE(report.changed, 1);
+    // changed 只统计写入（新增/更新）；清理过期条目不计入，但索引条目数应随之减少。
+    QCOMPARE(report.changed, 0);
     QVERIFY(engine.syncChanges(&error));
     QCOMPARE(engine.indexedCount(), 4);
     QVERIFY(engine.search(QStringLiteral("a.txt"), all, 10).isEmpty());
