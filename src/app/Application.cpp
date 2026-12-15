@@ -3,6 +3,7 @@
 #include "commands/AppearanceController.h"
 #include "commands/CommandRegistry.h"
 #include "commands/FindToolsController.h"
+#include "commands/IntegrationController.h"
 #include "commands/MetadataController.h"
 #include "commands/QuickSearchController.h"
 #include "commands/WorkspaceController.h"
@@ -79,6 +80,7 @@ int Application::run()
     m_appearance = std::make_unique<commands::AppearanceController>(m_settings.get());
     m_theme = std::make_unique<ui::ThemeManager>(m_appearance.get());
     m_theme->applyCurrent();
+    m_integration = std::make_unique<commands::IntegrationController>(m_settings.get());
 
     domain::LayoutConfig restored;
     const QJsonValue layoutValue = m_settings->value(QStringLiteral("layout"));
@@ -127,7 +129,7 @@ int Application::run()
     m_workspace->setMetadataController(m_metadata.get());
 
     m_window = new ui::MainWindow(m_workspace.get(), m_commands.get(), m_quickSearch.get(),
-                                  m_findTools.get(), m_appearance.get());
+                                  m_findTools.get(), m_appearance.get(), m_integration.get());
     if (!restored.windowGeometry.isEmpty()) {
         m_window->restoreWindowState(
             QByteArray::fromBase64(restored.windowGeometry.toLatin1()));

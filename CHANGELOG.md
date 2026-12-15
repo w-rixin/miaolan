@@ -1,5 +1,11 @@
 # 变更记录
 
+## 1.3.3 — 2026-12-16
+
+- M5 批次 2：新增 `domain::MimeApps`（编辑 `mimeapps.list` 的 `[Default Applications]` `inode/directory`，保留其余段与键）与 `platform::DefaultFileManager`（`~/.config/mimeapps.list` 原子读写，注册/撤销默认文件管理器）
+- 新增 `services::ConfigTransfer` 配置包（`format: miaolan-config`、版本校验、原子导出/导入）与 `commands::IntegrationController`；`SettingsStore` 增加 `rootObject()/replaceFrom()`；「工具」菜单提供「设为默认文件管理器」「导出配置…」「导入配置…」
+- 新增 `test_integration` 单测（mimeapps 编辑与幂等/清除/异常输入、默认程序注册与保留用户配置、配置包校验与跨目录往返一致、控制器导出/导入与错误分支）
+
 ## 1.3.0 — 2026-12-16
 
 - 修复 `test_theme` 用例名与 `domain::normalizeThemeColor` 同名导致成员函数遮蔽自由函数、编译失败（改用 `colorNormalization` 并限定调用）

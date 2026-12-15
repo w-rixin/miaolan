@@ -84,6 +84,12 @@ void SettingsStore::setValue(const QString &name, const QJsonValue &value)
     m_root.insert(name, value);
 }
 
+void SettingsStore::replaceFrom(const QJsonObject &root)
+{
+    m_root = root;
+    m_root.insert(key("schemaVersion"), kSchemaVersion);
+}
+
 bool SettingsStore::save(QString *error) const
 {
     if (!QDir().mkpath(m_configDir)) {

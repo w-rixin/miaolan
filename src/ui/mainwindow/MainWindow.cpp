@@ -27,13 +27,15 @@ MainWindow::MainWindow(commands::WorkspaceController *workspace,
                        commands::CommandRegistry *commands,
                        commands::QuickSearchController *quickSearch,
                        commands::FindToolsController *findTools,
-                       commands::AppearanceController *appearance, QWidget *parent)
+                       commands::AppearanceController *appearance,
+                       commands::IntegrationController *integration, QWidget *parent)
     : QMainWindow(parent),
       m_workspace(workspace),
       m_commands(commands),
       m_quickSearch(quickSearch),
       m_findTools(findTools),
-      m_appearance(appearance)
+      m_appearance(appearance),
+      m_integration(integration)
 {
     setWindowTitle(tr("秒览"));
     resize(1200, 760);
@@ -153,6 +155,8 @@ void MainWindow::buildMenus()
             m_quickSearch->rescan();
         }
     });
+
+    registerToolsMenu();
 
     QMenu *helpMenu = menuBar()->addMenu(tr("帮助(&H)"));
     QAction *aboutAction = helpMenu->addAction(tr("关于秒览(&A)"));

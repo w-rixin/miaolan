@@ -14,6 +14,7 @@ namespace commands {
 class AppearanceController;
 class CommandRegistry;
 class FindToolsController;
+class IntegrationController;
 class MetadataController;
 class QuickSearchController;
 class WorkspaceController;
@@ -59,6 +60,7 @@ private:
     std::unique_ptr<commands::FindToolsController> m_findTools;
     std::unique_ptr<commands::AppearanceController> m_appearance;
     std::unique_ptr<ui::ThemeManager> m_theme;
+    std::unique_ptr<commands::IntegrationController> m_integration;
     std::unique_ptr<services::Favorites> m_favorites;
     std::unique_ptr<commands::CommandRegistry> m_commands;
     std::unique_ptr<commands::WorkspaceController> m_workspace;

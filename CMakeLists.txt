@@ -34,6 +34,7 @@ add_library(miaolan_core STATIC
     src/commands/FileActions.cpp
     src/commands/FileActionsArchive.cpp
     src/commands/FindToolsController.cpp
+    src/commands/IntegrationController.cpp
     src/commands/MetadataController.cpp
     src/commands/PaneController.cpp
     src/commands/PaneControllerSelection.cpp
@@ -44,6 +45,7 @@ add_library(miaolan_core STATIC
     src/commands/WorkspaceController.cpp
     src/domain/FileTypes.cpp
     src/domain/LayoutConfig.cpp
+    src/domain/MimeApps.cpp
     src/domain/NavigationHistory.cpp
     src/domain/PaneState.cpp
     src/domain/Rename.cpp
@@ -56,6 +58,7 @@ add_library(miaolan_core STATIC
     src/infra/PathUtils.cpp
     src/infra/TextCodec.cpp
     src/infra/WildcardMatcher.cpp
+    src/platform/linux/DefaultFileManager.cpp
     src/platform/linux/DesktopLauncher.cpp
     src/platform/linux/InotifyTreeWatcher.cpp
     src/platform/linux/InotifyWatcher.cpp
@@ -93,6 +96,7 @@ add_library(miaolan_core STATIC
     src/services/search/SearchFilter.cpp
     src/services/search/SearchService.cpp
     src/services/rename/RenameTemplate.cpp
+    src/services/settings/ConfigTransfer.cpp
     src/services/settings/SettingsStore.cpp
     src/ui/dialogs/BatchRenameDialog.cpp
     src/ui/dialogs/ConflictDialog.cpp
@@ -118,6 +122,7 @@ add_library(miaolan_core STATIC
     src/ui/mainwindow/MainWindowFileActions.cpp
     src/ui/mainwindow/MainWindowImage.cpp
     src/ui/mainwindow/MainWindowSearch.cpp
+    src/ui/mainwindow/MainWindowTools.cpp
     src/ui/operations/OperationUi.cpp
     src/ui/pane/AddressBar.cpp
     src/ui/pane/PaneWidget.cpp
@@ -192,6 +197,10 @@ if(BUILD_TESTING)
     add_executable(test_theme tests/unit/test_theme.cpp)
     target_link_libraries(test_theme PRIVATE miaolan_core Qt5::Test)
     add_test(NAME theme COMMAND test_theme)
+
+    add_executable(test_integration tests/unit/test_integration.cpp)
+    target_link_libraries(test_integration PRIVATE miaolan_core Qt5::Test)
+    add_test(NAME integration COMMAND test_integration)
 endif()
 
 include(cmake/MiaolanPackaging.cmake)

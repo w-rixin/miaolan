@@ -24,6 +24,11 @@ public:
     QJsonValue value(const QString &key) const;
     void setValue(const QString &key, const QJsonValue &value);
 
+    // 全部设置根对象（含 schemaVersion），用于配置导出/导入。
+    QJsonObject rootObject() const { return m_root; }
+    // 以导入内容整体替换内存中的配置（schemaVersion 保持为当前版本）；需再调 save() 落盘。
+    void replaceFrom(const QJsonObject &root);
+
     bool save(QString *error = nullptr) const;
 
 private:
