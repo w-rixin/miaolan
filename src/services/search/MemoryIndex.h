@@ -50,7 +50,6 @@ private:
                          quint32 itemIndex,
                          QSet<QString> *seen,
                          QHash<QString, QVector<quint32>> *grams);
-    bool matchesFilter(const Item &item, const domain::FilterSpec &filter) const;
 
     QVector<Item> m_items;
     QHash<QString, QVector<quint32>> m_grams;

@@ -18,6 +18,7 @@ public:
     explicit SearchResultModel(QObject *parent = nullptr);
 
     void setResults(const QVector<domain::SearchResult> &results);
+    void appendResults(const QVector<domain::SearchResult> &results);
     const QVector<domain::SearchResult> &results() const { return m_results; }
 
     void setColumns(const QStringList &keys);

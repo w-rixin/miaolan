@@ -32,6 +32,7 @@ add_library(miaolan_core STATIC
     src/commands/CommandRegistry.cpp
     src/commands/FileActions.cpp
     src/commands/FileActionsArchive.cpp
+    src/commands/FindToolsController.cpp
     src/commands/PaneController.cpp
     src/commands/PaneControllerSelection.cpp
     src/commands/PaneControllerSettings.cpp
@@ -78,10 +79,12 @@ add_library(miaolan_core STATIC
     src/services/preview/PreviewText.cpp
     src/services/preview/ThumbnailCache.cpp
     src/services/rename/RenamePlan.cpp
+    src/services/search/DuplicateFinder.cpp
     src/services/search/IndexStore.cpp
     src/services/search/IndexStoreEntries.cpp
     src/services/search/LocalScanner.cpp
     src/services/search/MemoryIndex.cpp
+    src/services/search/RecursiveFinder.cpp
     src/services/search/SearchEngine.cpp
     src/services/search/SearchFilter.cpp
     src/services/search/SearchService.cpp
@@ -89,12 +92,15 @@ add_library(miaolan_core STATIC
     src/services/settings/SettingsStore.cpp
     src/ui/dialogs/BatchRenameDialog.cpp
     src/ui/dialogs/ConflictDialog.cpp
+    src/ui/dialogs/DuplicateFilesDialog.cpp
     src/ui/dialogs/ImageViewerDialog.cpp
     src/ui/dialogs/IndexSettingsDialog.cpp
     src/ui/dialogs/OpenWithDialog.cpp
     src/ui/dialogs/PropertiesDialog.cpp
+    src/ui/dialogs/RecursiveFindDialog.cpp
     src/ui/fileview/FileItemDelegate.cpp
     src/ui/fileview/FileListModel.cpp
+    src/ui/fileview/FileListModelMeta.cpp
     src/ui/fileview/FileView.cpp
     src/ui/fileview/FileViewInteraction.cpp
     src/ui/fileview/IconProvider.cpp
@@ -164,6 +170,10 @@ if(BUILD_TESTING)
     add_executable(test_search tests/unit/test_search.cpp)
     target_link_libraries(test_search PRIVATE miaolan_core Qt5::Test)
     add_test(NAME search COMMAND test_search)
+
+    add_executable(test_find tests/unit/test_find.cpp)
+    target_link_libraries(test_find PRIVATE miaolan_core Qt5::Test)
+    add_test(NAME find COMMAND test_find)
 endif()
 
 include(cmake/MiaolanPackaging.cmake)

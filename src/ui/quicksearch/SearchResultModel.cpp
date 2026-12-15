@@ -123,6 +123,18 @@ void SearchResultModel::setResults(const QVector<domain::SearchResult> &results)
     endResetModel();
 }
 
+void SearchResultModel::appendResults(const QVector<domain::SearchResult> &results)
+{
+    if (results.isEmpty()) {
+        return;
+    }
+    const int first = m_results.size();
+    const int last = first + results.size() - 1;
+    beginInsertRows(QModelIndex(), first, last);
+    m_results += results;
+    endInsertRows();
+}
+
 int SearchResultModel::rowCount(const QModelIndex &parent) const
 {
     return parent.isValid() ? 0 : m_results.size();

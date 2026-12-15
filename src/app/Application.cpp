@@ -1,6 +1,7 @@
 #include "app/Application.h"
 
 #include "commands/CommandRegistry.h"
+#include "commands/FindToolsController.h"
 #include "commands/QuickSearchController.h"
 #include "commands/WorkspaceController.h"
 #include "domain/LayoutConfig.h"
@@ -101,8 +102,10 @@ int Application::run()
     m_search = std::make_unique<services::SearchService>(dataBase);
     m_quickSearch = std::make_unique<commands::QuickSearchController>(
         m_search.get(), m_preview.get(), m_settings.get());
+    m_findTools = std::make_unique<commands::FindToolsController>();
 
-    m_window = new ui::MainWindow(m_workspace.get(), m_commands.get(), m_quickSearch.get());
+    m_window = new ui::MainWindow(m_workspace.get(), m_commands.get(), m_quickSearch.get(),
+                                  m_findTools.get());
     if (!restored.windowGeometry.isEmpty()) {
         m_window->restoreWindowState(
             QByteArray::fromBase64(restored.windowGeometry.toLatin1()));

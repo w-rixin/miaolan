@@ -12,6 +12,7 @@ class QTimer;
 namespace miaolan {
 namespace commands {
 class CommandRegistry;
+class FindToolsController;
 class QuickSearchController;
 class WorkspaceController;
 }
@@ -49,6 +50,7 @@ private:
     std::unique_ptr<services::PreviewService> m_preview;
     std::unique_ptr<services::SearchService> m_search;
     std::unique_ptr<commands::QuickSearchController> m_quickSearch;
+    std::unique_ptr<commands::FindToolsController> m_findTools;
     std::unique_ptr<services::Favorites> m_favorites;
     std::unique_ptr<commands::CommandRegistry> m_commands;
     std::unique_ptr<commands::WorkspaceController> m_workspace;

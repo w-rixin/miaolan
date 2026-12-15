@@ -1,5 +1,15 @@
 # 变更记录
 
+## 1.1.1 — 2026-12-16
+
+- 扩展 `SearchFilter` 公共工具：新增 `matchesFilterValues`（`MemoryIndex` 改为复用）与 `validateNamePattern`/`matchesNamePattern`
+- 新增递归查找服务 `RecursiveFinder`：后台遍历目录树，支持子串/通配符/正则与大小写、类型/大小/时间筛选、默认排除规则、每 200 条批量回传、上限截断与取消
+- 新增递归查找对话框 `RecursiveFindDialog` 及查找菜单「递归查找…」入口：双击打开、右键打开所在位置/复制路径，关闭自动取消任务
+- 新增重复文件模型 `DuplicateModels` 与服务 `DuplicateFinder`：大小分组 → 前 4KB SHA-256 → 完整 SHA-256，支持最小大小、扫描上限、进度与取消
+- 新增重复文件对话框 `DuplicateFilesDialog` 及查找菜单「重复文件…」入口：树形展示重复组与可释放空间，双击/右键定位到文件
+- 新增命令层 `FindToolsController` 统一转发两类查找；`MainWindow` 接入查找菜单并复用打开/定位逻辑
+- 新增 `test_find` 单测覆盖递归匹配/正则/排除/截断/取消、重复判定与控制器转发
+
 ## 1.0.4 — 2026-12-16
 
 - 修复 `test_search.cpp` 新用例缺少 `using namespace miaolan::commands;`，`QuickSearchController`/`PaneController` 无法解析

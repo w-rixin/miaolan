@@ -25,11 +25,13 @@ namespace ui {
 
 MainWindow::MainWindow(commands::WorkspaceController *workspace,
                        commands::CommandRegistry *commands,
-                       commands::QuickSearchController *quickSearch, QWidget *parent)
+                       commands::QuickSearchController *quickSearch,
+                       commands::FindToolsController *findTools, QWidget *parent)
     : QMainWindow(parent),
       m_workspace(workspace),
       m_commands(commands),
-      m_quickSearch(quickSearch)
+      m_quickSearch(quickSearch),
+      m_findTools(findTools)
 {
     setWindowTitle(tr("秒览"));
     resize(1200, 760);
@@ -134,6 +136,7 @@ void MainWindow::buildMenus()
     QMenu *searchMenu = menuBar()->addMenu(tr("查找(&S)"));
     searchMenu->addAction(bindCommand(QStringLiteral("app.find"),
                                       QKeySequence(QStringLiteral("Ctrl+Shift+F"))));
+    registerFindToolsMenu(searchMenu);
     searchMenu->addSeparator();
     QAction *indexSettingsAction = searchMenu->addAction(tr("索引设置…"));
     connect(indexSettingsAction, &QAction::triggered, this, [this]() {

@@ -129,48 +129,6 @@ int MemoryIndex::size() const
     return m_activeCount;
 }
 
-bool MemoryIndex::matchesFilter(const Item &item, const domain::FilterSpec &filter) const
-{
-    if (filter.filterExtension && !filter.extension.isEmpty()) {
-        QString wanted = normalizeQuery(filter.extension);
-        if (wanted.startsWith(QLatin1Char('.'))) {
-            wanted.remove(0, 1);
-        }
-        if (item.extLower != wanted) {
-            return false;
-        }
-    }
-    if (filter.filterSourceType && item.sourceType != filter.sourceType) {
-        return false;
-    }
-    if (filter.onlyFolders && !item.isDir) {
-        return false;
-    }
-    if (!matchesSearchCategory(item.extLower, item.isDir, filter.typeCategory)) {
-        return false;
-    }
-    if (!filter.pathPrefix.isEmpty()) {
-        const QString &prefix = filter.pathPrefix;
-        if (item.absPath != prefix
-            && !item.absPath.startsWith(prefix + QLatin1Char('/'))) {
-            return false;
-        }
-    }
-    if (filter.minSize >= 0 && item.size < filter.minSize) {
-        return false;
-    }
-    if (filter.maxSize >= 0 && item.size > filter.maxSize) {
-        return false;
-    }
-    if (filter.minMtime >= 0 && item.mtime < filter.minMtime) {
-        return false;
-    }
-    if (filter.maxMtime >= 0 && item.mtime > filter.maxMtime) {
-        return false;
-    }
-    return true;
-}
-
 QVector<domain::SearchResult> MemoryIndex::search(const QString &query,
                                                   const domain::FilterSpec &filter,
                                                   int limit) const
@@ -221,7 +179,9 @@ QVector<domain::SearchResult> MemoryIndex::search(const QString &query,
             continue;
         }
         const Item &item = m_items.at(static_cast<int>(index));
-        if (item.removed || !matchesFilter(item, filter)) {
+        if (item.removed
+            || !matchesFilterValues(item.extLower, item.isDir, item.size, item.mtime,
+                                  item.absPath, filter)) {
             continue;
         }
 
@@ -288,7 +248,9 @@ QVector<domain::SearchResult> MemoryIndex::findDuplicates(const domain::FilterSp
     // 键：文件名（小写）+ 大小；只比较文件，文件夹不参与重复判定。
     QMap<QString, QVector<domain::SearchResult>> groups;
     for (const Item &item : m_items) {
-        if (item.removed || item.isDir || !matchesFilter(item, filter)) {
+        if (item.removed || item.isDir
+            || !matchesFilterValues(item.extLower, item.isDir, item.size, item.mtime,
+                                  item.absPath, filter)) {
             continue;
         }
         const QString key = item.nameLower + QLatin1Char('\x1F') + QString::number(item.size);

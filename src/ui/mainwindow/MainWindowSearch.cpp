@@ -1,14 +1,61 @@
 #include "ui/mainwindow/MainWindow.h"
 
 #include "commands/FileActions.h"
+#include "commands/FindToolsController.h"
 #include "commands/PaneController.h"
 #include "commands/WorkspaceController.h"
+#include "ui/dialogs/DuplicateFilesDialog.h"
+#include "ui/dialogs/RecursiveFindDialog.h"
 
+#include <QAction>
+#include <QMenu>
 #include <QMessageBox>
 #include <QString>
 
 namespace miaolan {
 namespace ui {
+
+void MainWindow::registerFindToolsMenu(QMenu *searchMenu)
+{
+    if (!searchMenu) {
+        return;
+    }
+    QAction *recursiveAction = searchMenu->addAction(tr("递归查找…"));
+    connect(recursiveAction, &QAction::triggered, this, &MainWindow::showRecursiveFind);
+    QAction *duplicateAction = searchMenu->addAction(tr("重复文件…"));
+    connect(duplicateAction, &QAction::triggered, this, &MainWindow::showDuplicateFind);
+}
+
+void MainWindow::showRecursiveFind()
+{
+    commands::PaneController *pane = activePane();
+    if (!pane || !m_findTools) {
+        return;
+    }
+    RecursiveFindDialog dialog(m_findTools, pane->currentTab().path, this);
+    connect(&dialog, &RecursiveFindDialog::openRequested, this, &MainWindow::openFromSearch);
+    connect(&dialog, &RecursiveFindDialog::revealRequested, this,
+            [this, &dialog](const QString &absPath) {
+                dialog.reject();
+                revealFromSearch(absPath);
+            });
+    dialog.exec();
+}
+
+void MainWindow::showDuplicateFind()
+{
+    commands::PaneController *pane = activePane();
+    if (!pane || !m_findTools) {
+        return;
+    }
+    DuplicateFilesDialog dialog(m_findTools, pane->currentTab().path, this);
+    connect(&dialog, &DuplicateFilesDialog::revealRequested, this,
+            [this, &dialog](const QString &absPath) {
+                dialog.reject();
+                revealFromSearch(absPath);
+            });
+    dialog.exec();
+}
 
 void MainWindow::openFromSearch(const QString &absPath)
 {

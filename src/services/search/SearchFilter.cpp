@@ -1,6 +1,7 @@
 #include "services/search/SearchFilter.h"
 
 #include <QChar>
+#include <QRegularExpression>
 
 namespace miaolan {
 namespace services {
@@ -125,6 +126,94 @@ bool matchesSearchCategory(const QString &extLower, bool isDir, const QString &c
                && !inList(extLower, media) && !inList(extLower, archives);
     }
     return true;
+}
+
+
+bool matchesFilterValues(const QString &extLower, bool isDir, qint64 size, qint64 mtime,
+                         const QString &absPath, const domain::FilterSpec &filter)
+{
+    if (filter.filterExtension && !filter.extension.isEmpty()) {
+        QString wanted = normalizeQuery(filter.extension);
+        if (wanted.startsWith(QLatin1Char('.'))) {
+            wanted.remove(0, 1);
+        }
+        if (extLower != wanted) {
+            return false;
+        }
+    }
+    if (filter.filterSourceType && filter.sourceType != domain::SourceType::Local) {
+        return false;
+    }
+    if (filter.onlyFolders && !isDir) {
+        return false;
+    }
+    if (!matchesSearchCategory(extLower, isDir, filter.typeCategory)) {
+        return false;
+    }
+    if (!filter.pathPrefix.isEmpty()) {
+        const QString &prefix = filter.pathPrefix;
+        if (absPath != prefix && !absPath.startsWith(prefix + QLatin1Char('/'))) {
+            return false;
+        }
+    }
+    if (filter.minSize >= 0 && size < filter.minSize) {
+        return false;
+    }
+    if (filter.maxSize >= 0 && size > filter.maxSize) {
+        return false;
+    }
+    if (filter.minMtime >= 0 && mtime < filter.minMtime) {
+        return false;
+    }
+    if (filter.maxMtime >= 0 && mtime > filter.maxMtime) {
+        return false;
+    }
+    return true;
+}
+
+bool validateNamePattern(const QString &pattern, bool regexMode, QString *error)
+{
+    if (pattern.isEmpty() || !regexMode) {
+        return true;
+    }
+    const QRegularExpression expression(pattern);
+    if (!expression.isValid()) {
+        if (error) {
+            *error = QStringLiteral("正则表达式无效：%1").arg(expression.errorString());
+        }
+        return false;
+    }
+    return true;
+}
+
+bool matchesNamePattern(const QString &name, const QString &pattern, bool regexMode,
+                        bool caseSensitive, QString *error)
+{
+    if (pattern.isEmpty()) {
+        return true;
+    }
+    const Qt::CaseSensitivity sensitivity = caseSensitive ? Qt::CaseSensitive
+                                                          : Qt::CaseInsensitive;
+    if (regexMode) {
+        QRegularExpression expression(pattern);
+        if (!expression.isValid()) {
+            if (error) {
+                *error = QStringLiteral("正则表达式无效：%1").arg(expression.errorString());
+            }
+            return false;
+        }
+        expression.setPatternOptions(caseSensitive ? QRegularExpression::NoPatternOption
+                                                   : QRegularExpression::CaseInsensitiveOption);
+        return expression.match(name).hasMatch();
+    }
+    if (pattern.contains(QLatin1Char('*')) || pattern.contains(QLatin1Char('?'))) {
+        QRegularExpression expression(
+            QRegularExpression::wildcardToRegularExpression(pattern),
+            caseSensitive ? QRegularExpression::NoPatternOption
+                          : QRegularExpression::CaseInsensitiveOption);
+        return expression.match(name).hasMatch();
+    }
+    return name.contains(pattern, sensitivity);
 }
 
 } // namespace services
