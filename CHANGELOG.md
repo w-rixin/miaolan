@@ -1,5 +1,9 @@
 # 变更记录
 
+## 1.0.3 — 2026-12-16
+
+- 修复 `QuickSearchPanelSearch.cpp` 缺少 `<QTimer>` 头文件导致 `QTimer` 不完整类型编译失败
+
 ## 1.0.2 — 2026-12-16
 
 - 修复 `QuickSearchController.cpp` 中 lambda 参数 `preview` 遮蔽构造函数参数触发 `-Wshadow`（重命名为 `data`）

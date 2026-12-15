@@ -17,6 +17,8 @@
 #include <QSignalBlocker>
 #include <QTableView>
 #include <QTime>
+#include <QTimer>
+#include <QVariant>
 
 namespace miaolan {
 namespace ui {
