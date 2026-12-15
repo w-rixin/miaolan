@@ -1,5 +1,9 @@
 # 变更记录
 
+## 0.9.1 — 2026-12-16
+
+- 修复 0.9.0 编译失败：`InotifyTreeWatcher.cpp` 使用 `qWarning()` 缺少 `<QDebug>` 头文件
+
 ## 0.9.0 — 2026-12-16
 
 - M4 快速检索内核（移植秒搜索引链路）：`IndexStore`（SQLite 索引库，sources/entries/changes 三表 + WAL，`PRAGMA user_version` 版本化并拒绝更高版本库）

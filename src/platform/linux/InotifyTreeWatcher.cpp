@@ -1,5 +1,6 @@
 #include "platform/linux/InotifyTreeWatcher.h"
 
+#include <QDebug>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
