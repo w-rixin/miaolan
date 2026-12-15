@@ -14,6 +14,7 @@ enum class OpKind {
     DeleteForever,
     NewFolder,
     NewFile,
+    BatchRename,
     Undo,
 };
 

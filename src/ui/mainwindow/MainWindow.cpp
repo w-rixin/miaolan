@@ -62,6 +62,7 @@ void MainWindow::buildMenus()
     fileMenu->addSeparator();
     fileMenu->addAction(bindCommand(QStringLiteral("file.rename"),
                                     QKeySequence(QStringLiteral("F2"))));
+    fileMenu->addAction(bindCommand(QStringLiteral("file.batch_rename")));
     fileMenu->addAction(bindCommand(QStringLiteral("file.trash"),
                                     QKeySequence(QStringLiteral("Delete"))));
     fileMenu->addAction(bindCommand(QStringLiteral("file.delete"),

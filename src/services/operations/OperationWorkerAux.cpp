@@ -311,6 +311,12 @@ void OperationEngine::runUndo(const OperationTask &task, EngineControl &control,
             }
         }
         break;
+    case domain::OpKind::BatchRename:
+        undoBatchRename(record, control, outcome);
+        if (!outcome.error.isEmpty() || outcome.cancelled) {
+            return;
+        }
+        break;
     default:
         break;
     }

@@ -49,6 +49,8 @@ void MainWindow::registerFileCommands()
     add(QStringLiteral("file.cut"), tr("剪切"), [this]() { cutSelectionAction(); });
     add(QStringLiteral("file.paste"), tr("粘贴"), [this]() { pasteSelectionAction(); });
     add(QStringLiteral("file.rename"), tr("重命名"), [this]() { renameSelectionAction(); });
+    add(QStringLiteral("file.batch_rename"), tr("批量重命名…"),
+        [this]() { batchRenameAction(); });
     add(QStringLiteral("file.trash"), tr("删除到回收站"), [this]() { trashSelectionAction(); });
     add(QStringLiteral("file.delete"), tr("永久删除"), [this]() { deleteSelectionAction(); });
     add(QStringLiteral("file.properties"), tr("属性"), [this]() { showPropertiesAction(); });

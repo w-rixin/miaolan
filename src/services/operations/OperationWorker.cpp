@@ -119,6 +119,9 @@ TaskOutcome OperationEngine::executeTask(const OperationTask &task, EngineContro
     case domain::OpKind::NewFile:
         runCreate(task, control, outcome);
         break;
+    case domain::OpKind::BatchRename:
+        runBatchRename(task, control, outcome);
+        break;
     case domain::OpKind::Undo:
         runUndo(task, control, outcome);
         break;

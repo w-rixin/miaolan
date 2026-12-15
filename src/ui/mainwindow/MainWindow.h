@@ -73,6 +73,7 @@ private:
     void cutSelectionAction();
     void pasteSelectionAction();
     void renameSelectionAction();
+    void batchRenameAction();
     void trashSelectionAction();
     void deleteSelectionAction();
     void showPropertiesAction();

@@ -2,6 +2,7 @@
 
 #include "domain/EntryProperties.h"
 #include "domain/FileOperation.h"
+#include "domain/Rename.h"
 
 #include <QList>
 #include <QObject>
@@ -52,6 +53,12 @@ public:
     void deletePaths(const QStringList &paths);
     void createFolder(const QString &parentDir, const QString &name);
     void createFile(const QString &parentDir, const QString &name);
+
+    // 批量重命名：预览计划（纯计算）与提交执行。
+    domain::RenamePlan previewBatchRename(const QStringList &names,
+                                          const QStringList &existingNames,
+                                          const domain::RenameRule &rule) const;
+    void batchRename(const QStringList &paths, const QStringList &newNames);
 
     // 打开与属性
     bool openPath(const QString &path, QString *error) const;

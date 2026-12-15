@@ -6,9 +6,11 @@
 #include "platform/linux/DesktopLauncher.h"
 #include "services/filesystem/EntryInspector.h"
 #include "services/operations/OperationEngine.h"
+#include "services/rename/RenamePlan.h"
 
 #include <QByteArray>
 #include <QClipboard>
+#include <QDate>
 #include <QGuiApplication>
 #include <QMimeData>
 #include <QUrl>
@@ -245,6 +247,21 @@ void FileActions::createFile(const QString &parentDir, const QString &name)
     }
 }
 
+domain::RenamePlan FileActions::previewBatchRename(const QStringList &names,
+                                                   const QStringList &existingNames,
+                                                   const domain::RenameRule &rule) const
+{
+    return services::buildRenamePlan(names, existingNames, rule,
+                                     QDate::currentDate().toString(QStringLiteral("yyyyMMdd")));
+}
+
+void FileActions::batchRename(const QStringList &paths, const QStringList &newNames)
+{
+    if (m_engine) {
+        m_engine->batchRename(paths, newNames);
+    }
+}
+
 bool FileActions::openPath(const QString &path, QString *error) const
 {
     return platform::DesktopLauncher::openDefault(path, error);
@@ -272,7 +289,9 @@ bool FileActions::openWith(const QString &path, const QString &exec, QString *er
             return platform::DesktopLauncher::launch(app, path, error);
         }
     }
-    *error = QStringLiteral("未找到所选应用");
+    if (error) {
+        *error = QStringLiteral("未找到所选应用");
+    }
     return false;
 }
 

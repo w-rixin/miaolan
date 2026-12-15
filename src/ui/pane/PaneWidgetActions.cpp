@@ -54,6 +54,7 @@ void PaneWidget::onContextMenuRequested(const QPoint &globalPos, int entryIndex)
         add(QStringLiteral("file.cut"), tr("剪切"));
         add(QStringLiteral("file.copy"), tr("复制"));
         add(QStringLiteral("file.rename"), tr("重命名"));
+        add(QStringLiteral("file.batch_rename"), tr("批量重命名…"));
         menu.addSeparator();
         add(QStringLiteral("file.trash"), tr("删除到回收站"));
         add(QStringLiteral("file.delete"), tr("永久删除"));

@@ -38,6 +38,7 @@ add_library(miaolan_core STATIC
     src/domain/LayoutConfig.cpp
     src/domain/NavigationHistory.cpp
     src/domain/PaneState.cpp
+    src/domain/Rename.cpp
     src/domain/Selection.cpp
     src/domain/TabState.cpp
     src/infra/FormatUtils.cpp
@@ -58,7 +59,11 @@ add_library(miaolan_core STATIC
     src/services/operations/OperationEngine.cpp
     src/services/operations/OperationWorker.cpp
     src/services/operations/OperationWorkerAux.cpp
+    src/services/operations/OperationWorkerRename.cpp
+    src/services/rename/RenamePlan.cpp
+    src/services/rename/RenameTemplate.cpp
     src/services/settings/SettingsStore.cpp
+    src/ui/dialogs/BatchRenameDialog.cpp
     src/ui/dialogs/ConflictDialog.cpp
     src/ui/dialogs/OpenWithDialog.cpp
     src/ui/dialogs/PropertiesDialog.cpp
@@ -68,6 +73,7 @@ add_library(miaolan_core STATIC
     src/ui/fileview/FileViewInteraction.cpp
     src/ui/fileview/IconProvider.cpp
     src/ui/mainwindow/MainWindow.cpp
+    src/ui/mainwindow/MainWindowBatchRename.cpp
     src/ui/mainwindow/MainWindowCommands.cpp
     src/ui/mainwindow/MainWindowFileActions.cpp
     src/ui/operations/OperationUi.cpp
@@ -106,6 +112,10 @@ if(BUILD_TESTING)
     add_executable(test_operations tests/unit/test_operations.cpp)
     target_link_libraries(test_operations PRIVATE miaolan_core Qt5::Test)
     add_test(NAME operations COMMAND test_operations)
+
+    add_executable(test_rename tests/unit/test_rename.cpp)
+    target_link_libraries(test_rename PRIVATE miaolan_core Qt5::Test)
+    add_test(NAME rename COMMAND test_rename)
 endif()
 
 include(cmake/MiaolanPackaging.cmake)

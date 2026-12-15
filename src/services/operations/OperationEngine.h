@@ -35,6 +35,7 @@ struct OperationTask {
     QStringList sources;
     QString destination;
     QString newName;
+    QStringList newNames; // BatchRename：与 sources 一一对应的新名称
     UndoRecord undoRecord;
 };
 
@@ -76,6 +77,7 @@ public:
     quint64 removePermanently(const QStringList &paths);
     quint64 createFolder(const QString &parentDir, const QString &name);
     quint64 createFile(const QString &parentDir, const QString &name);
+    quint64 batchRename(const QStringList &sources, const QStringList &newNames);
 
     bool canUndo() const { return !m_undoStack.isEmpty(); }
     QString undoDescription() const;
@@ -116,6 +118,8 @@ private:
     void runTrash(const OperationTask &task, EngineControl &control, TaskOutcome &outcome);
     void runDeleteForever(const OperationTask &task, EngineControl &control, TaskOutcome &outcome);
     void runCreate(const OperationTask &task, EngineControl &control, TaskOutcome &outcome);
+    void runBatchRename(const OperationTask &task, EngineControl &control, TaskOutcome &outcome);
+    void undoBatchRename(const UndoRecord &record, EngineControl &control, TaskOutcome &outcome);
     void runUndo(const OperationTask &task, EngineControl &control, TaskOutcome &outcome);
 
     QThreadPool *m_pool = nullptr;

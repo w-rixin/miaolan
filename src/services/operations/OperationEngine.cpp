@@ -111,6 +111,21 @@ quint64 OperationEngine::createFile(const QString &parentDir, const QString &nam
     return enqueue(task);
 }
 
+quint64 OperationEngine::batchRename(const QStringList &sources, const QStringList &newNames)
+{
+    const QStringList cleaned = cleanedPaths(sources);
+    if (cleaned.isEmpty() || cleaned.size() != newNames.size()) {
+        return 0;
+    }
+    OperationTask task;
+    task.kind = domain::OpKind::BatchRename;
+    task.sources = cleaned;
+    for (const QString &name : newNames) {
+        task.newNames.append(name.trimmed());
+    }
+    return enqueue(task);
+}
+
 QString OperationEngine::undoDescription() const
 {
     return m_undoStack.isEmpty() ? QString() : m_undoStack.last().description;
@@ -220,6 +235,8 @@ QString OperationEngine::describeTask(const OperationTask &task)
         return QStringLiteral("正在新建文件夹 %1").arg(task.newName);
     case domain::OpKind::NewFile:
         return QStringLiteral("正在新建文件 %1").arg(task.newName);
+    case domain::OpKind::BatchRename:
+        return QStringLiteral("正在批量重命名 %1 个项目").arg(task.sources.size());
     case domain::OpKind::Undo:
         return QStringLiteral("正在撤销：%1").arg(task.undoRecord.description);
     }
