@@ -64,7 +64,7 @@ jobs:
           apt_install_ok=0
           for attempt in 1 2; do
             if apt-get install -y --no-install-recommends \
-              build-essential cmake pkg-config git file binutils python3 xz-utils \
+              build-essential cmake pkg-config git ca-certificates file binutils python3 xz-utils \
               qtbase5-dev; then apt_install_ok=1; break; fi
             echo "::warning::[apt] install 第 ${attempt} 次失败，5s 后重试"
             sleep 5
@@ -131,7 +131,7 @@ jobs:
           apt_install_ok=0
           for attempt in 1 2; do
             if apt-get install -y --no-install-recommends \
-              build-essential cmake pkg-config git file binutils python3 xz-utils \
+              build-essential cmake pkg-config git ca-certificates file binutils python3 xz-utils \
               qtbase5-dev; then apt_install_ok=1; break; fi
             echo "::warning::[apt] install 第 ${attempt} 次失败，5s 后重试"
             sleep 5
