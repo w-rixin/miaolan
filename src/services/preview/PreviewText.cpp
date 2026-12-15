@@ -188,16 +188,9 @@ domain::PreviewData legacyOfficePreview(const QString &path, const QString &suff
 
 } // namespace
 
-domain::PreviewData makeTextPreview(const QString &path)
+domain::PreviewData makeTextPreviewFromBytes(const QString &title, const QByteArray &sample,
+                                             qint64 totalSize)
 {
-    const QString title = path::displayName(path);
-    QFile file(path);
-    if (!file.open(QIODevice::ReadOnly)) {
-        return unsupported(title, QStringLiteral("无法读取文件：%1").arg(file.errorString()));
-    }
-    const QByteArray sample = file.read(kTextReadLimit);
-    const qint64 totalSize = file.size();
-    file.close();
     const int checkLength = qMin(sample.size(), 4096);
     for (int index = 0; index < checkLength; ++index) {
         if (sample.at(index) == '\0') {
@@ -212,6 +205,19 @@ domain::PreviewData makeTextPreview(const QString &path)
         data.message = QStringLiteral("文件较大，仅显示前 1 MB 内容");
     }
     return data;
+}
+
+domain::PreviewData makeTextPreview(const QString &path)
+{
+    const QString title = path::displayName(path);
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) {
+        return unsupported(title, QStringLiteral("无法读取文件：%1").arg(file.errorString()));
+    }
+    const QByteArray sample = file.read(kTextReadLimit);
+    const qint64 totalSize = file.size();
+    file.close();
+    return makeTextPreviewFromBytes(title, sample, totalSize);
 }
 
 domain::PreviewData makeDocumentPreview(const QString &path, const QString &suffix)

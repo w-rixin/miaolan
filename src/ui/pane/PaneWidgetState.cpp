@@ -182,7 +182,8 @@ void PaneWidget::onEntryActivated(int entryIndex)
     }
     const domain::FileEntry &entry = ctrl->entries().at(entryIndex);
     const QString fullPath = path::child(ctrl->currentTab().path, entry.name);
-    if (entry.isDir) {
+    if (entry.isDir || commands::FileActions::isArchiveFilePath(fullPath)) {
+        // 目录进入；本地压缩包进入内置只读浏览（伪路径）。
         ctrl->openPath(fullPath);
     } else {
         QString error;

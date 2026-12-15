@@ -6,9 +6,11 @@
 #include "infra/Runnable.h"
 #include "platform/linux/InotifyWatcher.h"
 #include "services/browse/FileViewOrder.h"
+#include "services/filesystem/ArchiveNavigator.h"
 #include "services/filesystem/DirectoryLoader.h"
 
 #include <QDir>
+#include <QFileInfo>
 #include <QMetaObject>
 #include <QThreadPool>
 
@@ -19,12 +21,28 @@ namespace {
 QString normalizePath(const QString &rawPath, const QString &baseDir)
 {
     const QString home = QDir::homePath();
-    QString cleaned = path::clean(path::expandHome(rawPath.trimmed(), home));
+    const QString trimmed = rawPath.trimmed();
+    if (ArchiveNavigator::isArchivePath(trimmed)) {
+        QString archiveFile;
+        QString inner;
+        if (!ArchiveNavigator::parsePath(trimmed, &archiveFile, &inner)) {
+            return QString();
+        }
+        return ArchiveNavigator::makePath(archiveFile, inner);
+    }
+    QString cleaned = path::clean(path::expandHome(trimmed, home));
     if (cleaned.isEmpty()) {
         return QString();
     }
     if (!QDir::isAbsolutePath(cleaned)) {
         cleaned = path::clean(path::child(baseDir, cleaned));
+    }
+    // 本地压缩包文件：进入只读浏览伪路径（列表由 DirectoryLoader 映射包内条目）。
+    if (ArchiveNavigator::isArchiveFileName(path::displayName(cleaned))) {
+        const QFileInfo info(cleaned);
+        if (info.exists() && info.isFile()) {
+            return ArchiveNavigator::makePath(cleaned, QString());
+        }
     }
     return cleaned;
 }
@@ -246,7 +264,7 @@ void PaneController::reload(bool keepContent)
     }
     m_loading = true;
     m_loadSeq = services::DirectoryLoader::nextRequestId();
-    if (m_watcher) {
+    if (m_watcher && !ArchiveNavigator::isArchivePath(tab.path)) {
         m_watcher->watchPath(tab.path);
     }
     emit viewChanged();

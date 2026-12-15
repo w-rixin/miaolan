@@ -78,6 +78,9 @@ public:
     quint64 createFolder(const QString &parentDir, const QString &name);
     quint64 createFile(const QString &parentDir, const QString &name);
     quint64 batchRename(const QStringList &sources, const QStringList &newNames);
+    // 解压压缩包（archivePath 可为本地路径或压缩包伪路径）；subfolderName 非空时解压到 destDir 下该子目录。
+    quint64 extractArchive(const QString &archivePath, const QString &destDir,
+                           const QString &subfolderName = QString());
 
     bool canUndo() const { return !m_undoStack.isEmpty(); }
     QString undoDescription() const;
@@ -119,6 +122,7 @@ private:
     void runDeleteForever(const OperationTask &task, EngineControl &control, TaskOutcome &outcome);
     void runCreate(const OperationTask &task, EngineControl &control, TaskOutcome &outcome);
     void runBatchRename(const OperationTask &task, EngineControl &control, TaskOutcome &outcome);
+    void runExtract(const OperationTask &task, EngineControl &control, TaskOutcome &outcome);
     void undoBatchRename(const UndoRecord &record, EngineControl &control, TaskOutcome &outcome);
     void runUndo(const OperationTask &task, EngineControl &control, TaskOutcome &outcome);
 

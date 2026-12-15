@@ -1,6 +1,7 @@
 #include "services/filesystem/DirectoryLoader.h"
 
 #include "infra/Runnable.h"
+#include "services/filesystem/ArchiveNavigator.h"
 
 #include <QFile>
 #include <QMetaObject>
@@ -94,7 +95,11 @@ void DirectoryLoader::requestLoad(quint64 requestId, const QString &path)
     DirectoryLoader *self = this;
     const std::shared_ptr<std::atomic_bool> alive = m_alive;
     infra::runInPool([self, alive, result]() {
-        enumerateDirectory(result->path, *result);
+        if (ArchiveNavigator::isArchivePath(result->path)) {
+            ArchiveNavigator::listDirectory(result->path, &result->entries, &result->error);
+        } else {
+            enumerateDirectory(result->path, *result);
+        }
         if (!alive->load()) {
             return;
         }

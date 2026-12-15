@@ -15,6 +15,7 @@ enum class OpKind {
     NewFolder,
     NewFile,
     BatchRename,
+    ExtractArchive,
     Undo,
 };
 

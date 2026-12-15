@@ -2,6 +2,7 @@
 
 #include "infra/PathUtils.h"
 #include "infra/Runnable.h"
+#include "services/filesystem/ArchiveNavigator.h"
 #include "services/operations/FileOps.h"
 
 #include <QMetaObject>
@@ -126,6 +127,28 @@ quint64 OperationEngine::batchRename(const QStringList &sources, const QStringLi
     return enqueue(task);
 }
 
+quint64 OperationEngine::extractArchive(const QString &archivePath, const QString &destDir,
+                                        const QString &subfolderName)
+{
+    QString archiveFile = path::clean(archivePath);
+    if (ArchiveNavigator::isArchivePath(archivePath)) {
+        QString inner;
+        if (!ArchiveNavigator::parsePath(archivePath, &archiveFile, &inner)) {
+            return 0;
+        }
+    }
+    const QString destination = path::clean(destDir);
+    if (archiveFile.isEmpty() || destination.isEmpty()) {
+        return 0;
+    }
+    OperationTask task;
+    task.kind = domain::OpKind::ExtractArchive;
+    task.sources = QStringList{archiveFile};
+    task.destination = destination;
+    task.newName = subfolderName.trimmed();
+    return enqueue(task);
+}
+
 QString OperationEngine::undoDescription() const
 {
     return m_undoStack.isEmpty() ? QString() : m_undoStack.last().description;
@@ -237,6 +260,8 @@ QString OperationEngine::describeTask(const OperationTask &task)
         return QStringLiteral("正在新建文件 %1").arg(task.newName);
     case domain::OpKind::BatchRename:
         return QStringLiteral("正在批量重命名 %1 个项目").arg(task.sources.size());
+    case domain::OpKind::ExtractArchive:
+        return QStringLiteral("正在解压 %1").arg(path::displayName(task.sources.value(0)));
     case domain::OpKind::Undo:
         return QStringLiteral("正在撤销：%1").arg(task.undoRecord.description);
     }

@@ -38,6 +38,17 @@ QStringList MainWindow::selectedPathsOrWarn()
     return paths;
 }
 
+bool MainWindow::ensureWritableLocation()
+{
+    commands::PaneController *pane = activePane();
+    if (pane && commands::FileActions::isArchivePseudoPath(pane->currentTab().path)) {
+        QMessageBox::information(this, tr("只读浏览"),
+                                 tr("压缩包内为只读浏览，请先解压后再操作。"));
+        return false;
+    }
+    return true;
+}
+
 void MainWindow::registerFileCommands()
 {
     auto add = [this](const QString &id, const QString &title, std::function<void()> handler) {
@@ -52,6 +63,10 @@ void MainWindow::registerFileCommands()
     add(QStringLiteral("file.rename"), tr("重命名"), [this]() { renameSelectionAction(); });
     add(QStringLiteral("file.batch_rename"), tr("批量重命名…"),
         [this]() { batchRenameAction(); });
+    add(QStringLiteral("file.extract_here"), tr("解压到此处"),
+        [this]() { extractArchiveAction(false); });
+    add(QStringLiteral("file.extract_to_folder"), tr("解压到文件夹"),
+        [this]() { extractArchiveAction(true); });
     add(QStringLiteral("file.trash"), tr("删除到回收站"), [this]() { trashSelectionAction(); });
     add(QStringLiteral("file.delete"), tr("永久删除"), [this]() { deleteSelectionAction(); });
     add(QStringLiteral("file.properties"), tr("属性"), [this]() { showPropertiesAction(); });
@@ -63,34 +78,6 @@ void MainWindow::registerFileCommands()
 
     // 文件操作进度/冲突对话框由 OperationUi 监听 FileActions 信号驱动。
     new OperationUi(m_workspace->fileActions(), this);
-}
-
-void MainWindow::openSelection()
-{
-    const QStringList paths = selectedPathsOrWarn();
-    if (paths.isEmpty() || !fileActions()) {
-        return;
-    }
-    commands::PaneController *pane = activePane();
-    if (paths.size() == 1) {
-        const domain::EntryProperties props = commands::FileActions::inspect(paths.first());
-        if (props.isDir) {
-            if (pane) {
-                pane->openPath(paths.first());
-            }
-            return;
-        }
-    }
-    for (const QString &item : paths) {
-        const domain::EntryProperties props = commands::FileActions::inspect(item);
-        if (props.isDir) {
-            continue;
-        }
-        QString error;
-        if (!fileActions()->openPath(item, &error) && !error.isEmpty()) {
-            QMessageBox::warning(this, tr("打开失败"), error);
-        }
-    }
 }
 
 void MainWindow::openSelectionWith()
@@ -136,7 +123,7 @@ void MainWindow::openSelectionWith()
 void MainWindow::copySelectionAction()
 {
     const QStringList paths = selectedPathsOrWarn();
-    if (paths.isEmpty() || !fileActions()) {
+    if (paths.isEmpty() || !fileActions() || !ensureWritableLocation()) {
         return;
     }
     fileActions()->copyPaths(paths);
@@ -145,7 +132,7 @@ void MainWindow::copySelectionAction()
 void MainWindow::cutSelectionAction()
 {
     const QStringList paths = selectedPathsOrWarn();
-    if (paths.isEmpty() || !fileActions()) {
+    if (paths.isEmpty() || !fileActions() || !ensureWritableLocation()) {
         return;
     }
     fileActions()->cutPaths(paths);
@@ -154,7 +141,7 @@ void MainWindow::cutSelectionAction()
 void MainWindow::pasteSelectionAction()
 {
     commands::PaneController *pane = activePane();
-    if (pane && fileActions()) {
+    if (pane && fileActions() && ensureWritableLocation()) {
         fileActions()->pasteInto(pane->currentTab().path);
     }
 }
@@ -162,7 +149,7 @@ void MainWindow::pasteSelectionAction()
 void MainWindow::renameSelectionAction()
 {
     const QStringList paths = selectedPathsOrWarn();
-    if (paths.isEmpty() || !fileActions()) {
+    if (paths.isEmpty() || !fileActions() || !ensureWritableLocation()) {
         return;
     }
     if (paths.size() != 1) {
@@ -186,7 +173,7 @@ void MainWindow::renameSelectionAction()
 void MainWindow::trashSelectionAction()
 {
     const QStringList paths = selectedPathsOrWarn();
-    if (paths.isEmpty() || !fileActions()) {
+    if (paths.isEmpty() || !fileActions() || !ensureWritableLocation()) {
         return;
     }
     fileActions()->trashPaths(paths);
@@ -195,7 +182,7 @@ void MainWindow::trashSelectionAction()
 void MainWindow::deleteSelectionAction()
 {
     const QStringList paths = selectedPathsOrWarn();
-    if (paths.isEmpty() || !fileActions()) {
+    if (paths.isEmpty() || !fileActions() || !ensureWritableLocation()) {
         return;
     }
     const QMessageBox::StandardButton answer = QMessageBox::warning(
@@ -224,7 +211,7 @@ void MainWindow::showPropertiesAction()
 void MainWindow::newFolderAction()
 {
     commands::PaneController *pane = activePane();
-    if (!pane || !fileActions()) {
+    if (!pane || !fileActions() || !ensureWritableLocation()) {
         return;
     }
     bool accepted = false;
@@ -238,7 +225,7 @@ void MainWindow::newFolderAction()
 void MainWindow::newFileAction()
 {
     commands::PaneController *pane = activePane();
-    if (!pane || !fileActions()) {
+    if (!pane || !fileActions() || !ensureWritableLocation()) {
         return;
     }
     bool accepted = false;

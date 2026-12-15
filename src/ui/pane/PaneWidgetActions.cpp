@@ -58,6 +58,8 @@ void PaneWidget::onContextMenuRequested(const QPoint &globalPos, int entryIndex)
         add(QStringLiteral("file.copy"), tr("复制"));
         add(QStringLiteral("file.rename"), tr("重命名"));
         add(QStringLiteral("file.batch_rename"), tr("批量重命名…"));
+        add(QStringLiteral("file.extract_here"), tr("解压到此处"));
+        add(QStringLiteral("file.extract_to_folder"), tr("解压到文件夹"));
         menu.addSeparator();
         add(QStringLiteral("file.trash"), tr("删除到回收站"));
         add(QStringLiteral("file.delete"), tr("永久删除"));
@@ -79,6 +81,9 @@ void PaneWidget::onContextMenuRequested(const QPoint &globalPos, int entryIndex)
 
 void PaneWidget::onFilesDropped(const QStringList &paths, const QString &targetDir, bool copy)
 {
+    if (commands::FileActions::isArchivePseudoPath(targetDir)) {
+        return; // 压缩包内为只读浏览
+    }
     if (m_workspace && m_workspace->fileActions()) {
         m_workspace->fileActions()->dropPaths(paths, targetDir, copy);
     }

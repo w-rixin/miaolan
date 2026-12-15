@@ -183,7 +183,7 @@ void MainWindow::showAbout()
 {
     QMessageBox::about(
         this, tr("关于秒览"),
-        tr("<b>秒览</b> %1<br>银河麒麟双栏文件管理器。<br>当前阶段：M2 文件操作。")
+        tr("<b>秒览</b> %1<br>银河麒麟双栏文件管理器。<br>当前阶段：M3 效率工具。")
             .arg(QCoreApplication::applicationVersion()));
 }
 

@@ -2,6 +2,7 @@
 
 #include "infra/PathUtils.h"
 #include "infra/Runnable.h"
+#include "services/filesystem/ArchiveNavigator.h"
 #include "services/filesystem/ArchiveReader.h"
 #include "services/preview/PreviewProviders.h"
 
@@ -34,6 +35,9 @@ domain::PreviewData PreviewService::buildPreview(const QString &path)
     data.title = path::displayName(path);
     if (path.isEmpty()) {
         return data;
+    }
+    if (ArchiveNavigator::isArchivePath(path)) {
+        return preview::makeArchiveEntryPreview(path);
     }
     const QFileInfo info(path);
     if (info.isDir()) {

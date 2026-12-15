@@ -23,6 +23,9 @@ void MainWindow::batchRenameAction()
         QMessageBox::information(this, tr("批量重命名"), tr("请先选择要重命名的项目。"));
         return;
     }
+    if (!ensureWritableLocation()) {
+        return;
+    }
     QStringList existingNames;
     for (const domain::FileEntry &entry : pane->entries()) {
         existingNames.append(entry.name);

@@ -30,6 +30,7 @@ add_library(miaolan_core STATIC
     src/app/Application.cpp
     src/commands/CommandRegistry.cpp
     src/commands/FileActions.cpp
+    src/commands/FileActionsArchive.cpp
     src/commands/PaneController.cpp
     src/commands/PaneControllerSelection.cpp
     src/commands/PaneControllerSettings.cpp
@@ -56,6 +57,7 @@ add_library(miaolan_core STATIC
     src/services/browse/Favorites.cpp
     src/services/browse/FileViewOrder.cpp
     src/services/browse/PlacesProvider.cpp
+    src/services/filesystem/ArchiveNavigator.cpp
     src/services/filesystem/ArchiveReader.cpp
     src/services/filesystem/DirectoryLoader.cpp
     src/services/filesystem/EntryInspector.cpp
@@ -63,7 +65,9 @@ add_library(miaolan_core STATIC
     src/services/operations/OperationEngine.cpp
     src/services/operations/OperationWorker.cpp
     src/services/operations/OperationWorkerAux.cpp
+    src/services/operations/OperationWorkerExtract.cpp
     src/services/operations/OperationWorkerRename.cpp
+    src/services/preview/PreviewArchive.cpp
     src/services/preview/PreviewMedia.cpp
     src/services/preview/PreviewService.cpp
     src/services/preview/PreviewText.cpp
@@ -82,6 +86,7 @@ add_library(miaolan_core STATIC
     src/ui/fileview/FileViewInteraction.cpp
     src/ui/fileview/IconProvider.cpp
     src/ui/mainwindow/MainWindow.cpp
+    src/ui/mainwindow/MainWindowArchive.cpp
     src/ui/mainwindow/MainWindowBatchRename.cpp
     src/ui/mainwindow/MainWindowCommands.cpp
     src/ui/mainwindow/MainWindowFileActions.cpp
@@ -134,6 +139,10 @@ if(BUILD_TESTING)
     add_executable(test_preview tests/unit/test_preview.cpp)
     target_link_libraries(test_preview PRIVATE miaolan_core Qt5::Test)
     add_test(NAME preview COMMAND test_preview)
+
+    add_executable(test_archive tests/unit/test_archive.cpp)
+    target_link_libraries(test_archive PRIVATE miaolan_core Qt5::Test)
+    add_test(NAME archive COMMAND test_archive)
 endif()
 
 include(cmake/MiaolanPackaging.cmake)

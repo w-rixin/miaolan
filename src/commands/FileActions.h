@@ -60,6 +60,15 @@ public:
                                           const domain::RenameRule &rule) const;
     void batchRename(const QStringList &paths, const QStringList &newNames);
 
+    // 二次压缩包浏览/解压辅助（UI 判定用，不直接触碰 IO）。
+    static bool isArchivePseudoPath(const QString &path);
+    static bool isArchiveFilePath(const QString &path);
+    static QString archiveFolderName(const QString &archivePath);
+    static QString archiveParentDir(const QString &pseudoPath);
+    bool isArchiveDirectory(const QString &pseudoPath) const;
+    void extractArchive(const QString &archivePath, const QString &destDir,
+                        const QString &subfolderName = QString());
+
     // 打开与属性
     bool openPath(const QString &path, QString *error) const;
     QList<AppChoice> applications() const;

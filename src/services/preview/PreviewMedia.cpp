@@ -3,6 +3,7 @@
 #include "infra/PathUtils.h"
 #include "services/filesystem/ArchiveReader.h"
 
+#include <QBuffer>
 #include <QImageReader>
 #include <QSize>
 
@@ -35,6 +36,39 @@ domain::PreviewData makeImagePreview(const QString &path)
         data.message = QStringLiteral("大图已缩小显示");
     }
     return data;
+}
+
+domain::PreviewData makeImagePreviewFromBytes(const QString &title, const QByteArray &data)
+{
+    QBuffer buffer;
+    buffer.setData(data);
+    if (!buffer.open(QIODevice::ReadOnly)) {
+        domain::PreviewData result;
+        result.kind = domain::PreviewKind::Unsupported;
+        result.title = title;
+        result.message = QStringLiteral("无法解码图片");
+        return result;
+    }
+    QImageReader reader(&buffer);
+    reader.setAutoTransform(true);
+    const QSize original = reader.size();
+    if (original.isValid() && (original.width() > 1600 || original.height() > 1600)) {
+        reader.setScaledSize(original.scaled(1600, 1600, Qt::KeepAspectRatio));
+    }
+    const QImage image = reader.read();
+    domain::PreviewData result;
+    result.title = title;
+    if (image.isNull()) {
+        result.kind = domain::PreviewKind::Unsupported;
+        result.message = QStringLiteral("无法解码图片：%1").arg(reader.errorString());
+        return result;
+    }
+    result.kind = domain::PreviewKind::Image;
+    result.image = image;
+    if (image.width() * image.height() >= 12 * 1024 * 1024) {
+        result.message = QStringLiteral("大图已缩小显示");
+    }
+    return result;
 }
 
 domain::PreviewData makeArchivePreview(const QString &path)

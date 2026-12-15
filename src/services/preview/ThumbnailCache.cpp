@@ -54,7 +54,10 @@ bool ThumbnailCache::lookup(const QString &sourcePath, QImage *image)
         return false;
     }
     // 命中时更新修改时间，近似 LRU。
-    QFile::setFileTime(path, QDateTime::currentDateTime());
+    QFile cacheFile(path);
+    if (cacheFile.open(QIODevice::ReadOnly)) {
+        cacheFile.setFileTime(QDateTime::currentDateTime(), QFileDevice::FileModificationTime);
+    }
     if (image) {
         *image = loaded;
     }

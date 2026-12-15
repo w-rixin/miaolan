@@ -74,6 +74,25 @@ bool NavigationHistory::goUp(TabState &tab)
 
 QString NavigationHistory::parentPath(const QString &path)
 {
+    if (path.startsWith(QStringLiteral("archive:"))) {
+        const int separator = path.indexOf(QStringLiteral("!/"), 8);
+        if (separator > 8) {
+            const QString archiveFile = path.mid(8, separator - 8);
+            QString inner = path.mid(separator + 2);
+            while (inner.endsWith(QLatin1Char('/'))) {
+                inner.chop(1);
+            }
+            if (inner.isEmpty()) {
+                return parentPath(archiveFile);
+            }
+            const int slash = inner.lastIndexOf(QLatin1Char('/'));
+            if (slash <= 0) {
+                return QStringLiteral("archive:") + archiveFile + QStringLiteral("!/");
+            }
+            return QStringLiteral("archive:") + archiveFile + QStringLiteral("!/")
+                   + inner.left(slash);
+        }
+    }
     QString trimmed = path;
     while (trimmed.size() > 1 && trimmed.endsWith(QLatin1Char('/'))) {
         trimmed.chop(1);

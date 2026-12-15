@@ -264,6 +264,12 @@ void FileActions::batchRename(const QStringList &paths, const QStringList &newNa
 
 bool FileActions::openPath(const QString &path, QString *error) const
 {
+    if (isArchivePseudoPath(path)) {
+        if (error) {
+            *error = QStringLiteral("压缩包内项目为只读，请先解压后再打开");
+        }
+        return false;
+    }
     return platform::DesktopLauncher::openDefault(path, error);
 }
 
@@ -283,6 +289,12 @@ QList<FileActions::AppChoice> FileActions::applications() const
 
 bool FileActions::openWith(const QString &path, const QString &exec, QString *error) const
 {
+    if (isArchivePseudoPath(path)) {
+        if (error) {
+            *error = QStringLiteral("压缩包内项目为只读，请先解压后再打开");
+        }
+        return false;
+    }
     const QList<platform::DesktopApp> apps = platform::DesktopLauncher::applications();
     for (const platform::DesktopApp &app : apps) {
         if (app.exec == exec) {
@@ -297,6 +309,13 @@ bool FileActions::openWith(const QString &path, const QString &exec, QString *er
 
 domain::EntryProperties FileActions::inspect(const QString &path)
 {
+    if (isArchivePseudoPath(path)) {
+        domain::EntryProperties props;
+        props.path = path::clean(path);
+        props.name = path::displayName(props.path);
+        props.error = QStringLiteral("压缩包内项目为只读，暂不支持查看属性");
+        return props;
+    }
     return services::EntryInspector::inspect(path);
 }
 

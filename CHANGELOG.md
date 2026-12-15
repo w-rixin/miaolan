@@ -1,5 +1,18 @@
 # 变更记录
 
+## 0.7.6 — 2026-12-16
+
+M3 压缩包只读浏览与解压（8 项）：
+
+- 修复 0.6.8 CI 编译失败：`ThumbnailCache::lookup` 命中时更新缓存文件修改时间改用 `QFile` 实例方法（`QFile` 无静态 `setFileTime`）
+- 压缩包伪路径基础设施：`path::clean` / `path::displayName` 支持 `archive:<本地包>!/<包内路径>`，`NavigationHistory::parentPath` 支持伪路径上一级；新增 `ArchiveNavigator`（路径构造/解析、`pathForEntry`、`stripArchiveSuffix` 推导同名文件夹、包内目录折叠映射）
+- 压缩包只读浏览：`DirectoryLoader` 对伪路径走 `ArchiveNavigator::listDirectory`（隐式目录合成 `isDir` 项）；`PaneController` 打开本地压缩包自动转根伪路径且伪路径不注册 inotify；双击本地压缩包进入内置浏览，包内子目录可继续进入
+- 只读保护：伪路径 `openPath`/`openWith` 拒绝并提示先解压，`inspect` 返回只读提示；主窗口复制/剪切/粘贴/重命名/批量重命名/回收站/永久删除/新建/拖放落点在压缩包内统一拦截
+- 解压引擎：`OpKind::ExtractArchive` + `OperationEngine::extractArchive` + `runExtract`（解压到此处 / 同名文件夹唯一化、进度上报、暂停/取消、拒绝路径穿越与失败清理）
+- 解压命令与菜单：新增 `commands/FileActionsArchive`（`isArchiveFilePath` / `isArchivePseudoPath` / `isArchiveDirectory` / `archiveFolderName` / `archiveParentDir` / `extractArchive`），注册 `file.extract_here`「解压到此处」、`file.extract_to_folder`「解压到文件夹」并接入文件菜单与右键菜单，解压到此处前确认覆盖
+- 压缩包内条目预览：新增 `preview::makeArchiveEntryPreview`，按需读取包内文本（1 MB 截断）/图片（`QImage::fromData` 路径改写为字节缓冲解码）并提示子目录/文档需解压；复用字节版文本/图片预览构建
+- 新增 `test_archive` 单测：伪路径工具、GBK 名与隐式目录折叠、`DirectoryLoader` 伪路径加载、引擎解压与同名文件夹去重、非法子目录拒绝、取消与路径穿越、包内条目预览与只读拦截
+
 ## 0.6.8 — 2026-12-16
 
 M3 效率工具（预览 / 缩略图 / 图片查看器，7 项）：

@@ -66,6 +66,7 @@ private:
     commands::PaneController *activePane() const;
     commands::FileActions *fileActions() const;
     QStringList selectedPathsOrWarn();
+    bool ensureWritableLocation();
     void registerFileCommands();
     void openSelection();
     void openSelectionWith();
@@ -75,6 +76,7 @@ private:
     void pasteSelectionAction();
     void renameSelectionAction();
     void batchRenameAction();
+    void extractArchiveAction(bool intoFolder);
     void trashSelectionAction();
     void deleteSelectionAction();
     void showPropertiesAction();
