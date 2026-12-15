@@ -24,6 +24,9 @@ Application::Application(int &argc, char **argv)
     setQuitOnLastWindowClosed(true);
 }
 
+// 析构放在这里：此时各服务类型均已是完整类型，unique_ptr 才能正确析构。
+Application::~Application() = default;
+
 int Application::run()
 {
     logging::install();

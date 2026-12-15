@@ -2,13 +2,13 @@
 
 #include "domain/NavigationHistory.h"
 #include "infra/PathUtils.h"
+#include "infra/Runnable.h"
 #include "platform/linux/InotifyWatcher.h"
 #include "services/browse/FileViewOrder.h"
 #include "services/filesystem/DirectoryLoader.h"
 
 #include <QDir>
 #include <QMetaObject>
-#include <QRunnable>
 #include <QThreadPool>
 
 namespace miaolan {
@@ -288,7 +288,7 @@ void PaneController::scheduleOrder()
     const std::shared_ptr<std::atomic_bool> alive = m_alive;
     const QList<domain::FileEntry> entries = m_entries;
     const domain::TabState tab = currentTab();
-    QThreadPool::globalInstance()->start(QRunnable::create([self, alive, token, entries, tab]() {
+    infra::runInPool([self, alive, token, entries, tab]() {
         auto order = std::make_shared<domain::ViewOrder>(
             services::buildViewOrder(entries, tab));
         if (!alive->load()) {
@@ -304,7 +304,7 @@ void PaneController::scheduleOrder()
                 emit self->viewChanged();
             },
             Qt::QueuedConnection);
-    }));
+    });
 }
 
 } // namespace commands

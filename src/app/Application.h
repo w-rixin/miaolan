@@ -29,6 +29,7 @@ class Application : public QApplication
 
 public:
     Application(int &argc, char **argv);
+    ~Application() override;
 
     // 运行主循环并返回进程退出码。
     int run();

@@ -1,8 +1,9 @@
 #include "services/filesystem/DirectoryLoader.h"
 
+#include "infra/Runnable.h"
+
 #include <QFile>
 #include <QMetaObject>
-#include <QRunnable>
 #include <QThreadPool>
 
 #include <cerrno>
@@ -92,7 +93,7 @@ void DirectoryLoader::requestLoad(quint64 requestId, const QString &path)
 
     DirectoryLoader *self = this;
     const std::shared_ptr<std::atomic_bool> alive = m_alive;
-    QThreadPool::globalInstance()->start(QRunnable::create([self, alive, result]() {
+    infra::runInPool([self, alive, result]() {
         enumerateDirectory(result->path, *result);
         if (!alive->load()) {
             return;
@@ -104,7 +105,7 @@ void DirectoryLoader::requestLoad(quint64 requestId, const QString &path)
                                    result->error);
             },
             Qt::QueuedConnection);
-    }));
+    });
 }
 
 } // namespace services

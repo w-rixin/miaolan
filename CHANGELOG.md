@@ -1,5 +1,10 @@
 # 变更记录
 
+## 0.3.1 — 2026-12-15
+
+- 兼容 Qt 5.12：新增 `infra/Runnable.h`（`FunctionRunnable` / `runInPool`），替换 5.15 才有的 `QRunnable::create`，用于目录枚举与后台排序
+- 修复 `Application` 析构：`~Application()` 改为在 `.cpp` 中定义，避免 `unique_ptr` 析构不完整类型 `Favorites` 等
+
 ## 0.3.0 — 2026-12-15
 
 M1 浏览内核（19 项）：
