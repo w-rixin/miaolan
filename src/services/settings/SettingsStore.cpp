@@ -21,8 +21,10 @@ QString key(const char *name)
 
 } // namespace
 
-SettingsStore::SettingsStore()
-    : m_configDir(QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation)),
+SettingsStore::SettingsStore(const QString &configDir)
+    : m_configDir(configDir.isEmpty()
+                      ? QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation)
+                      : configDir),
       m_filePath(m_configDir + QStringLiteral("/settings.json"))
 {
 }

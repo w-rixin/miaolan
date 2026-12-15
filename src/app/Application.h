@@ -11,6 +11,7 @@ class QTimer;
 
 namespace miaolan {
 namespace commands {
+class AppearanceController;
 class CommandRegistry;
 class FindToolsController;
 class MetadataController;
@@ -27,6 +28,7 @@ class SearchService;
 }
 namespace ui {
 class MainWindow;
+class ThemeManager;
 }
 
 // 组合根：参数解析、单实例、服务与主窗口装配、会话布局持久化。跨层接线只在这里发生。
@@ -55,6 +57,8 @@ private:
     std::unique_ptr<commands::MetadataController> m_metadata;
     std::unique_ptr<commands::QuickSearchController> m_quickSearch;
     std::unique_ptr<commands::FindToolsController> m_findTools;
+    std::unique_ptr<commands::AppearanceController> m_appearance;
+    std::unique_ptr<ui::ThemeManager> m_theme;
     std::unique_ptr<services::Favorites> m_favorites;
     std::unique_ptr<commands::CommandRegistry> m_commands;
     std::unique_ptr<commands::WorkspaceController> m_workspace;

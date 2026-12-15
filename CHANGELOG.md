@@ -1,5 +1,11 @@
 # 变更记录
 
+## 1.2.9 — 2026-12-16
+
+- M5 批次 1：新增 `domain::ThemeTokens` 语义色 token（亮/暗预设、颜色规范化、自定义叠层合并、JSON 序列化）与 `AppearanceController`（外观模式与自定义 token 的持久化，`appearance` 设置项）
+- 新增 `ui::ThemeManager`：由 token 生成 QPalette 与全局 QSS 并应用到 QApplication；「跟随系统」且无自定义时恢复启动时系统原生配色；「视图 → 外观」菜单可切换跟随系统/亮色/暗色并立即生效
+- `SettingsStore` 支持传入自定义配置目录（便于单测）；新增 `test_theme` 单测（颜色校验、预设合并、JSON 往返、模式键、外观设置跨重启保留与磁盘失败分支）
+
 ## 1.2.6 — 2026-12-16
 
 - 修复 `matchesSearchCategory` 对未知类型分类的处理：此前非空未知分类会提前把目录排除，现与「全部类型」等价（目录与文件均不过滤）

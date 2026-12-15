@@ -1,5 +1,6 @@
 #include "app/Application.h"
 
+#include "commands/AppearanceController.h"
 #include "commands/CommandRegistry.h"
 #include "commands/FindToolsController.h"
 #include "commands/MetadataController.h"
@@ -15,6 +16,7 @@
 #include "services/preview/PreviewService.h"
 #include "services/search/SearchService.h"
 #include "ui/mainwindow/MainWindow.h"
+#include "ui/theme/ThemeManager.h"
 
 #include <QCommandLineParser>
 #include <QDebug>
@@ -73,6 +75,11 @@ int Application::run()
         qWarning().noquote() << QStringLiteral("配置初始化失败：%1").arg(settingsError);
     }
 
+    // 主题须在窗口创建前应用：各面板构造时按当前调色板取色。
+    m_appearance = std::make_unique<commands::AppearanceController>(m_settings.get());
+    m_theme = std::make_unique<ui::ThemeManager>(m_appearance.get());
+    m_theme->applyCurrent();
+
     domain::LayoutConfig restored;
     const QJsonValue layoutValue = m_settings->value(QStringLiteral("layout"));
     if (layoutValue.isObject()) {
@@ -120,7 +127,7 @@ int Application::run()
     m_workspace->setMetadataController(m_metadata.get());
 
     m_window = new ui::MainWindow(m_workspace.get(), m_commands.get(), m_quickSearch.get(),
-                                  m_findTools.get());
+                                  m_findTools.get(), m_appearance.get());
     if (!restored.windowGeometry.isEmpty()) {
         m_window->restoreWindowState(
             QByteArray::fromBase64(restored.windowGeometry.toLatin1()));

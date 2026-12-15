@@ -29,6 +29,7 @@ configure_file(
 # 核心静态库：除 main.cpp 外的全部源码（应用与测试共用）
 add_library(miaolan_core STATIC
     src/app/Application.cpp
+    src/commands/AppearanceController.cpp
     src/commands/CommandRegistry.cpp
     src/commands/FileActions.cpp
     src/commands/FileActionsArchive.cpp
@@ -48,6 +49,7 @@ add_library(miaolan_core STATIC
     src/domain/Rename.cpp
     src/domain/Selection.cpp
     src/domain/TabState.cpp
+    src/domain/ThemeTokens.cpp
     src/infra/FormatUtils.cpp
     src/infra/Logger.cpp
     src/infra/NameFilter.cpp
@@ -109,6 +111,7 @@ add_library(miaolan_core STATIC
     src/ui/fileview/IconProvider.cpp
     src/ui/fileview/MetadataVisuals.cpp
     src/ui/mainwindow/MainWindow.cpp
+    src/ui/mainwindow/MainWindowAppearance.cpp
     src/ui/mainwindow/MainWindowArchive.cpp
     src/ui/mainwindow/MainWindowBatchRename.cpp
     src/ui/mainwindow/MainWindowCommands.cpp
@@ -127,6 +130,7 @@ add_library(miaolan_core STATIC
     src/ui/quicksearch/QuickSearchPanelSearch.cpp
     src/ui/quicksearch/SearchResultModel.cpp
     src/ui/sidebar/SidebarWidget.cpp
+    src/ui/theme/ThemeManager.cpp
     src/ui/tree/FolderTreeModel.cpp
     src/ui/tree/FolderTreeWidget.cpp
     src/ui/widgets/TypeFilterCombo.cpp
@@ -184,6 +188,10 @@ if(BUILD_TESTING)
     add_executable(test_metadata tests/unit/test_metadata.cpp)
     target_link_libraries(test_metadata PRIVATE miaolan_core Qt5::Test)
     add_test(NAME metadata COMMAND test_metadata)
+
+    add_executable(test_theme tests/unit/test_theme.cpp)
+    target_link_libraries(test_theme PRIVATE miaolan_core Qt5::Test)
+    add_test(NAME theme COMMAND test_theme)
 endif()
 
 include(cmake/MiaolanPackaging.cmake)

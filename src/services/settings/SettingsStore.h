@@ -11,7 +11,8 @@ namespace services {
 class SettingsStore
 {
 public:
-    SettingsStore();
+    // configDir 为空时使用系统默认配置目录（~/.config/miaolan）；测试可传入临时目录。
+    explicit SettingsStore(const QString &configDir = QString());
 
     // 确保配置目录存在并载入 settings.json；目录不可用时返回 false。
     bool open(QString *error = nullptr);

@@ -6,6 +6,7 @@
 #include <QStringList>
 
 class QAction;
+class QActionGroup;
 class QLabel;
 class QShortcut;
 class QMenu;
@@ -14,6 +15,7 @@ class QStackedWidget;
 
 namespace miaolan {
 namespace commands {
+class AppearanceController;
 class CommandRegistry;
 class FileActions;
 class FindToolsController;
@@ -37,7 +39,8 @@ class MainWindow : public QMainWindow
 public:
     MainWindow(commands::WorkspaceController *workspace, commands::CommandRegistry *commands,
                commands::QuickSearchController *quickSearch,
-               commands::FindToolsController *findTools, QWidget *parent = nullptr);
+               commands::FindToolsController *findTools,
+               commands::AppearanceController *appearance, QWidget *parent = nullptr);
 
     void restoreWindowState(const QByteArray &geometry);
     void openLocations(const QStringList &paths);
@@ -73,6 +76,8 @@ private:
     bool ensureWritableLocation();
     void registerFileCommands();
     void registerFindToolsMenu(QMenu *searchMenu);
+    void registerAppearanceMenu(QMenu *viewMenu);
+    void syncAppearanceMenu();
     void showRecursiveFind();
     void showDuplicateFind();
     void openFromSearch(const QString &absPath);
@@ -98,6 +103,8 @@ private:
     commands::CommandRegistry *m_commands = nullptr;
     commands::QuickSearchController *m_quickSearch = nullptr;
     commands::FindToolsController *m_findTools = nullptr;
+    commands::AppearanceController *m_appearance = nullptr;
+    QActionGroup *m_appearanceGroup = nullptr;
     QStackedWidget *m_stack = nullptr;
     QWidget *m_browsePage = nullptr;
     QSplitter *m_paneSplitter = nullptr;
