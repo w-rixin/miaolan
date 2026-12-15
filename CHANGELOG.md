@@ -1,5 +1,9 @@
 # 变更记录
 
+## 0.3.2 — 2026-12-15
+
+- 兼容 Qt 5.12：侧栏「视频」目录改用 `QStandardPaths::MoviesLocation`（`VideosLocation` 在该版本不存在）
+
 ## 0.3.1 — 2026-12-15
 
 - 兼容 Qt 5.12：新增 `infra/Runnable.h`（`FunctionRunnable` / `runInPool`），替换 5.15 才有的 `QRunnable::create`，用于目录枚举与后台排序

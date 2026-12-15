@@ -49,7 +49,8 @@ QList<domain::Place> PlacesProvider::build(const Favorites &favorites)
         {"下载", QStandardPaths::DownloadLocation, "folder-download"},
         {"图片", QStandardPaths::PicturesLocation, "folder-pictures"},
         {"音乐", QStandardPaths::MusicLocation, "folder-music"},
-        {"视频", QStandardPaths::VideosLocation, "folder-videos"},
+        // Qt 5.12：视频目录的枚举名是 MoviesLocation（VideosLocation 是更高版本才出现的别名）
+        {"视频", QStandardPaths::MoviesLocation, "folder-videos"},
     };
     for (const CommonDirectory &entry : common) {
         const QString location =
