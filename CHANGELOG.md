@@ -1,5 +1,15 @@
 # 变更记录
 
+## 0.9.9 — 2026-12-16
+
+- M4 快速检索命令层 `QuickSearchController`：配置持久化（`search/roots`、`search/excludes`）、防串号查询转发、选中结果预览、索引维护入口与不可用根目录校验
+- 快速检索页 `QuickSearchPanel`：搜索框 120ms 防抖（回车立即搜索）+ 类型/大小/时间筛选与清除 + 结果表 + 复用 `PreviewPanel` 预览 + 底栏（结果数/耗时/截断提示/索引状态），索引变更后自动刷新当前查询
+- 结果表模型 `SearchResultModel`：名称/路径/大小/修改时间/类型五列、主题图标、表头排序与列显隐配置接口
+- 结果动作：双击/回车打开、右键「打开所在位置 / 复制路径 / 复制名称」；`PaneController::revealPath` 打开父目录并在加载完成后选中目标
+- 索引设置对话框 `IndexSettingsDialog`：根目录增删、排除规则编辑/恢复默认、校验根目录、重新扫描、重建索引
+- 主窗口接入检索页并替换占位页；「查找」菜单新增索引设置与重新扫描；组合根接入 `SearchService`/`QuickSearchController`，`SearchService::configure` 合并配置只触发一次重扫
+- 单元测试补充：控制器查询/配置保存/预览联动、`PaneController::revealPath` 跨目录与同目录定位
+
 ## 0.9.2 — 2026-12-16
 
 - 修复 `test_search` 三处断言：前缀/子串分组内排序方向、重名项更新后仍保留同名文件（应为 2 条且新大小生效）、扫描 `changed` 仅统计写入（删除不计入）

@@ -109,6 +109,7 @@ void PaneController::openPath(const QString &rawPath, bool recordHistory)
     if (cleaned.isEmpty() || cleaned == currentTab().path) {
         return;
     }
+    m_pendingSelection.clear();
     clearSelection();
     if (recordHistory) {
         domain::NavigationHistory::record(activeTabState(), cleaned);
@@ -285,6 +286,25 @@ void PaneController::onLoadFinished(quint64 requestId, const QString &path,
     }
     m_error = error;
     m_entries = entries;
+    if (!m_pendingSelection.isEmpty()) {
+        if (parentDirectory(m_pendingSelection) == path) {
+            const QString pendingName = path::displayName(m_pendingSelection);
+            m_pendingSelection.clear();
+            bool found = false;
+            for (const domain::FileEntry &entry : entries) {
+                if (entry.name == pendingName) {
+                    found = true;
+                    break;
+                }
+            }
+            if (found && m_selectedNames != QStringList{pendingName}) {
+                m_selectedNames = QStringList{pendingName};
+                emit selectionChanged();
+            }
+        } else {
+            m_pendingSelection.clear();
+        }
+    }
     QStringList existingNames;
     existingNames.reserve(entries.size());
     for (const domain::FileEntry &entry : entries) {

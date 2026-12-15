@@ -1,0 +1,229 @@
+#include "ui/quicksearch/QuickSearchPanel.h"
+
+#include "commands/QuickSearchController.h"
+#include "ui/dialogs/IndexSettingsDialog.h"
+#include "ui/preview/PreviewPanel.h"
+#include "ui/quicksearch/SearchResultModel.h"
+
+#include <QAbstractItemView>
+#include <QComboBox>
+#include <QHBoxLayout>
+#include <QHeaderView>
+#include <QItemSelectionModel>
+#include <QLabel>
+#include <QLineEdit>
+#include <QPushButton>
+#include <QShowEvent>
+#include <QShortcut>
+#include <QSplitter>
+#include <QTableView>
+#include <QTimer>
+#include <QVBoxLayout>
+
+namespace miaolan {
+namespace ui {
+
+QuickSearchPanel::QuickSearchPanel(commands::QuickSearchController *controller, QWidget *parent)
+    : QWidget(parent), m_controller(controller)
+{
+    buildUi();
+    connectSignals();
+}
+
+void QuickSearchPanel::buildUi()
+{
+    auto *root = new QVBoxLayout(this);
+    root->setContentsMargins(8, 8, 8, 6);
+    root->setSpacing(6);
+
+    auto *top = new QHBoxLayout();
+    m_backButton = new QPushButton(tr("← 浏览"), this);
+    m_backButton->setToolTip(tr("返回双栏浏览（Esc）"));
+    m_searchEdit = new QLineEdit(this);
+    m_searchEdit->setPlaceholderText(tr("搜索文件名（空格分隔多个关键词，引号保留空格）"));
+    m_searchEdit->setClearButtonEnabled(true);
+    m_searchEdit->setMinimumHeight(28);
+    m_settingsButton = new QPushButton(tr("索引设置…"), this);
+    top->addWidget(m_backButton);
+    top->addWidget(m_searchEdit, 1);
+    top->addWidget(m_settingsButton);
+    root->addLayout(top);
+
+    auto *filters = new QHBoxLayout();
+    filters->addWidget(new QLabel(tr("类型"), this));
+    m_typeCombo = new QComboBox(this);
+    m_typeCombo->addItem(tr("全部类型"), QString());
+    m_typeCombo->addItem(tr("文档"), QStringLiteral("documents"));
+    m_typeCombo->addItem(tr("表格"), QStringLiteral("sheets"));
+    m_typeCombo->addItem(tr("演示"), QStringLiteral("slides"));
+    m_typeCombo->addItem(tr("图片"), QStringLiteral("images"));
+    m_typeCombo->addItem(tr("音视频"), QStringLiteral("media"));
+    m_typeCombo->addItem(tr("压缩包"), QStringLiteral("archives"));
+    m_typeCombo->addItem(tr("文件夹"), QStringLiteral("folders"));
+    m_typeCombo->addItem(tr("其他"), QStringLiteral("others"));
+    filters->addWidget(m_typeCombo);
+
+    filters->addWidget(new QLabel(tr("大小"), this));
+    m_sizeCombo = new QComboBox(this);
+    m_sizeCombo->addItem(tr("不限"), QString());
+    m_sizeCombo->addItem(tr("小于 100 KB"), QStringLiteral("0,102400"));
+    m_sizeCombo->addItem(tr("100 KB – 1 MB"), QStringLiteral("102400,1048576"));
+    m_sizeCombo->addItem(tr("1 – 10 MB"), QStringLiteral("1048576,10485760"));
+    m_sizeCombo->addItem(tr("10 – 100 MB"), QStringLiteral("10485760,104857600"));
+    m_sizeCombo->addItem(tr("大于 100 MB"), QStringLiteral("104857600,"));
+    filters->addWidget(m_sizeCombo);
+
+    filters->addWidget(new QLabel(tr("时间"), this));
+    m_timeCombo = new QComboBox(this);
+    m_timeCombo->addItem(tr("不限"), QString());
+    m_timeCombo->addItem(tr("今天"), QStringLiteral("today"));
+    m_timeCombo->addItem(tr("最近 7 天"), QStringLiteral("7"));
+    m_timeCombo->addItem(tr("最近 30 天"), QStringLiteral("30"));
+    m_timeCombo->addItem(tr("最近一年"), QStringLiteral("365"));
+    filters->addWidget(m_timeCombo);
+
+    filters->addStretch(1);
+    m_clearFilterButton = new QPushButton(tr("清除筛选"), this);
+    filters->addWidget(m_clearFilterButton);
+    root->addLayout(filters);
+
+    auto *splitter = new QSplitter(Qt::Horizontal, this);
+    splitter->setChildrenCollapsible(false);
+
+    m_table = new QTableView(splitter);
+    m_model = new SearchResultModel(this);
+    m_table->setModel(m_model);
+    m_table->setSelectionBehavior(QAbstractItemView::SelectRows);
+    m_table->setSelectionMode(QAbstractItemView::SingleSelection);
+    m_table->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    m_table->setAlternatingRowColors(true);
+    m_table->setWordWrap(false);
+    m_table->verticalHeader()->setVisible(false);
+    m_table->setSortingEnabled(true);
+    m_table->sortByColumn(0, Qt::AscendingOrder);
+    m_table->setContextMenuPolicy(Qt::CustomContextMenu);
+    QHeaderView *header = m_table->horizontalHeader();
+    header->setStretchLastSection(false);
+    header->setSectionResizeMode(0, QHeaderView::Interactive);
+    header->setSectionResizeMode(1, QHeaderView::Stretch);
+    header->setSectionResizeMode(2, QHeaderView::Interactive);
+    header->setSectionResizeMode(3, QHeaderView::Interactive);
+    header->setSectionResizeMode(4, QHeaderView::Interactive);
+    m_table->setColumnWidth(0, 220);
+    m_table->setColumnWidth(2, 90);
+    m_table->setColumnWidth(3, 140);
+    m_table->setColumnWidth(4, 110);
+
+    m_previewPanel = new PreviewPanel(splitter);
+    m_previewPanel->setMinimumWidth(240);
+
+    splitter->addWidget(m_table);
+    splitter->addWidget(m_previewPanel);
+    splitter->setStretchFactor(0, 1);
+    splitter->setStretchFactor(1, 0);
+    splitter->setSizes(QList<int>{720, 300});
+    root->addWidget(splitter, 1);
+
+    auto *footer = new QHBoxLayout();
+    m_summaryLabel = new QLabel(this);
+    m_indexLabel = new QLabel(this);
+    m_indexLabel->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+    footer->addWidget(m_summaryLabel, 1);
+    footer->addWidget(m_indexLabel, 0);
+    root->addLayout(footer);
+
+    m_debounce = new QTimer(this);
+    m_debounce->setSingleShot(true);
+    m_debounce->setInterval(120);
+    connect(m_debounce, &QTimer::timeout, this, &QuickSearchPanel::onDebounceTimeout);
+
+    m_refreshTimer = new QTimer(this);
+    m_refreshTimer->setSingleShot(true);
+    m_refreshTimer->setInterval(400);
+    connect(m_refreshTimer, &QTimer::timeout, this, [this]() {
+        if (m_hasSearched) {
+            runSearch();
+        }
+    });
+
+    updateSummary();
+}
+
+void QuickSearchPanel::connectSignals()
+{
+    connect(m_backButton, &QPushButton::clicked, this, &QuickSearchPanel::backRequested);
+    connect(m_settingsButton, &QPushButton::clicked, this, &QuickSearchPanel::showIndexSettings);
+    connect(m_searchEdit, &QLineEdit::textChanged, this, &QuickSearchPanel::onQueryChanged);
+    connect(m_searchEdit, &QLineEdit::returnPressed, this, [this]() {
+        if (m_debounce) {
+            m_debounce->stop();
+        }
+        runSearch();
+    });
+    const auto indexChanged = QOverload<int>::of(&QComboBox::currentIndexChanged);
+    connect(m_typeCombo, indexChanged, this, &QuickSearchPanel::onFilterChanged);
+    connect(m_sizeCombo, indexChanged, this, &QuickSearchPanel::onFilterChanged);
+    connect(m_timeCombo, indexChanged, this, &QuickSearchPanel::onFilterChanged);
+    connect(m_clearFilterButton, &QPushButton::clicked, this, &QuickSearchPanel::onClearFilters);
+
+    connect(m_table, &QTableView::doubleClicked, this, &QuickSearchPanel::onActivated);
+    connect(m_table, &QWidget::customContextMenuRequested, this,
+            &QuickSearchPanel::onContextMenuRequested);
+    if (QItemSelectionModel *selection = m_table->selectionModel()) {
+        connect(selection, &QItemSelectionModel::currentRowChanged, this,
+                &QuickSearchPanel::onCurrentRowChanged);
+    }
+
+    auto *enterKey = new QShortcut(QKeySequence(Qt::Key_Return), m_table);
+    enterKey->setContext(Qt::WidgetWithChildrenShortcut);
+    connect(enterKey, &QShortcut::activated, this, [this]() {
+        const domain::SearchResult result = currentResult();
+        if (!result.absPath.isEmpty()) {
+            emit openRequested(result.absPath);
+        }
+    });
+
+    if (!m_controller) {
+        return;
+    }
+    connect(m_controller, &commands::QuickSearchController::searchStarted, this,
+            &QuickSearchPanel::onSearchStarted);
+    connect(m_controller, &commands::QuickSearchController::resultsChanged, this,
+            &QuickSearchPanel::onResultsChanged);
+    connect(m_controller, &commands::QuickSearchController::statusChanged, this,
+            &QuickSearchPanel::onStatusChanged);
+    connect(m_controller, &commands::QuickSearchController::indexChanged, this,
+            &QuickSearchPanel::onIndexChanged);
+    connect(m_controller, &commands::QuickSearchController::previewChanged, this,
+            &QuickSearchPanel::onPreviewChanged);
+}
+
+void QuickSearchPanel::showEvent(QShowEvent *event)
+{
+    QWidget::showEvent(event);
+    if (!m_initialSearchDone) {
+        m_initialSearchDone = true;
+        runSearch();
+    }
+    focusSearch();
+}
+
+void QuickSearchPanel::focusSearch()
+{
+    if (m_searchEdit) {
+        m_searchEdit->setFocus(Qt::OtherFocusReason);
+        m_searchEdit->selectAll();
+    }
+}
+
+void QuickSearchPanel::showIndexSettings()
+{
+    if (!m_controller) {
+        return;
+    }
+    IndexSettingsDialog dialog(m_controller, this);
+    dialog.exec();
+}
+
+} // namespace ui
+} // namespace miaolan

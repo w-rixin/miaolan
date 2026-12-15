@@ -1,0 +1,44 @@
+#pragma once
+
+#include <QDialog>
+#include <QStringList>
+
+class QListWidget;
+class QPlainTextEdit;
+
+namespace miaolan {
+namespace commands {
+class QuickSearchController;
+}
+namespace ui {
+
+// 索引设置对话框：配置索引根目录与排除规则，提供校验根目录 / 重新扫描 / 重建索引。
+class IndexSettingsDialog : public QDialog
+{
+    Q_OBJECT
+
+public:
+    explicit IndexSettingsDialog(commands::QuickSearchController *controller,
+                                 QWidget *parent = nullptr);
+
+private slots:
+    void addDirectory();
+    void removeSelected();
+    void resetExcludes();
+    void validateRoots();
+    void rebuildIndex();
+    void rescanIndex();
+    void acceptChanges();
+
+private:
+    QStringList currentRoots() const;
+    QStringList currentExcludes() const;
+    bool applyConfig();
+
+    commands::QuickSearchController *m_controller = nullptr;
+    QListWidget *m_rootsList = nullptr;
+    QPlainTextEdit *m_excludesEdit = nullptr;
+};
+
+} // namespace ui
+} // namespace miaolan

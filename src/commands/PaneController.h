@@ -62,6 +62,8 @@ public:
     bool goForward();
     bool goUp();
     void refresh();
+    // 在面板中定位到指定本地文件：打开其父目录并选中（快速检索「打开所在位置」）。
+    bool revealPath(const QString &absPath);
 
     // 当前标签的视图设置
     void setViewMode(domain::ViewMode mode);
@@ -87,6 +89,7 @@ private slots:
                         const QList<miaolan::domain::FileEntry> &entries, const QString &error);
 
 private:
+    static QString parentDirectory(const QString &absPath);
     void setupWatcher();
     void reload(bool keepContent);
     void scheduleOrder();
@@ -103,6 +106,7 @@ private:
     quint64 m_loadSeq = 0;
     quint64 m_orderSeq = 0;
     QStringList m_selectedNames;
+    QString m_pendingSelection; // 等待目录加载完成后选中的绝对路径
     std::shared_ptr<std::atomic_bool> m_alive;
 };
 

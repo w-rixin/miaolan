@@ -125,5 +125,53 @@ void PaneController::selectByPattern(const QString &pattern)
     emit selectionChanged();
 }
 
+} // nameQString PaneController::parentDirectory(const QString &absPath)
+{
+    const int slash = absPath.lastIndexOf(QLatin1Char('/'));
+    if (slash < 0) {
+        return QString();
+    }
+    if (slash == 0) {
+        return QStringLiteral("/");
+    }
+    return absPath.left(slash);
+}
+
+bool PaneController::revealPath(const QString &absPath)
+{
+    const QString cleaned = path::clean(absPath);
+    if (cleaned.isEmpty()) {
+        return false;
+    }
+    const QString parent = parentDirectory(cleaned);
+    const QString name = path::displayName(cleaned);
+    if (parent.isEmpty() || name.isEmpty()) {
+        return false;
+    }
+    if (currentTab().path == parent) {
+        bool exists = false;
+        for (const domain::FileEntry &entry : m_entries) {
+            if (entry.name == name) {
+                exists = true;
+                break;
+            }
+        }
+        if (exists) {
+            setSelectedNames(QStringList{name});
+            return true;
+        }
+        // 索引可能略滞后：保留待选中项并刷新一次，加载完成后再选中。
+        m_pendingSelection = cleaned;
+        reload(true);
+        return true;
+    }
+    openPath(parent);
+    if (currentTab().path == parent) {
+        m_pendingSelection = cleaned;
+        return true;
+    }
+    return false;
+}
+
 } // namespace commands
 } // namespace miaolan

@@ -36,6 +36,7 @@ add_library(miaolan_core STATIC
     src/commands/PaneControllerSelection.cpp
     src/commands/PaneControllerSettings.cpp
     src/commands/PreviewController.cpp
+    src/commands/QuickSearchController.cpp
     src/commands/TreeController.cpp
     src/commands/WorkspaceController.cpp
     src/domain/FileTypes.cpp
@@ -89,6 +90,7 @@ add_library(miaolan_core STATIC
     src/ui/dialogs/BatchRenameDialog.cpp
     src/ui/dialogs/ConflictDialog.cpp
     src/ui/dialogs/ImageViewerDialog.cpp
+    src/ui/dialogs/IndexSettingsDialog.cpp
     src/ui/dialogs/OpenWithDialog.cpp
     src/ui/dialogs/PropertiesDialog.cpp
     src/ui/fileview/FileItemDelegate.cpp
@@ -102,6 +104,7 @@ add_library(miaolan_core STATIC
     src/ui/mainwindow/MainWindowCommands.cpp
     src/ui/mainwindow/MainWindowFileActions.cpp
     src/ui/mainwindow/MainWindowImage.cpp
+    src/ui/mainwindow/MainWindowSearch.cpp
     src/ui/operations/OperationUi.cpp
     src/ui/pane/AddressBar.cpp
     src/ui/pane/PaneWidget.cpp
@@ -109,7 +112,9 @@ add_library(miaolan_core STATIC
     src/ui/pane/PaneWidgetPreview.cpp
     src/ui/pane/PaneWidgetState.cpp
     src/ui/preview/PreviewPanel.cpp
-    src/ui/quicksearch/QuickSearchPlaceholder.cpp
+    src/ui/quicksearch/QuickSearchPanel.cpp
+    src/ui/quicksearch/QuickSearchPanelSearch.cpp
+    src/ui/quicksearch/SearchResultModel.cpp
     src/ui/sidebar/SidebarWidget.cpp
     src/ui/tree/FolderTreeModel.cpp
     src/ui/tree/FolderTreeWidget.cpp

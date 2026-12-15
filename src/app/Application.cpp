@@ -1,6 +1,7 @@
 #include "app/Application.h"
 
 #include "commands/CommandRegistry.h"
+#include "commands/QuickSearchController.h"
 #include "commands/WorkspaceController.h"
 #include "domain/LayoutConfig.h"
 #include "infra/Logger.h"
@@ -9,6 +10,7 @@
 #include "services/filesystem/DirectoryLoader.h"
 #include "services/operations/OperationEngine.h"
 #include "services/preview/PreviewService.h"
+#include "services/search/SearchService.h"
 #include "ui/mainwindow/MainWindow.h"
 
 #include <QCommandLineParser>
@@ -16,6 +18,7 @@
 #include <QDir>
 #include <QJsonObject>
 #include <QJsonValue>
+#include <QStandardPaths>
 #include <QTimer>
 
 namespace miaolan {
@@ -91,7 +94,15 @@ int Application::run()
         m_loader.get(), m_favorites.get(), m_engine.get(), m_preview.get(), restored);
     m_workspace->registerCommands(m_commands.get());
 
-    m_window = new ui::MainWindow(m_workspace.get(), m_commands.get());
+    QString dataBase = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    if (dataBase.isEmpty()) {
+        dataBase = QDir::homePath() + QStringLiteral("/.local/share/miaolan");
+    }
+    m_search = std::make_unique<services::SearchService>(dataBase);
+    m_quickSearch = std::make_unique<commands::QuickSearchController>(
+        m_search.get(), m_preview.get(), m_settings.get());
+
+    m_window = new ui::MainWindow(m_workspace.get(), m_commands.get(), m_quickSearch.get());
     if (!restored.windowGeometry.isEmpty()) {
         m_window->restoreWindowState(
             QByteArray::fromBase64(restored.windowGeometry.toLatin1()));
@@ -114,6 +125,7 @@ int Application::run()
     }
 
     m_window->show();
+    m_quickSearch->start();
     const int exitCode = exec();
     delete m_window;
     m_window = nullptr;

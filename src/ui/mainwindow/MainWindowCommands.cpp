@@ -4,7 +4,7 @@
 #include "commands/PaneController.h"
 #include "commands/WorkspaceController.h"
 #include "ui/pane/PaneWidget.h"
-#include "ui/quicksearch/QuickSearchPlaceholder.h"
+#include "ui/quicksearch/QuickSearchPanel.h"
 #include "ui/sidebar/SidebarWidget.h"
 
 #include <QAction>
@@ -77,8 +77,12 @@ void MainWindow::connectSignals()
                 [this](const QString &path) { m_workspace->toggleFavorite(path); });
     }
     if (m_searchPage) {
-        connect(m_searchPage, &QuickSearchPlaceholder::backRequested, this,
+        connect(m_searchPage, &QuickSearchPanel::backRequested, this,
                 &MainWindow::leaveSearchPage);
+        connect(m_searchPage, &QuickSearchPanel::openRequested, this,
+                &MainWindow::openFromSearch);
+        connect(m_searchPage, &QuickSearchPanel::revealRequested, this,
+                &MainWindow::revealFromSearch);
     }
 
     m_searchEscape = new QShortcut(QKeySequence(Qt::Key_Escape), this);
@@ -141,7 +145,7 @@ void MainWindow::enterSearchPage()
         m_searchEscape->setEnabled(true);
     }
     if (m_statusLabel) {
-        m_statusLabel->setText(tr("快速检索（M4 接入）"));
+        m_statusLabel->setText(tr("快速检索"));
     }
 }
 
@@ -183,7 +187,7 @@ void MainWindow::showAbout()
 {
     QMessageBox::about(
         this, tr("关于秒览"),
-        tr("<b>秒览</b> %1<br>银河麒麟双栏文件管理器。<br>当前阶段：M3 效率工具。")
+        tr("<b>秒览</b> %1<br>银河麒麟双栏文件管理器。<br>当前阶段：M4 查找与整理。")
             .arg(QCoreApplication::applicationVersion()));
 }
 

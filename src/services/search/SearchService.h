@@ -43,6 +43,8 @@ public:
     bool start(const QStringList &roots, const QStringList &excludes = defaultExcludes());
     void setRoots(const QStringList &roots);
     void setExcludes(const QStringList &excludes);
+    // 同时更新根目录与排除规则，只触发一次重扫。
+    void configure(const QStringList &roots, const QStringList &excludes);
     void rescan();
     void rebuildIndex();
     void cancelScan();

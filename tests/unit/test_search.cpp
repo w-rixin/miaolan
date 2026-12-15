@@ -1,4 +1,10 @@
+#include "commands/PaneController.h"
+#include "commands/QuickSearchController.h"
+#include "domain/PaneState.h"
+#include "domain/PreviewData.h"
 #include "domain/SearchModels.h"
+#include "services/filesystem/DirectoryLoader.h"
+#include "services/preview/PreviewService.h"
 #include "services/search/IndexStore.h"
 #include "services/search/LocalScanner.h"
 #include "services/search/MemoryIndex.h"
@@ -62,6 +68,7 @@ private slots:
     void scannerCancelAndEngineSync();
     void searchServiceIncrementalUpdates();
     void searchServiceAsyncQueryAndTruncation();
+    void controllerQueryConfigAndReveal();
 };
 
 void TestSearch::indexStorePersistenceAndChanges()
@@ -498,6 +505,73 @@ void TestSearch::searchServiceAsyncQueryAndTruncation()
     QVERIFY(secondArgs.at(2).toBool());
 
     service.stop();
+}
+
+void TestSearch::controllerQueryConfigAndReveal()
+{
+    QTemporaryDir temp;
+    QVERIFY(temp.isValid());
+    const QString root = temp.path() + QStringLiteral("/root");
+    writeFile(root + QStringLiteral("/alpha.txt"), "hello");
+    writeFile(root + QStringLiteral("/beta.pdf"), "pdf");
+    const QString dataDir = temp.path() + QStringLiteral("/data");
+
+    SearchService service(dataDir);
+    QSignalSpy scanSpy(&service, &SearchService::scanFinished);
+    QVERIFY(service.start(QStringList{root}, SearchService::defaultExcludes()));
+    QVERIFY(QTest::qWaitFor([&scanSpy]() { return scanSpy.count() > 0; }, 15000));
+
+    PreviewService preview;
+    QuickSearchController controller(&service, &preview, nullptr);
+    QSignalSpy resultsSpy(&controller, &QuickSearchController::resultsChanged);
+    controller.search(QStringLiteral("alpha"), FilterSpec());
+    QVERIFY(QTest::qWaitFor([&resultsSpy]() { return resultsSpy.count() > 0; }, 5000));
+    QCOMPARE(controller.results().size(), 1);
+    QCOMPARE(controller.results().first().name, QStringLiteral("alpha.txt"));
+
+    const QStringList invalid = controller.invalidRoots({root, root + QStringLiteral("/missing")});
+    QCOMPARE(invalid.size(), 1);
+    QVERIFY(invalid.first().endsWith(QStringLiteral("/missing")));
+
+    // 无设置存储时 saveConfig 仍应更新服务配置并触发重扫；空行/重复排除项被清理。
+    const int scansBefore = scanSpy.count();
+    QVERIFY(controller.saveConfig(QStringList{root},
+                                  QStringList{QStringLiteral("build"), QStringLiteral("  "),
+                                              QStringLiteral("build")}));
+    QVERIFY(QTest::qWaitFor([&scanSpy, scansBefore]() { return scanSpy.count() > scansBefore; },
+                            15000));
+    QCOMPARE(controller.roots(), QStringList{root});
+    QCOMPARE(controller.excludes(), QStringList{QStringLiteral("build")});
+    QVERIFY(!controller.saveConfig(QStringList(), QStringList()));
+
+    QSignalSpy previewSpy(&controller, &QuickSearchController::previewChanged);
+    controller.previewPath(root + QStringLiteral("/alpha.txt"));
+    QVERIFY(QTest::qWaitFor([&previewSpy]() { return previewSpy.count() > 0; }, 5000));
+    const PreviewData previewData = previewSpy.last().at(0).value<PreviewData>();
+    QCOMPARE(static_cast<int>(previewData.kind), static_cast<int>(PreviewKind::Text));
+    QVERIFY(previewData.text.contains(QStringLiteral("hello")));
+
+    // 面板定位：打开父目录并在加载完成后选中目标。
+    DirectoryLoader loader;
+    PaneState paneState;
+    PaneController pane(&loader, paneState);
+    pane.openPath(temp.path());
+    QVERIFY(QTest::qWaitFor(
+        [&pane, &temp]() {
+            return pane.currentTab().path == temp.path() && !pane.isLoading();
+        },
+        5000));
+    QVERIFY(!pane.selectedNames().contains(QStringLiteral("alpha.txt")));
+    QVERIFY(pane.revealPath(root + QStringLiteral("/alpha.txt")));
+    QVERIFY(QTest::qWaitFor(
+        [&pane]() { return pane.selectedNames().contains(QStringLiteral("alpha.txt")); }, 5000));
+    QCOMPARE(pane.currentTab().path, root);
+    QCOMPARE(pane.selectedPaths(), QStringList{root + QStringLiteral("/alpha.txt")});
+
+    // 同目录再次定位：直接选中。
+    pane.clearSelection();
+    QVERIFY(pane.revealPath(root + QStringLiteral("/beta.pdf")));
+    QCOMPARE(pane.selectedPaths(), QStringList{root + QStringLiteral("/beta.pdf")});
 }
 
 QTEST_GUILESS_MAIN(TestSearch)

@@ -1,9 +1,10 @@
 #include "ui/mainwindow/MainWindow.h"
 
 #include "commands/CommandRegistry.h"
+#include "commands/QuickSearchController.h"
 #include "commands/WorkspaceController.h"
 #include "ui/pane/PaneWidget.h"
-#include "ui/quicksearch/QuickSearchPlaceholder.h"
+#include "ui/quicksearch/QuickSearchPanel.h"
 #include "ui/sidebar/SidebarWidget.h"
 
 #include <QAction>
@@ -23,10 +24,12 @@ namespace miaolan {
 namespace ui {
 
 MainWindow::MainWindow(commands::WorkspaceController *workspace,
-                       commands::CommandRegistry *commands, QWidget *parent)
+                       commands::CommandRegistry *commands,
+                       commands::QuickSearchController *quickSearch, QWidget *parent)
     : QMainWindow(parent),
       m_workspace(workspace),
-      m_commands(commands)
+      m_commands(commands),
+      m_quickSearch(quickSearch)
 {
     setWindowTitle(tr("秒览"));
     resize(1200, 760);
@@ -131,6 +134,19 @@ void MainWindow::buildMenus()
     QMenu *searchMenu = menuBar()->addMenu(tr("查找(&S)"));
     searchMenu->addAction(bindCommand(QStringLiteral("app.find"),
                                       QKeySequence(QStringLiteral("Ctrl+Shift+F"))));
+    searchMenu->addSeparator();
+    QAction *indexSettingsAction = searchMenu->addAction(tr("索引设置…"));
+    connect(indexSettingsAction, &QAction::triggered, this, [this]() {
+        if (m_searchPage) {
+            m_searchPage->showIndexSettings();
+        }
+    });
+    QAction *rescanAction = searchMenu->addAction(tr("重新扫描索引"));
+    connect(rescanAction, &QAction::triggered, this, [this]() {
+        if (m_quickSearch) {
+            m_quickSearch->rescan();
+        }
+    });
 
     QMenu *helpMenu = menuBar()->addMenu(tr("帮助(&H)"));
     QAction *aboutAction = helpMenu->addAction(tr("关于秒览(&A)"));
@@ -190,7 +206,7 @@ void MainWindow::buildCentral()
     browseLayout->addWidget(m_paneSplitter);
     m_stack->addWidget(m_browsePage);
 
-    m_searchPage = new QuickSearchPlaceholder(m_stack);
+    m_searchPage = new QuickSearchPanel(m_quickSearch, m_stack);
     m_stack->addWidget(m_searchPage);
 
     outerSplitter->addWidget(m_stack);

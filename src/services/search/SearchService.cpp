@@ -116,13 +116,17 @@ bool SearchService::start(const QStringList &roots, const QStringList &excludes)
 
 void SearchService::setRoots(const QStringList &roots)
 {
-    m_roots = cleanRoots(roots);
-    m_watcher->setRoots(m_roots, m_excludes);
-    rescan();
+    configure(roots, m_excludes);
 }
 
 void SearchService::setExcludes(const QStringList &excludes)
 {
+    configure(m_roots, excludes);
+}
+
+void SearchService::configure(const QStringList &roots, const QStringList &excludes)
+{
+    m_roots = cleanRoots(roots);
     m_excludes = excludes;
     m_watcher->setRoots(m_roots, m_excludes);
     rescan();

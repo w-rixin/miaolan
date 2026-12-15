@@ -16,13 +16,14 @@ namespace commands {
 class CommandRegistry;
 class FileActions;
 class PaneController;
+class QuickSearchController;
 class WorkspaceController;
 }
 
 namespace ui {
 
 class PaneWidget;
-class QuickSearchPlaceholder;
+class QuickSearchPanel;
 class SidebarWidget;
 
 // 主窗口只做框架装配：菜单、工具栏、状态栏、侧栏 + 浏览/检索页容器。
@@ -33,7 +34,7 @@ class MainWindow : public QMainWindow
 
 public:
     MainWindow(commands::WorkspaceController *workspace, commands::CommandRegistry *commands,
-               QWidget *parent = nullptr);
+               commands::QuickSearchController *quickSearch, QWidget *parent = nullptr);
 
     void restoreWindowState(const QByteArray &geometry);
     void openLocations(const QStringList &paths);
@@ -68,6 +69,8 @@ private:
     QStringList selectedPathsOrWarn();
     bool ensureWritableLocation();
     void registerFileCommands();
+    void openFromSearch(const QString &absPath);
+    void revealFromSearch(const QString &absPath);
     void openSelection();
     void openSelectionWith();
     void viewImagesAction();
@@ -87,13 +90,14 @@ private:
 
     commands::WorkspaceController *m_workspace = nullptr;
     commands::CommandRegistry *m_commands = nullptr;
+    commands::QuickSearchController *m_quickSearch = nullptr;
     QStackedWidget *m_stack = nullptr;
     QWidget *m_browsePage = nullptr;
     QSplitter *m_paneSplitter = nullptr;
     PaneWidget *m_leftPane = nullptr;
     PaneWidget *m_rightPane = nullptr;
     SidebarWidget *m_sidebar = nullptr;
-    QuickSearchPlaceholder *m_searchPage = nullptr;
+    QuickSearchPanel *m_searchPage = nullptr;
     QLabel *m_statusLabel = nullptr;
     QAction *m_dualAction = nullptr;
     QAction *m_treeAction = nullptr;
