@@ -319,7 +319,9 @@ void TestCustomize::toolbarDefaultsAndEditing()
                             QStringLiteral("|"),        QStringLiteral("|"),
                             QStringLiteral("nav.up"),   QStringLiteral("|")};
     QVERIFY(controller.setItems(messy, &error));
-    const QStringList normalized{QStringLiteral("nav.back"), QStringLiteral("nav.up")};
+    const QStringList normalized{QStringLiteral("nav.back"),
+                                 commands::ToolbarController::separator(),
+                                 QStringLiteral("nav.up")};
     QCOMPARE(controller.items(), normalized);
 
     // 全部无效的非空输入回退默认项，显式空列表表示清空。

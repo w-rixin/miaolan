@@ -1,5 +1,9 @@
 # 变更记录
 
+## 1.4.0 — 2026-12-16
+
+- 修正 `test_customize` 工具栏规范化用例预期：相邻分隔线折叠后中间保留一条分隔线（`nav.back | nav.up`）
+
 ## 1.3.9 — 2026-12-16
 
 - 修复 `CommandRegistry::applyShortcutOverrides` 对未知键名的校验：Qt 将非法键名解析为 `Key_unknown` 而非空序列，现逐个按键拒绝；`test_customize` 同步修正工具栏追加命令顶替末尾分隔线的预期
