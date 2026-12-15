@@ -261,7 +261,7 @@ void TestBrowse::typeFilter()
     // 未知分类不参与过滤（等价全部类型），且不合法值在反序列化时被清空。
     state.quickFilter.clear();
     state.typeFilter = QStringLiteral("no-such-category");
-    const QVector<int> allVisible{0, 1, 2, 4};
+    const QVector<int> allVisible{0, 2, 1, 4};
     QVERIFY(buildViewOrder(entries, state).order == allVisible);
     QVERIFY(isValidTypeCategory(QString()));
     QVERIFY(isValidTypeCategory(QStringLiteral("images")));
