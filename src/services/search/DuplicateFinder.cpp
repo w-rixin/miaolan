@@ -4,6 +4,7 @@
 #include "services/search/LocalScanner.h"
 
 #include <QCryptographicHash>
+#include <QDateTime>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
