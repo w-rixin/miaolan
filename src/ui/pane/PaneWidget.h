@@ -55,7 +55,7 @@ private slots:
     void onContextMenuRequested(const QPoint &globalPos, int entryIndex);
     void onFilesDropped(const QStringList &paths, const QString &targetDir, bool copy);
     void onPreviewTimerTimeout();
-    void onPreviewUpdated(quint64 sequence, const miaolan::domain::PreviewData &data);
+    void onPreviewUpdated(quint64 sequence, const miaolan::domain::PreviewData &preview);
 
 private:
     commands::PaneController *controller() const;

@@ -1,5 +1,9 @@
 # 变更记录
 
+## 0.7.8 — 2026-12-16
+
+- 修复 0.7.7 编译失败（`-Werror=shadow`）：`PreviewPanel::setPreview` 与 `PaneWidget::onPreviewUpdated` 的参数 `data` 遮蔽 `QWidget::data`，参数改名为 `preview`
+
 ## 0.7.7 — 2026-12-16
 
 - 修复 0.7.6 编译失败：`PaneController.cpp` 内 `ArchiveNavigator` 未限定 `services::` 命名空间（匿名命名空间 `normalizePath` 与 `reload` 共 6 处）

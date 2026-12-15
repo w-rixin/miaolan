@@ -21,7 +21,7 @@ class PreviewPanel : public QWidget
 public:
     explicit PreviewPanel(QWidget *parent = nullptr);
 
-    void setPreview(const domain::PreviewData &data);
+    void setPreview(const domain::PreviewData &preview);
     void clear();
 
 protected:

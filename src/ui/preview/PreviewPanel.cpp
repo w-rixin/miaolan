@@ -70,25 +70,25 @@ PreviewPanel::PreviewPanel(QWidget *parent) : QWidget(parent)
     root->addWidget(m_footerLabel);
 }
 
-void PreviewPanel::setPreview(const domain::PreviewData &data)
+void PreviewPanel::setPreview(const domain::PreviewData &preview)
 {
-    m_titleLabel->setText(data.title.isEmpty() ? tr("预览") : data.title);
-    m_footerLabel->setText(data.message);
-    m_footerLabel->setVisible(!data.message.isEmpty());
+    m_titleLabel->setText(preview.title.isEmpty() ? tr("预览") : preview.title);
+    m_footerLabel->setText(preview.message);
+    m_footerLabel->setVisible(!preview.message.isEmpty());
 
-    switch (data.kind) {
+    switch (preview.kind) {
     case domain::PreviewKind::Image:
-        m_sourcePixmap = QPixmap::fromImage(data.image);
+        m_sourcePixmap = QPixmap::fromImage(preview.image);
         updateImagePixmap();
         m_stack->setCurrentIndex(kImagePage);
         break;
     case domain::PreviewKind::Text:
-        m_textEdit->setPlainText(data.text);
+        m_textEdit->setPlainText(preview.text);
         m_stack->setCurrentIndex(kTextPage);
         break;
     case domain::PreviewKind::FileList:
         m_filesTree->clear();
-        for (const domain::PreviewFileItem &entry : data.files) {
+        for (const domain::PreviewFileItem &entry : preview.files) {
             const QString sizeText =
                 entry.isDir ? QString() : infra::formatByteSize(entry.size);
             auto *item = new QTreeWidgetItem(QStringList{entry.name, sizeText});
@@ -98,7 +98,7 @@ void PreviewPanel::setPreview(const domain::PreviewData &data)
         break;
     case domain::PreviewKind::Empty:
     case domain::PreviewKind::Unsupported:
-        m_messageLabel->setText(data.message.isEmpty() ? tr("无预览") : data.message);
+        m_messageLabel->setText(preview.message.isEmpty() ? tr("无预览") : preview.message);
         m_stack->setCurrentIndex(kMessagePage);
         break;
     }

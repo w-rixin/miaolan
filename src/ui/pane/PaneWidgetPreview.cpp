@@ -45,17 +45,17 @@ void PaneWidget::onPreviewTimerTimeout()
     preview->requestPreview(paths.first());
 }
 
-void PaneWidget::onPreviewUpdated(quint64 sequence, const domain::PreviewData &data)
+void PaneWidget::onPreviewUpdated(quint64 sequence, const domain::PreviewData &preview)
 {
     Q_UNUSED(sequence);
     if (!m_previewPanel) {
         return;
     }
-    if (data.kind == domain::PreviewKind::Empty && data.title.isEmpty()) {
+    if (preview.kind == domain::PreviewKind::Empty && preview.title.isEmpty()) {
         m_previewPanel->clear();
         return;
     }
-    m_previewPanel->setPreview(data);
+    m_previewPanel->setPreview(preview);
 }
 
 } // namespace ui
