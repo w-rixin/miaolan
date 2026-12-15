@@ -121,9 +121,9 @@ void TestSendTo::argumentExpansion()
                  QStringList{QStringLiteral("/a/x.txt"), QStringLiteral("/b/y.txt")},
                  QStringLiteral("/a")),
              (QStringList{QStringLiteral("x.txt=/a/x.txt"), QStringLiteral("x.txt=/b/y.txt")}));
-    QCOMPARE(domain::expandSendToArguments(QStringList{QStringLiteral("%n")},
+    QCOMPARE(domain::expandSendToArguments(QStringList{QStringLiteral("%n=%f")},
                                            QStringList{QStringLiteral("/")}, QString()),
-             QStringList{QStringLiteral("/")});
+             QStringList{QStringLiteral("/=/")});
 
     // 未出现 %f 时自动在末尾追加所有选中路径。
     QCOMPARE(domain::expandSendToArguments(QStringList{QStringLiteral("-rf")},
@@ -185,6 +185,7 @@ void TestSendTo::controllerCrudAndPersistence()
     terminal.id = QStringLiteral("open-terminal");
     terminal.name = QStringLiteral("在终端中打开");
     terminal.command = QStringLiteral("/usr/bin/x-terminal-emulator");
+    error.clear();
     terminal.arguments = QStringList{QStringLiteral("--working-directory=%d")};
     QCOMPARE(controller.addTarget(terminal, &error), QStringLiteral("open-terminal"));
     QVERIFY(error.isEmpty());
