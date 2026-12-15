@@ -1,5 +1,9 @@
 # 变更记录
 
+## 1.0.1 — 2026-12-16
+
+- 修复 1.0.0 仍残留的多余闭合花括号：`PaneControllerSelection.cpp` 在 `selectByPattern` 后误闭合 `namespace commands`，导致 `parentDirectory/revealPath` 定义失去类作用域
+
 ## 1.0.0 — 2026-12-16
 
 - 修复 0.9.9 编译失败：`PaneControllerSelection.cpp` 命名空间结尾与 `parentDirectory` 定义之间被误拼接，恢复正确语法

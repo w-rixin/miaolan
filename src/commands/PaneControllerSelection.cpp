@@ -125,8 +125,6 @@ void PaneController::selectByPattern(const QString &pattern)
     emit selectionChanged();
 }
 
-} // namespace
-
 QString PaneController::parentDirectory(const QString &absPath)
 {
     const int slash = absPath.lastIndexOf(QLatin1Char('/'));
