@@ -1,5 +1,9 @@
 # 变更记录
 
+## 1.3.0 — 2026-12-16
+
+- 修复 `test_theme` 用例名与 `domain::normalizeThemeColor` 同名导致成员函数遮蔽自由函数、编译失败（改用 `colorNormalization` 并限定调用）
+
 ## 1.2.9 — 2026-12-16
 
 - M5 批次 1：新增 `domain::ThemeTokens` 语义色 token（亮/暗预设、颜色规范化、自定义叠层合并、JSON 序列化）与 `AppearanceController`（外观模式与自定义 token 的持久化，`appearance` 设置项）

@@ -17,23 +17,25 @@ class TestTheme : public QObject
     Q_OBJECT
 
 private slots:
-    void normalizeThemeColor();
+    void colorNormalization();
     void presetsAndMerge();
     void jsonRoundTrip();
     void modeKeys();
     void controllerPersistsAcrossReload();
 };
 
-void TestTheme::normalizeThemeColor()
+void TestTheme::colorNormalization()
 {
-    QCOMPARE(normalizeThemeColor(QStringLiteral("#ABC")), QStringLiteral("#abc"));
-    QCOMPARE(normalizeThemeColor(QStringLiteral("  #A1B2C3 \t")), QStringLiteral("#a1b2c3"));
-    QCOMPARE(normalizeThemeColor(QStringLiteral("#80FF0000")), QStringLiteral("#80ff0000"));
-    QVERIFY(normalizeThemeColor(QStringLiteral("red")).isEmpty());
-    QVERIFY(normalizeThemeColor(QStringLiteral("#12345")).isEmpty());
-    QVERIFY(normalizeThemeColor(QStringLiteral("#GG0000")).isEmpty());
-    QVERIFY(normalizeThemeColor(QStringLiteral("abc")).isEmpty());
-    QVERIFY(normalizeThemeColor(QString()).isEmpty());
+    QCOMPARE(domain::normalizeThemeColor(QStringLiteral("#ABC")), QStringLiteral("#abc"));
+    QCOMPARE(domain::normalizeThemeColor(QStringLiteral("  #A1B2C3 \t")),
+             QStringLiteral("#a1b2c3"));
+    QCOMPARE(domain::normalizeThemeColor(QStringLiteral("#80FF0000")),
+             QStringLiteral("#80ff0000"));
+    QVERIFY(domain::normalizeThemeColor(QStringLiteral("red")).isEmpty());
+    QVERIFY(domain::normalizeThemeColor(QStringLiteral("#12345")).isEmpty());
+    QVERIFY(domain::normalizeThemeColor(QStringLiteral("#GG0000")).isEmpty());
+    QVERIFY(domain::normalizeThemeColor(QStringLiteral("abc")).isEmpty());
+    QVERIFY(domain::normalizeThemeColor(QString()).isEmpty());
 }
 
 void TestTheme::presetsAndMerge()
