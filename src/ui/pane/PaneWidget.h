@@ -2,25 +2,72 @@
 
 #include <QWidget>
 
+class QComboBox;
 class QLabel;
+class QLineEdit;
+class QSplitter;
+class QTabBar;
+class QTimer;
+class QToolButton;
 
 namespace miaolan {
+namespace commands {
+class PaneController;
+class WorkspaceController;
+}
+
 namespace ui {
 
-// 单侧面板：M0 只显示占位与当前路径；文件视图在 M1 接入。
+class AddressBar;
+class FileView;
+class FolderTreeWidget;
+
+// 单侧面板：标签栏 + 地址栏 + 可选目录树 + 快速过滤 + 文件视图（详细/大图标）+ 状态行。
 class PaneWidget : public QWidget
 {
     Q_OBJECT
 
 public:
-    explicit PaneWidget(QWidget *parent = nullptr);
+    PaneWidget(commands::WorkspaceController *workspace, int paneIndex,
+               QWidget *parent = nullptr);
 
-    // 更新面板顶部显示的路径文本（M0 仅展示）。
-    void setLocationText(const QString &text);
+    void setActive(bool active);
+    bool isActive() const { return m_active; }
+
+private slots:
+    void refreshTabs();
+    void refreshCurrentTab();
+    void refreshAddress();
+    void refreshView();
+    void refreshViewState();
+    void refreshStatus();
+    void refreshHistoryState();
+    void onFilterTimeout();
+    void onEntryActivated(int entryIndex);
+    void onTreePathActivated(const QString &path);
 
 private:
-    QLabel *m_locationLabel = nullptr;
-    QLabel *m_placeholder = nullptr;
+    commands::PaneController *controller() const;
+    void buildUi();
+    void connectSignals();
+
+    commands::WorkspaceController *m_workspace = nullptr;
+    int m_paneIndex = 0;
+    bool m_active = false;
+
+    QTabBar *m_tabBar = nullptr;
+    QToolButton *m_newTabButton = nullptr;
+    AddressBar *m_addressBar = nullptr;
+    QSplitter *m_splitter = nullptr;
+    FolderTreeWidget *m_tree = nullptr;
+    QLineEdit *m_filterEdit = nullptr;
+    QTimer *m_filterTimer = nullptr;
+    FileView *m_fileView = nullptr;
+    QLabel *m_statusLabel = nullptr;
+    QComboBox *m_groupCombo = nullptr;
+    QToolButton *m_treeButton = nullptr;
+    QToolButton *m_detailsButton = nullptr;
+    QToolButton *m_iconsButton = nullptr;
 };
 
 } // namespace ui

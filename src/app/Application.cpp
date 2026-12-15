@@ -1,11 +1,19 @@
 #include "app/Application.h"
 
+#include "commands/CommandRegistry.h"
+#include "commands/WorkspaceController.h"
+#include "domain/LayoutConfig.h"
 #include "infra/Logger.h"
+#include "services/browse/Favorites.h"
+#include "services/filesystem/DirectoryLoader.h"
 #include "ui/mainwindow/MainWindow.h"
 
 #include <QCommandLineParser>
 #include <QDebug>
 #include <QDir>
+#include <QJsonObject>
+#include <QJsonValue>
+#include <QTimer>
 
 namespace miaolan {
 
@@ -52,19 +60,47 @@ int Application::run()
         qWarning().noquote() << QStringLiteral("配置初始化失败：%1").arg(settingsError);
     }
 
-    m_window = new ui::MainWindow();
-    m_window->restoreWindowState(m_settings->windowGeometry());
-    connect(m_window, &ui::MainWindow::windowStateChanged, this, [this](const QByteArray &geometry) {
-        m_settings->setWindowGeometry(geometry);
-        QString saveError;
-        if (!m_settings->save(&saveError)) {
-            qWarning().noquote() << QStringLiteral("保存窗口状态失败：%1").arg(saveError);
+    domain::LayoutConfig restored;
+    const QJsonValue layoutValue = m_settings->value(QStringLiteral("layout"));
+    if (layoutValue.isObject()) {
+        restored = domain::LayoutConfig::fromJson(layoutValue.toObject());
+    }
+    if (!restored.hasPaneLayout()) {
+        restored = domain::LayoutConfig();
+    }
+
+    m_favorites = std::make_unique<services::Favorites>(
+        m_settings->configDir() + QStringLiteral("/favorites.json"));
+    QString favoritesError;
+    if (!m_favorites->load(&favoritesError)) {
+        qWarning().noquote() << QStringLiteral("读取收藏失败：%1").arg(favoritesError);
+    }
+
+    m_loader = std::make_unique<services::DirectoryLoader>();
+    m_commands = std::make_unique<commands::CommandRegistry>();
+    m_workspace = std::make_unique<commands::WorkspaceController>(m_loader.get(),
+                                                                  m_favorites.get(), restored);
+    m_workspace->registerCommands(m_commands.get());
+
+    m_window = new ui::MainWindow(m_workspace.get(), m_commands.get());
+    if (!restored.windowGeometry.isEmpty()) {
+        m_window->restoreWindowState(
+            QByteArray::fromBase64(restored.windowGeometry.toLatin1()));
+    }
+
+    m_saveTimer = new QTimer(this);
+    m_saveTimer->setSingleShot(true);
+    m_saveTimer->setInterval(500);
+    connect(m_saveTimer, &QTimer::timeout, this, [this]() { saveLayout(); });
+    connect(m_workspace.get(), &commands::WorkspaceController::layoutChanged, this, [this]() {
+        if (m_saveTimer) {
+            m_saveTimer->start();
         }
     });
+    connect(m_window, &ui::MainWindow::windowStateChanged, this,
+            [this](const QByteArray &) { saveLayout(); });
 
-    if (paths.isEmpty()) {
-        m_window->openLocations(QStringList{QDir::homePath()});
-    } else {
+    if (!paths.isEmpty()) {
         m_window->openLocations(paths);
     }
 
@@ -73,6 +109,20 @@ int Application::run()
     delete m_window;
     m_window = nullptr;
     return exitCode;
+}
+
+void Application::saveLayout()
+{
+    if (!m_window || !m_workspace || !m_settings) {
+        return;
+    }
+    domain::LayoutConfig config = m_workspace->layout();
+    config.windowGeometry = QString::fromLatin1(m_window->saveGeometry().toBase64());
+    m_settings->setValue(QStringLiteral("layout"), config.toJson());
+    QString error;
+    if (!m_settings->save(&error)) {
+        qWarning().noquote() << QStringLiteral("保存会话布局失败：%1").arg(error);
+    }
 }
 
 int Application::forwardToPrimary(const QStringList &paths)

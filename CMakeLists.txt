@@ -24,38 +24,67 @@ configure_file(
     @ONLY
 )
 
-add_executable(miaolan
-    src/main.cpp
+# 核心静态库：除 main.cpp 外的全部源码（应用与测试共用）
+add_library(miaolan_core STATIC
     src/app/Application.cpp
+    src/commands/CommandRegistry.cpp
+    src/commands/PaneController.cpp
+    src/commands/PaneControllerSettings.cpp
+    src/commands/TreeController.cpp
+    src/commands/WorkspaceController.cpp
+    src/domain/FileTypes.cpp
+    src/domain/LayoutConfig.cpp
+    src/domain/NavigationHistory.cpp
+    src/domain/PaneState.cpp
+    src/domain/TabState.cpp
+    src/infra/FormatUtils.cpp
     src/infra/Logger.cpp
+    src/infra/NameFilter.cpp
     src/infra/PathUtils.cpp
+    src/infra/WildcardMatcher.cpp
+    src/platform/linux/InotifyWatcher.cpp
     src/platform/linux/SingleInstance.cpp
+    src/services/browse/Favorites.cpp
+    src/services/browse/FileViewOrder.cpp
+    src/services/browse/PlacesProvider.cpp
+    src/services/filesystem/DirectoryLoader.cpp
     src/services/settings/SettingsStore.cpp
+    src/ui/fileview/FileItemDelegate.cpp
+    src/ui/fileview/FileListModel.cpp
+    src/ui/fileview/FileView.cpp
+    src/ui/fileview/IconProvider.cpp
     src/ui/mainwindow/MainWindow.cpp
+    src/ui/mainwindow/MainWindowCommands.cpp
+    src/ui/pane/AddressBar.cpp
     src/ui/pane/PaneWidget.cpp
+    src/ui/pane/PaneWidgetState.cpp
+    src/ui/quicksearch/QuickSearchPlaceholder.cpp
+    src/ui/sidebar/SidebarWidget.cpp
+    src/ui/tree/FolderTreeModel.cpp
+    src/ui/tree/FolderTreeWidget.cpp
 )
 
-target_include_directories(miaolan PRIVATE
+target_include_directories(miaolan_core PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}/src"
     "${CMAKE_CURRENT_BINARY_DIR}/generated"
 )
-target_compile_options(miaolan PRIVATE -Wall -Wextra -Wpedantic -Wshadow -Werror)
-target_link_libraries(miaolan PRIVATE Qt5::Core Qt5::Gui Qt5::Widgets Qt5::Network)
+target_compile_options(miaolan_core PRIVATE -Wall -Wextra -Wpedantic -Wshadow -Werror)
+target_link_libraries(miaolan_core PUBLIC Qt5::Core Qt5::Gui Qt5::Widgets Qt5::Network)
+
+add_executable(miaolan src/main.cpp)
+target_link_libraries(miaolan PRIVATE miaolan_core)
 
 include(CTest)
 if(BUILD_TESTING)
     find_package(Qt5 5.12 REQUIRED COMPONENTS Test)
-    add_executable(test_infra
-        tests/unit/test_infra.cpp
-        src/infra/PathUtils.cpp
-    )
-    target_include_directories(test_infra PRIVATE
-        "${CMAKE_CURRENT_SOURCE_DIR}/src"
-        "${CMAKE_CURRENT_BINARY_DIR}/generated"
-    )
-    target_compile_options(test_infra PRIVATE -Wall -Wextra -Wpedantic -Wshadow -Werror)
-    target_link_libraries(test_infra PRIVATE Qt5::Core Qt5::Test)
+
+    add_executable(test_infra tests/unit/test_infra.cpp)
+    target_link_libraries(test_infra PRIVATE miaolan_core Qt5::Test)
     add_test(NAME infra COMMAND test_infra)
+
+    add_executable(test_browse tests/unit/test_browse.cpp)
+    target_link_libraries(test_browse PRIVATE miaolan_core Qt5::Test)
+    add_test(NAME browse COMMAND test_browse)
 endif()
 
 include(cmake/MiaolanPackaging.cmake)

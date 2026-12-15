@@ -1,7 +1,7 @@
 #pragma once
 
-#include <QByteArray>
 #include <QJsonObject>
+#include <QJsonValue>
 #include <QString>
 
 namespace miaolan {
@@ -19,8 +19,9 @@ public:
     QString configDir() const;
     QString filePath() const;
 
-    QByteArray windowGeometry() const;
-    void setWindowGeometry(const QByteArray &geometry);
+    // 按顶层键读写 JSON 值（如 "layout"）。
+    QJsonValue value(const QString &key) const;
+    void setValue(const QString &key, const QJsonValue &value);
 
     bool save(QString *error = nullptr) const;
 

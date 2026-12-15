@@ -1,0 +1,165 @@
+#include "ui/fileview/FileView.h"
+
+#include "ui/fileview/FileItemDelegate.h"
+
+#include <QAction>
+#include <QHeaderView>
+#include <QListView>
+#include <QMenu>
+#include <QStackedWidget>
+#include <QTableView>
+#include <QVBoxLayout>
+
+namespace miaolan {
+namespace ui {
+
+FileView::FileView(QWidget *parent)
+    : QWidget(parent)
+{
+    m_model = new FileListModel(this);
+
+    m_details = new QTableView(this);
+    m_details->setObjectName(QStringLiteral("detailsView"));
+    m_details->setModel(m_model);
+    m_details->setItemDelegate(new FileItemDelegate(this));
+    m_details->setSelectionBehavior(QAbstractItemView::SelectRows);
+    m_details->setSelectionMode(QAbstractItemView::ExtendedSelection);
+    m_details->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    m_details->setAlternatingRowColors(true);
+    m_details->setShowGrid(false);
+    m_details->setIconSize(QSize(16, 16));
+    m_details->setSortingEnabled(false);
+    m_details->verticalHeader()->setVisible(false);
+    m_details->verticalHeader()->setDefaultSectionSize(24);
+    QHeaderView *header = m_details->horizontalHeader();
+    header->setSectionsClickable(true);
+    header->setHighlightSections(false);
+    header->setSortIndicatorShown(true);
+    header->setStretchLastSection(false);
+    header->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(header, &QHeaderView::sectionClicked, this, &FileView::onHeaderClicked);
+    connect(header, &QHeaderView::customContextMenuRequested, this,
+            &FileView::onHeaderContextMenu);
+    connect(header, &QHeaderView::sectionResized, this, &FileView::onSectionResized);
+    connect(m_details, &QTableView::doubleClicked, this, &FileView::onDetailsDoubleClicked);
+
+    m_icons = new QListView(this);
+    m_icons->setObjectName(QStringLiteral("iconsView"));
+    m_icons->setModel(m_model);
+    m_icons->setViewMode(QListView::IconMode);
+    m_icons->setIconSize(QSize(48, 48));
+    m_icons->setGridSize(QSize(96, 86));
+    m_icons->setResizeMode(QListView::Adjust);
+    m_icons->setMovement(QListView::Static);
+    m_icons->setUniformItemSizes(true);
+    m_icons->setWordWrap(true);
+    m_icons->setSpacing(4);
+    m_icons->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    m_icons->setSelectionMode(QAbstractItemView::ExtendedSelection);
+    m_icons->setTextElideMode(Qt::ElideMiddle);
+    connect(m_icons, &QListView::doubleClicked, this, &FileView::onIconsDoubleClicked);
+
+    m_stack = new QStackedWidget(this);
+    m_stack->addWidget(m_details);
+    m_stack->addWidget(m_icons);
+
+    auto *layout = new QVBoxLayout(this);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->addWidget(m_stack);
+}
+
+void FileView::setViewMode(domain::ViewMode mode)
+{
+    m_stack->setCurrentIndex(mode == domain::ViewMode::Icons ? 1 : 0);
+}
+
+void FileView::setSortState(domain::SortField field, domain::SortOrder order)
+{
+    m_details->horizontalHeader()->setSortIndicator(
+        static_cast<int>(field), order == domain::SortOrder::Ascending ? Qt::AscendingOrder
+                                                                       : Qt::DescendingOrder);
+}
+
+void FileView::applyColumnLayout(const QVector<int> &widths, const QVector<int> &hiddenColumns)
+{
+    m_applyingColumns = true;
+    m_hiddenColumns = hiddenColumns;
+    QHeaderView *header = m_details->horizontalHeader();
+    for (int column = 0; column < domain::kColumnCount; ++column) {
+        if (column < widths.size() && widths.at(column) > 0) {
+            header->resizeSection(column, widths.at(column));
+        }
+        m_details->setColumnHidden(column, hiddenColumns.contains(column));
+    }
+    m_applyingColumns = false;
+}
+
+int FileView::selectedEntryCount() const
+{
+    if (m_stack->currentIndex() == 1) {
+        return m_icons->selectionModel() ? m_icons->selectionModel()->selectedIndexes().size()
+                                         : 0;
+    }
+    return m_details->selectionModel() ? m_details->selectionModel()->selectedRows().size() : 0;
+}
+
+bool FileView::isSortableColumn(int column)
+{
+    return column >= 0 && column < domain::kColumnCount;
+}
+
+void FileView::emitActivated(const QModelIndex &index)
+{
+    if (!index.isValid()) {
+        return;
+    }
+    const int entryIndex = m_model->entryIndexAt(index.row());
+    if (entryIndex >= 0) {
+        emit entryActivated(entryIndex);
+    }
+}
+
+void FileView::onDetailsDoubleClicked(const QModelIndex &index)
+{
+    emitActivated(index);
+}
+
+void FileView::onIconsDoubleClicked(const QModelIndex &index)
+{
+    emitActivated(index);
+}
+
+void FileView::onHeaderClicked(int section)
+{
+    if (isSortableColumn(section)) {
+        emit sortRequested(static_cast<domain::SortField>(section));
+    }
+}
+
+void FileView::onHeaderContextMenu(const QPoint &position)
+{
+    QMenu menu(this);
+    const QHeaderView *header = m_details->horizontalHeader();
+    for (int column = 0; column < domain::kColumnCount; ++column) {
+        const QString title =
+            m_model->headerData(column, Qt::Horizontal, Qt::DisplayRole).toString();
+        QAction *action = menu.addAction(title);
+        action->setCheckable(true);
+        action->setChecked(!m_hiddenColumns.contains(column));
+        connect(action, &QAction::triggered, this,
+                [this, column](bool visible) { emit columnVisibilityChanged(column, !visible); });
+    }
+    menu.exec(header->viewport()->mapToGlobal(position));
+}
+
+void FileView::onSectionResized(int logicalIndex, int oldSize, int newSize)
+{
+    Q_UNUSED(oldSize);
+    if (m_applyingColumns || newSize <= 0) {
+        return;
+    }
+    emit columnWidthChanged(logicalIndex, newSize);
+}
+
+} // namespace ui
+} // namespace miaolan

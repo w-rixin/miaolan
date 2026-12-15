@@ -1,29 +1,43 @@
 #include "ui/mainwindow/MainWindow.h"
 
+#include "commands/CommandRegistry.h"
+#include "commands/WorkspaceController.h"
 #include "ui/pane/PaneWidget.h"
+#include "ui/quicksearch/QuickSearchPlaceholder.h"
+#include "ui/sidebar/SidebarWidget.h"
 
 #include <QAction>
-#include <QCloseEvent>
 #include <QCoreApplication>
-#include <QKeySequence>
+#include <QHBoxLayout>
 #include <QLabel>
 #include <QMenu>
 #include <QMenuBar>
-#include <QMessageBox>
 #include <QSplitter>
+#include <QStackedWidget>
 #include <QStatusBar>
-#include <QStyle>
 #include <QToolBar>
+#include <QVBoxLayout>
 
 namespace miaolan {
 namespace ui {
 
-MainWindow::MainWindow(QWidget *parent)
-    : QMainWindow(parent)
+MainWindow::MainWindow(commands::WorkspaceController *workspace,
+                       commands::CommandRegistry *commands, QWidget *parent)
+    : QMainWindow(parent),
+      m_workspace(workspace),
+      m_commands(commands)
 {
-    setWindowTitle(QStringLiteral("秒览"));
+    setWindowTitle(tr("秒览"));
     resize(1200, 760);
+    m_commands->registerCommand(QStringLiteral("app.find"), tr("快速检索"),
+                                [this]() { enterSearchPage(); });
     buildUi();
+    connectSignals();
+    if (m_rightPane) {
+        m_rightPane->setVisible(m_workspace->dualPane());
+    }
+    onActivePaneChanged(m_workspace->activePane());
+    syncCommandStates();
 }
 
 void MainWindow::buildUi()
@@ -37,19 +51,42 @@ void MainWindow::buildUi()
 void MainWindow::buildMenus()
 {
     QMenu *fileMenu = menuBar()->addMenu(tr("文件(&F)"));
-    QAction *newTabAction = fileMenu->addAction(tr("新标签页(&T)"));
-    newTabAction->setShortcut(QKeySequence(QStringLiteral("Ctrl+T")));
-    newTabAction->setEnabled(false); // M1 接入
+    fileMenu->addAction(bindCommand(QStringLiteral("nav.new_tab"),
+                                    QKeySequence(QStringLiteral("Ctrl+T"))));
+    fileMenu->addAction(bindCommand(QStringLiteral("nav.close_tab"),
+                                    QKeySequence(QStringLiteral("Ctrl+W"))));
     fileMenu->addSeparator();
     QAction *quitAction = fileMenu->addAction(tr("退出(&Q)"));
     quitAction->setShortcut(QKeySequence::Quit);
     connect(quitAction, &QAction::triggered, this, &QWidget::close);
 
+    QMenu *navMenu = menuBar()->addMenu(tr("导航(&N)"));
+    navMenu->addAction(bindCommand(QStringLiteral("nav.back"),
+                                   QKeySequence(QStringLiteral("Alt+Left"))));
+    navMenu->addAction(bindCommand(QStringLiteral("nav.forward"),
+                                   QKeySequence(QStringLiteral("Alt+Right"))));
+    navMenu->addAction(bindCommand(QStringLiteral("nav.up"),
+                                   QKeySequence(QStringLiteral("Alt+Up"))));
+    navMenu->addAction(bindCommand(QStringLiteral("nav.refresh"),
+                                   QKeySequence(QStringLiteral("F5"))));
+
     QMenu *viewMenu = menuBar()->addMenu(tr("视图(&V)"));
-    QAction *dualAction = viewMenu->addAction(tr("双栏"));
-    dualAction->setCheckable(true);
-    dualAction->setChecked(true);
-    dualAction->setEnabled(false); // M1 接入
+    viewMenu->addAction(bindCommand(QStringLiteral("view.mode.details"),
+                                    QKeySequence(QStringLiteral("Ctrl+1"))));
+    viewMenu->addAction(bindCommand(QStringLiteral("view.mode.icons"),
+                                    QKeySequence(QStringLiteral("Ctrl+2"))));
+    viewMenu->addSeparator();
+    m_hiddenAction = bindCheckableCommand(QStringLiteral("view.toggle_hidden"),
+                                          QKeySequence(QStringLiteral("Ctrl+H")));
+    m_treeAction = bindCheckableCommand(QStringLiteral("view.toggle_tree"));
+    m_dualAction = bindCheckableCommand(QStringLiteral("pane.toggle_dual"));
+    viewMenu->addAction(m_hiddenAction);
+    viewMenu->addAction(m_treeAction);
+    viewMenu->addAction(m_dualAction);
+
+    QMenu *searchMenu = menuBar()->addMenu(tr("查找(&S)"));
+    searchMenu->addAction(bindCommand(QStringLiteral("app.find"),
+                                      QKeySequence(QStringLiteral("Ctrl+Shift+F"))));
 
     QMenu *helpMenu = menuBar()->addMenu(tr("帮助(&H)"));
     QAction *aboutAction = helpMenu->addAction(tr("关于秒览(&A)"));
@@ -61,73 +98,71 @@ void MainWindow::buildToolBar()
     QToolBar *toolBar = addToolBar(tr("主工具栏"));
     toolBar->setObjectName(QStringLiteral("mainToolBar"));
     toolBar->setMovable(false);
-
-    // M0 占位：导航与检索按钮先展示，M1/M4 接入具体命令
-    auto addPlaceholder = [this, toolBar](QStyle::StandardPixmap pixmap, const QString &text) {
-        QAction *action = toolBar->addAction(style()->standardIcon(pixmap), text);
-        action->setEnabled(false);
-        return action;
-    };
-    addPlaceholder(QStyle::SP_ArrowBack, tr("后退"));
-    addPlaceholder(QStyle::SP_ArrowForward, tr("前进"));
-    addPlaceholder(QStyle::SP_ArrowUp, tr("上一级"));
-    addPlaceholder(QStyle::SP_BrowserReload, tr("刷新"));
+    toolBar->addAction(bindCommand(QStringLiteral("nav.back")));
+    toolBar->addAction(bindCommand(QStringLiteral("nav.forward")));
+    toolBar->addAction(bindCommand(QStringLiteral("nav.up")));
+    toolBar->addAction(bindCommand(QStringLiteral("nav.refresh")));
     toolBar->addSeparator();
-    addPlaceholder(QStyle::SP_FileDialogContentsView, tr("快速检索"));
+    toolBar->addAction(bindCommand(QStringLiteral("nav.new_tab")));
+    toolBar->addAction(bindCommand(QStringLiteral("app.find")));
+    toolBar->addSeparator();
+    toolBar->addAction(m_dualAction);
+    toolBar->addAction(m_treeAction);
+    toolBar->addAction(m_hiddenAction);
 }
 
 void MainWindow::buildCentral()
 {
-    auto *splitter = new QSplitter(Qt::Horizontal, this);
-    splitter->setChildrenCollapsible(false);
-    m_leftPane = new PaneWidget(splitter);
-    m_rightPane = new PaneWidget(splitter);
-    splitter->addWidget(m_leftPane);
-    splitter->addWidget(m_rightPane);
-    splitter->setSizes(QList<int>{600, 600});
-    setCentralWidget(splitter);
+    auto *central = new QWidget(this);
+    auto *centralLayout = new QHBoxLayout(central);
+    centralLayout->setContentsMargins(0, 0, 0, 0);
+    centralLayout->setSpacing(0);
+
+    auto *outerSplitter = new QSplitter(Qt::Horizontal, central);
+    outerSplitter->setChildrenCollapsible(false);
+    m_sidebar = new SidebarWidget(outerSplitter);
+    m_sidebar->setPlaces(m_workspace->places());
+    m_sidebar->setMinimumWidth(150);
+    outerSplitter->addWidget(m_sidebar);
+
+    m_stack = new QStackedWidget(outerSplitter);
+
+    m_browsePage = new QWidget(m_stack);
+    auto *browseLayout = new QVBoxLayout(m_browsePage);
+    browseLayout->setContentsMargins(0, 0, 0, 0);
+    browseLayout->setSpacing(0);
+
+    m_paneSplitter = new QSplitter(Qt::Horizontal, m_browsePage);
+    m_paneSplitter->setChildrenCollapsible(false);
+    m_leftPane = new PaneWidget(m_workspace, 0, m_paneSplitter);
+    m_rightPane = new PaneWidget(m_workspace, 1, m_paneSplitter);
+    m_paneSplitter->addWidget(m_leftPane);
+    m_paneSplitter->addWidget(m_rightPane);
+    QList<int> sizes = m_workspace->splitterSizes();
+    if (sizes.size() != 2) {
+        sizes = QList<int>{600, 600};
+    }
+    m_paneSplitter->setSizes(sizes);
+    browseLayout->addWidget(m_paneSplitter);
+    m_stack->addWidget(m_browsePage);
+
+    m_searchPage = new QuickSearchPlaceholder(m_stack);
+    m_stack->addWidget(m_searchPage);
+
+    outerSplitter->addWidget(m_stack);
+    outerSplitter->setStretchFactor(1, 1);
+    outerSplitter->setSizes(QList<int>{180, 1020});
+    centralLayout->addWidget(outerSplitter);
+    setCentralWidget(central);
 }
 
 void MainWindow::buildStatusBar()
 {
     m_statusLabel = new QLabel(tr("就绪"), this);
     statusBar()->addWidget(m_statusLabel, 1);
-
     auto *versionLabel =
         new QLabel(tr("秒览 %1").arg(QCoreApplication::applicationVersion()), this);
     statusBar()->addPermanentWidget(versionLabel);
-}
-
-void MainWindow::restoreWindowState(const QByteArray &geometry)
-{
-    if (!geometry.isEmpty()) {
-        restoreGeometry(geometry);
-    }
-}
-
-void MainWindow::openLocations(const QStringList &paths)
-{
-    if (paths.isEmpty()) {
-        return;
-    }
-    m_leftPane->setLocationText(paths.at(0));
-    if (paths.size() > 1) {
-        m_rightPane->setLocationText(paths.at(1));
-    }
-}
-
-void MainWindow::closeEvent(QCloseEvent *event)
-{
-    emit windowStateChanged(saveGeometry());
-    QMainWindow::closeEvent(event);
-}
-
-void MainWindow::showAbout()
-{
-    QMessageBox::about(
-        this, tr("关于秒览"),
-        tr("<b>秒览</b> %1<br>银河麒麟双栏文件管理器。<br>当前为 M0 工程底座。")
-            .arg(QCoreApplication::applicationVersion()));
 }
 
 } // namespace ui

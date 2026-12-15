@@ -1,0 +1,111 @@
+#include "services/filesystem/DirectoryLoader.h"
+
+#include <QFile>
+#include <QMetaObject>
+#include <QRunnable>
+#include <QThreadPool>
+
+#include <cerrno>
+#include <cstring>
+#include <dirent.h>
+#include <fcntl.h>
+#include <sys/stat.h>
+
+namespace miaolan {
+namespace services {
+namespace {
+
+struct LoadResult {
+    quint64 requestId = 0;
+    QString path;
+    QList<domain::FileEntry> entries;
+    QString error;
+};
+
+void enumerateDirectory(const QString &path, LoadResult &result)
+{
+    const QByteArray encoded = QFile::encodeName(path);
+    DIR *directory = ::opendir(encoded.constData());
+    if (!directory) {
+        const int savedErrno = errno;
+        if (savedErrno == EACCES) {
+            result.error = QStringLiteral("无法打开目录：权限不足");
+        } else if (savedErrno == ENOENT) {
+            result.error = QStringLiteral("目录不存在");
+        } else {
+            result.error = QStringLiteral("无法打开目录：%1")
+                               .arg(QString::fromLocal8Bit(std::strerror(savedErrno)));
+        }
+        return;
+    }
+
+    const int directoryFd = ::dirfd(directory);
+    result.entries.reserve(256);
+    struct dirent *item = nullptr;
+    while ((item = ::readdir(directory)) != nullptr) {
+        const char *rawName = item->d_name;
+        if (std::strcmp(rawName, ".") == 0 || std::strcmp(rawName, "..") == 0) {
+            continue;
+        }
+
+        struct stat status {};
+        if (directoryFd < 0
+            || ::fstatat(directoryFd, rawName, &status, AT_SYMLINK_NOFOLLOW) != 0) {
+            continue; // 枚举期间被删除/无权限的条目直接跳过
+        }
+
+        domain::FileEntry entry;
+        entry.name = QString::fromLocal8Bit(rawName);
+        entry.isDir = S_ISDIR(status.st_mode);
+        entry.isSymlink = S_ISLNK(status.st_mode);
+        entry.isHidden = entry.name.startsWith(QLatin1Char('.'));
+        entry.size = S_ISREG(status.st_mode) ? static_cast<qint64>(status.st_size) : 0;
+        entry.modifiedSecs = static_cast<qint64>(status.st_mtime);
+        result.entries.append(entry);
+    }
+    ::closedir(directory);
+}
+
+} // namespace
+
+DirectoryLoader::DirectoryLoader(QObject *parent)
+    : QObject(parent), m_alive(std::make_shared<std::atomic_bool>(true))
+{
+}
+
+DirectoryLoader::~DirectoryLoader()
+{
+    m_alive->store(false);
+}
+
+quint64 DirectoryLoader::nextRequestId()
+{
+    static std::atomic<quint64> counter{0};
+    return ++counter;
+}
+
+void DirectoryLoader::requestLoad(quint64 requestId, const QString &path)
+{
+    auto result = std::make_shared<LoadResult>();
+    result->requestId = requestId;
+    result->path = path;
+
+    DirectoryLoader *self = this;
+    const std::shared_ptr<std::atomic_bool> alive = m_alive;
+    QThreadPool::globalInstance()->start(QRunnable::create([self, alive, result]() {
+        enumerateDirectory(result->path, *result);
+        if (!alive->load()) {
+            return;
+        }
+        QMetaObject::invokeMethod(
+            self,
+            [self, result]() {
+                self->loadFinished(result->requestId, result->path, result->entries,
+                                   result->error);
+            },
+            Qt::QueuedConnection);
+    }));
+}
+
+} // namespace services
+} // namespace miaolan

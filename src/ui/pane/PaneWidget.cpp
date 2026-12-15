@@ -1,34 +1,206 @@
 #include "ui/pane/PaneWidget.h"
 
+#include "commands/PaneController.h"
+#include "commands/WorkspaceController.h"
+#include "ui/fileview/FileView.h"
+#include "ui/pane/AddressBar.h"
+#include "ui/tree/FolderTreeWidget.h"
+
+#include <QButtonGroup>
+#include <QComboBox>
+#include <QHBoxLayout>
+#include <QItemSelectionModel>
 #include <QLabel>
+#include <QLineEdit>
+#include <QSplitter>
+#include <QTabBar>
+#include <QTimer>
+#include <QToolButton>
 #include <QVBoxLayout>
 
 namespace miaolan {
 namespace ui {
 
-PaneWidget::PaneWidget(QWidget *parent)
-    : QWidget(parent)
+PaneWidget::PaneWidget(commands::WorkspaceController *workspace, int paneIndex, QWidget *parent)
+    : QWidget(parent),
+      m_workspace(workspace),
+      m_paneIndex(paneIndex)
 {
-    auto *layout = new QVBoxLayout(this);
-    layout->setContentsMargins(0, 0, 0, 0);
-    layout->setSpacing(0);
-
-    m_locationLabel = new QLabel(this);
-    m_locationLabel->setContentsMargins(8, 5, 8, 5);
-    m_locationLabel->setTextInteractionFlags(Qt::TextSelectableByMouse);
-    layout->addWidget(m_locationLabel);
-
-    m_placeholder = new QLabel(QStringLiteral("文件列表在 M1 接入"), this);
-    m_placeholder->setAlignment(Qt::AlignCenter);
-    m_placeholder->setEnabled(false);
-    layout->addWidget(m_placeholder, 1);
-
-    setLocationText(QStringLiteral("未打开目录"));
+    setObjectName(QStringLiteral("paneWidget"));
+    setStyleSheet(QStringLiteral("QWidget#paneWidget { border: 1px solid %1; } QWidget#paneWidget[active=\"true\"] { border: 1px solid %2; }").arg(palette().color(QPalette::Mid).name(), palette().color(QPalette::Highlight).name()));
+    buildUi();
+    connectSignals();
+    refreshCurrentTab();
 }
 
-void PaneWidget::setLocationText(const QString &text)
+void PaneWidget::buildUi()
 {
-    m_locationLabel->setText(text);
+    auto *root = new QVBoxLayout(this);
+    root->setContentsMargins(1, 1, 1, 1);
+    root->setSpacing(0);
+
+    auto *tabRow = new QHBoxLayout();
+    tabRow->setContentsMargins(0, 0, 0, 0);
+    tabRow->setSpacing(0);
+    m_tabBar = new QTabBar(this);
+    m_tabBar->setExpanding(false);
+    m_tabBar->setDrawBase(false);
+    m_tabBar->setMovable(false);
+    m_tabBar->setUsesScrollButtons(true);
+    m_tabBar->setElideMode(Qt::ElideMiddle);
+    tabRow->addWidget(m_tabBar, 1);
+    m_newTabButton = new QToolButton(this);
+    m_newTabButton->setText(QStringLiteral("+"));
+    m_newTabButton->setToolTip(tr("新标签页"));
+    m_newTabButton->setAutoRaise(true);
+    tabRow->addWidget(m_newTabButton);
+    root->addLayout(tabRow);
+
+    m_addressBar = new AddressBar(this);
+    root->addWidget(m_addressBar);
+
+    m_splitter = new QSplitter(Qt::Horizontal, this);
+    m_splitter->setChildrenCollapsible(false);
+    m_splitter->setHandleWidth(1);
+    m_tree = new FolderTreeWidget(m_workspace->treeController(), m_splitter);
+    m_tree->setVisible(false);
+    m_splitter->addWidget(m_tree);
+
+    auto *content = new QWidget(m_splitter);
+    auto *contentLayout = new QVBoxLayout(content);
+    contentLayout->setContentsMargins(0, 0, 0, 0);
+    contentLayout->setSpacing(0);
+
+    auto *filterRow = new QHBoxLayout();
+    filterRow->setContentsMargins(6, 2, 6, 2);
+    filterRow->setSpacing(4);
+    m_filterEdit = new QLineEdit(content);
+    m_filterEdit->setClearButtonEnabled(true);
+    m_filterEdit->setPlaceholderText(tr("快速过滤：子串、* ? 通配符或 /正则/"));
+    filterRow->addWidget(m_filterEdit, 1);
+    contentLayout->addLayout(filterRow);
+
+    m_fileView = new FileView(content);
+    contentLayout->addWidget(m_fileView, 1);
+
+    auto *statusRow = new QHBoxLayout();
+    statusRow->setContentsMargins(6, 2, 6, 2);
+    statusRow->setSpacing(4);
+    m_statusLabel = new QLabel(content);
+    statusRow->addWidget(m_statusLabel, 1);
+
+    m_groupCombo = new QComboBox(content);
+    m_groupCombo->addItem(tr("不分组"), static_cast<int>(domain::GroupBy::None));
+    m_groupCombo->addItem(tr("按类型分组"), static_cast<int>(domain::GroupBy::Kind));
+    m_groupCombo->setToolTip(tr("分组方式"));
+    statusRow->addWidget(m_groupCombo);
+
+    auto makeToggle = [content](const QString &text, const QString &tooltip) {
+        auto *button = new QToolButton(content);
+        button->setText(text);
+        button->setToolTip(tooltip);
+        button->setCheckable(true);
+        button->setAutoRaise(true);
+        return button;
+    };
+    m_treeButton = makeToggle(tr("目录树"), tr("显示/隐藏目录树"));
+    statusRow->addWidget(m_treeButton);
+
+    m_detailsButton = makeToggle(tr("详细信息"), tr("详细信息视图"));
+    m_iconsButton = makeToggle(tr("大图标"), tr("大图标视图"));
+    auto *modeGroup = new QButtonGroup(this);
+    modeGroup->setExclusive(true);
+    modeGroup->addButton(m_detailsButton);
+    modeGroup->addButton(m_iconsButton);
+    statusRow->addWidget(m_detailsButton);
+    statusRow->addWidget(m_iconsButton);
+    contentLayout->addLayout(statusRow);
+
+    m_splitter->addWidget(content);
+    m_splitter->setStretchFactor(0, 0);
+    m_splitter->setStretchFactor(1, 1);
+    m_splitter->setSizes(QList<int>{170, 600});
+    root->addWidget(m_splitter, 1);
+
+    m_filterTimer = new QTimer(this);
+    m_filterTimer->setSingleShot(true);
+    m_filterTimer->setInterval(150);
+}
+
+void PaneWidget::connectSignals()
+{
+    commands::PaneController *ctrl = controller();
+    if (!ctrl) {
+        return;
+    }
+
+    connect(m_newTabButton, &QToolButton::clicked, this,
+            [ctrl]() { ctrl->openInNewTab(ctrl->currentTab().path); });
+    connect(m_tabBar, &QTabBar::currentChanged, this, [ctrl](int index) {
+        if (index >= 0) {
+            ctrl->activateTab(index);
+        }
+    });
+    connect(m_tabBar, &QTabBar::tabCloseRequested, this,
+            [ctrl](int index) { ctrl->closeTab(index); });
+
+    connect(m_addressBar, &AddressBar::backRequested, this, [ctrl]() { ctrl->goBack(); });
+    connect(m_addressBar, &AddressBar::forwardRequested, this, [ctrl]() { ctrl->goForward(); });
+    connect(m_addressBar, &AddressBar::upRequested, this, [ctrl]() { ctrl->goUp(); });
+    connect(m_addressBar, &AddressBar::refreshRequested, this, [ctrl]() { ctrl->refresh(); });
+    connect(m_addressBar, &AddressBar::pathSubmitted, this,
+            [ctrl](const QString &path) { ctrl->openPath(path); });
+    connect(m_addressBar, &AddressBar::favoriteToggled, this, [this, ctrl]() {
+        m_workspace->toggleFavorite(ctrl->currentTab().path);
+    });
+
+    connect(m_tree, &FolderTreeWidget::pathActivated, this, &PaneWidget::onTreePathActivated);
+
+    connect(m_filterEdit, &QLineEdit::textChanged, this,
+            [this](const QString &) { m_filterTimer->start(); });
+    connect(m_filterTimer, &QTimer::timeout, this, &PaneWidget::onFilterTimeout);
+
+    connect(m_fileView, &FileView::sortRequested, this,
+            [ctrl](domain::SortField field) { ctrl->setSortField(field); });
+    connect(m_fileView, &FileView::columnWidthChanged, this,
+            [ctrl](int column, int width) { ctrl->setColumnWidth(column, width); });
+    connect(m_fileView, &FileView::columnVisibilityChanged, this,
+            [ctrl](int column, bool hidden) { ctrl->setColumnHidden(column, hidden); });
+    connect(m_fileView, &FileView::entryActivated, this, &PaneWidget::onEntryActivated);
+
+    connect(m_groupCombo, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
+            [this, ctrl](int index) {
+                if (index < 0) {
+                    return;
+                }
+                const int value = m_groupCombo->itemData(index).toInt();
+                if (value != static_cast<int>(ctrl->currentTab().groupBy)) {
+                    ctrl->setGroupBy(static_cast<domain::GroupBy>(value));
+                }
+            });
+    connect(m_treeButton, &QToolButton::clicked, this,
+            [ctrl](bool checked) { ctrl->setTreeVisible(checked); });
+    connect(m_detailsButton, &QToolButton::clicked, this,
+            [ctrl]() { ctrl->setViewMode(domain::ViewMode::Details); });
+    connect(m_iconsButton, &QToolButton::clicked, this,
+            [ctrl]() { ctrl->setViewMode(domain::ViewMode::Icons); });
+
+    connect(ctrl, &commands::PaneController::tabListChanged, this, &PaneWidget::refreshTabs);
+    connect(ctrl, &commands::PaneController::currentTabChanged, this,
+            &PaneWidget::refreshCurrentTab);
+    connect(ctrl, &commands::PaneController::viewChanged, this, &PaneWidget::refreshView);
+    connect(ctrl, &commands::PaneController::viewStateChanged, this,
+            &PaneWidget::refreshViewState);
+    connect(ctrl, &commands::PaneController::historyChanged, this,
+            &PaneWidget::refreshHistoryState);
+    connect(m_workspace, &commands::WorkspaceController::placesChanged, this, [this, ctrl]() {
+        m_addressBar->setFavorite(m_workspace->isFavorite(ctrl->currentTab().path));
+    });
+
+    connect(m_fileView->detailsView()->selectionModel(),
+            &QItemSelectionModel::selectionChanged, this, [this]() { refreshStatus(); });
+    connect(m_fileView->iconsView()->selectionModel(), &QItemSelectionModel::selectionChanged,
+            this, [this]() { refreshStatus(); });
 }
 
 } // namespace ui

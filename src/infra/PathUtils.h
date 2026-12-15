@@ -14,5 +14,11 @@ QString abbreviateHome(const QString &path, const QString &home);
 // 把地址栏/命令行里的 "~" 或 "~/xxx" 展开为实际路径。
 QString expandHome(const QString &path, const QString &home);
 
+// 拼接目录与子项名（不访问文件系统，处理根目录重复斜杠）。
+QString child(const QString &dir, const QString &name);
+
+// 路径末级名称（根目录 "/" 返回 "/"；空路径返回空串）。
+QString displayName(const QString &path);
+
 } // namespace path
 } // namespace miaolan

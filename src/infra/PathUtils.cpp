@@ -44,5 +44,35 @@ QString expandHome(const QString &path, const QString &home)
     return clean(path);
 }
 
+QString child(const QString &dir, const QString &name)
+{
+    if (dir.isEmpty()) {
+        return clean(name);
+    }
+    if (name.isEmpty()) {
+        return clean(dir);
+    }
+    if (dir == QStringLiteral("/")) {
+        return clean(QStringLiteral("/") + name);
+    }
+    return clean(dir + QLatin1Char('/') + name);
+}
+
+QString displayName(const QString &path)
+{
+    const QString cleaned = clean(path);
+    if (cleaned.isEmpty()) {
+        return QString();
+    }
+    if (cleaned == QStringLiteral("/")) {
+        return cleaned;
+    }
+    const int slash = cleaned.lastIndexOf(QLatin1Char('/'));
+    if (slash < 0) {
+        return cleaned;
+    }
+    return cleaned.mid(slash + 1);
+}
+
 } // namespace path
 } // namespace miaolan

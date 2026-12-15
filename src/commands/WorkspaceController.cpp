@@ -1,0 +1,237 @@
+#include "commands/WorkspaceController.h"
+
+#include "commands/CommandRegistry.h"
+#include "commands/PaneController.h"
+#include "commands/TreeController.h"
+#include "services/browse/PlacesProvider.h"
+#include "services/filesystem/DirectoryLoader.h"
+
+#include <QDebug>
+#include <QDir>
+
+namespace miaolan {
+namespace commands {
+namespace {
+
+domain::PaneState initialPaneState(const domain::PaneState &restored)
+{
+    domain::PaneState state = restored;
+    if (state.tabs.isEmpty()) {
+        domain::TabState tab;
+        tab.path = QDir::homePath();
+        state.tabs.append(tab);
+        state.activeTab = 0;
+    }
+    state.activeTab = qBound(0, state.activeTab, state.tabs.size() - 1);
+    return state;
+}
+
+} // namespace
+
+WorkspaceController::WorkspaceController(services::DirectoryLoader *loader,
+                                         services::Favorites *favorites,
+                                         const domain::LayoutConfig &restored, QObject *parent)
+    : QObject(parent),
+      m_favorites(favorites),
+      m_activePane(qBound(0, restored.activePane, 1)),
+      m_dualPane(restored.dualPane)
+{
+    m_panes[0] = new PaneController(loader, initialPaneState(restored.panes[0]), this);
+    m_panes[1] = new PaneController(loader, initialPaneState(restored.panes[1]), this);
+    m_tree = new TreeController(loader, this);
+
+    for (int size : restored.splitterSizes) {
+        if (size > 0) {
+            m_splitterSizes.append(size);
+        }
+    }
+
+    if (!m_dualPane) {
+        m_activePane = 0;
+    }
+
+    for (PaneController *paneController : m_panes) {
+        connect(paneController, &PaneController::tabListChanged, this,
+                [this]() { emit layoutChanged(); });
+        connect(paneController, &PaneController::currentTabChanged, this,
+                [this]() { emit layoutChanged(); });
+        connect(paneController, &PaneController::viewStateChanged, this,
+                [this]() { emit layoutChanged(); });
+        connect(paneController, &PaneController::historyChanged, this,
+                [this]() { emit layoutChanged(); });
+    }
+}
+
+WorkspaceController::~WorkspaceController() = default;
+
+PaneController *WorkspaceController::pane(int index) const
+{
+    return (index == 0 || index == 1) ? m_panes[index] : nullptr;
+}
+
+PaneController *WorkspaceController::activePaneController() const
+{
+    return pane(m_activePane);
+}
+
+void WorkspaceController::setActivePane(int index)
+{
+    if ((index != 0 && index != 1) || index == m_activePane) {
+        return;
+    }
+    if (index == 1 && !m_dualPane) {
+        return;
+    }
+    m_activePane = index;
+    emit activePaneChanged(m_activePane);
+    emit layoutChanged();
+}
+
+void WorkspaceController::setDualPane(bool dual)
+{
+    if (m_dualPane == dual) {
+        return;
+    }
+    m_dualPane = dual;
+    if (!dual && m_activePane == 1) {
+        m_activePane = 0;
+        emit activePaneChanged(m_activePane);
+    }
+    emit dualPaneChanged(m_dualPane);
+    emit layoutChanged();
+}
+
+bool WorkspaceController::isFavorite(const QString &path) const
+{
+    return m_favorites && m_favorites->contains(path);
+}
+
+void WorkspaceController::toggleFavorite(const QString &path)
+{
+    if (!m_favorites) {
+        return;
+    }
+    if (m_favorites->contains(path)) {
+        m_favorites->remove(path);
+    } else {
+        m_favorites->add(path);
+    }
+    saveFavorites();
+    emit placesChanged();
+}
+
+void WorkspaceController::saveFavorites()
+{
+    if (!m_favorites) {
+        return;
+    }
+    QString error;
+    if (!m_favorites->save(&error)) {
+        qWarning().noquote() << QStringLiteral("[favorites] %1").arg(error);
+    }
+}
+
+QList<domain::Place> WorkspaceController::places() const
+{
+    if (!m_favorites) {
+        return QList<domain::Place>();
+    }
+    return services::PlacesProvider::build(*m_favorites);
+}
+
+domain::LayoutConfig WorkspaceController::layout() const
+{
+    domain::LayoutConfig config;
+    config.splitterSizes = m_splitterSizes;
+    config.dualPane = m_dualPane;
+    config.activePane = m_activePane;
+    config.panes[0] = m_panes[0]->state();
+    config.panes[1] = m_panes[1]->state();
+    return config;
+}
+
+void WorkspaceController::setSplitterSizes(const QList<int> &sizes)
+{
+    if (sizes == m_splitterSizes || sizes.size() != 2) {
+        return;
+    }
+    m_splitterSizes = sizes;
+    emit layoutChanged();
+}
+
+void WorkspaceController::openLocations(const QStringList &paths)
+{
+    if (paths.isEmpty()) {
+        return;
+    }
+    if (m_panes[0]) {
+        m_panes[0]->openPath(paths.at(0));
+    }
+    if (paths.size() > 1 && m_panes[1]) {
+        m_panes[1]->openPath(paths.at(1));
+    }
+}
+
+void WorkspaceController::registerCommands(CommandRegistry *registry)
+{
+    if (!registry) {
+        return;
+    }
+    auto withViewMode = [this](domain::ViewMode mode) {
+        return [this, mode]() {
+            if (PaneController *target = activePaneController()) {
+                target->setViewMode(mode);
+            }
+        };
+    };
+
+    registry->registerCommand(QStringLiteral("nav.back"), tr("后退"), [this]() {
+        if (PaneController *target = activePaneController()) {
+            target->goBack();
+        }
+    });
+    registry->registerCommand(QStringLiteral("nav.forward"), tr("前进"), [this]() {
+        if (PaneController *target = activePaneController()) {
+            target->goForward();
+        }
+    });
+    registry->registerCommand(QStringLiteral("nav.up"), tr("上一级"), [this]() {
+        if (PaneController *target = activePaneController()) {
+            target->goUp();
+        }
+    });
+    registry->registerCommand(QStringLiteral("nav.refresh"), tr("刷新"), [this]() {
+        if (PaneController *target = activePaneController()) {
+            target->refresh();
+        }
+    });
+    registry->registerCommand(QStringLiteral("nav.new_tab"), tr("新标签页"), [this]() {
+        if (PaneController *target = activePaneController()) {
+            target->openInNewTab(target->currentTab().path);
+        }
+    });
+    registry->registerCommand(QStringLiteral("nav.close_tab"), tr("关闭标签页"), [this]() {
+        if (PaneController *target = activePaneController()) {
+            target->closeTab(target->state().activeTab);
+        }
+    });
+    registry->registerCommand(QStringLiteral("view.mode.details"), tr("详细信息"),
+                              withViewMode(domain::ViewMode::Details));
+    registry->registerCommand(QStringLiteral("view.mode.icons"), tr("大图标"),
+                              withViewMode(domain::ViewMode::Icons));
+    registry->registerCommand(QStringLiteral("view.toggle_hidden"), tr("显示隐藏文件"), [this]() {
+        if (PaneController *target = activePaneController()) {
+            target->setShowHidden(!target->currentTab().showHidden);
+        }
+    });
+    registry->registerCommand(QStringLiteral("view.toggle_tree"), tr("显示目录树"), [this]() {
+        if (PaneController *target = activePaneController()) {
+            target->setTreeVisible(!target->state().treeVisible);
+        }
+    });
+    registry->registerCommand(QStringLiteral("pane.toggle_dual"), tr("双栏模式"),
+                              [this]() { setDualPane(!m_dualPane); });
+}
+
+} // namespace commands
+} // namespace miaolan

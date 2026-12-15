@@ -1,24 +1,37 @@
 #pragma once
 
 #include <QByteArray>
+#include <QKeySequence>
 #include <QMainWindow>
 #include <QStringList>
 
+class QAction;
 class QLabel;
+class QShortcut;
+class QSplitter;
+class QStackedWidget;
 
 namespace miaolan {
+namespace commands {
+class CommandRegistry;
+class WorkspaceController;
+}
+
 namespace ui {
 
 class PaneWidget;
+class QuickSearchPlaceholder;
+class SidebarWidget;
 
-// 主窗口只做框架装配：菜单、工具栏、状态栏、双面板容器。
+// 主窗口只做框架装配：菜单、工具栏、状态栏、侧栏 + 浏览/检索页容器。
 // 上限 250 行（scripts/check-source-limits.py 强制），业务逻辑不放这里。
 class MainWindow : public QMainWindow
 {
     Q_OBJECT
 
 public:
-    explicit MainWindow(QWidget *parent = nullptr);
+    MainWindow(commands::WorkspaceController *workspace, commands::CommandRegistry *commands,
+               QWidget *parent = nullptr);
 
     void restoreWindowState(const QByteArray &geometry);
     void openLocations(const QStringList &paths);
@@ -31,17 +44,37 @@ protected:
 
 private slots:
     void showAbout();
+    void syncCommandStates();
+    void onActivePaneChanged(int index);
+    void onFocusChanged(QWidget *oldWidget, QWidget *nowWidget);
+    void enterSearchPage();
+    void leaveSearchPage();
 
 private:
+    QAction *bindCommand(const QString &id, const QKeySequence &shortcut = QKeySequence());
+    QAction *bindCheckableCommand(const QString &id,
+                                  const QKeySequence &shortcut = QKeySequence());
     void buildUi();
     void buildMenus();
     void buildToolBar();
     void buildCentral();
     void buildStatusBar();
+    void connectSignals();
 
+    commands::WorkspaceController *m_workspace = nullptr;
+    commands::CommandRegistry *m_commands = nullptr;
+    QStackedWidget *m_stack = nullptr;
+    QWidget *m_browsePage = nullptr;
+    QSplitter *m_paneSplitter = nullptr;
     PaneWidget *m_leftPane = nullptr;
     PaneWidget *m_rightPane = nullptr;
+    SidebarWidget *m_sidebar = nullptr;
+    QuickSearchPlaceholder *m_searchPage = nullptr;
     QLabel *m_statusLabel = nullptr;
+    QAction *m_dualAction = nullptr;
+    QAction *m_treeAction = nullptr;
+    QAction *m_hiddenAction = nullptr;
+    QShortcut *m_searchEscape = nullptr;
 };
 
 } // namespace ui

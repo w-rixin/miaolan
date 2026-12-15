@@ -1,0 +1,71 @@
+#pragma once
+
+#include "domain/LayoutConfig.h"
+#include "domain/Place.h"
+
+#include <QList>
+#include <QObject>
+#include <QStringList>
+
+namespace miaolan {
+namespace services {
+class DirectoryLoader;
+class Favorites;
+}
+
+namespace commands {
+
+class CommandRegistry;
+class PaneController;
+class TreeController;
+
+// 工作区控制器：双面板、活动面板、收藏与侧栏位置、会话布局、内置命令注册。
+class WorkspaceController : public QObject
+{
+    Q_OBJECT
+
+public:
+    WorkspaceController(services::DirectoryLoader *loader, services::Favorites *favorites,
+                        const domain::LayoutConfig &restored, QObject *parent = nullptr);
+    ~WorkspaceController() override;
+
+    PaneController *pane(int index) const;
+    int activePane() const { return m_activePane; }
+    void setActivePane(int index);
+
+    bool dualPane() const { return m_dualPane; }
+    void setDualPane(bool dual);
+
+    bool isFavorite(const QString &path) const;
+    void toggleFavorite(const QString &path);
+    QList<domain::Place> places() const;
+
+    domain::LayoutConfig layout() const;
+    QList<int> splitterSizes() const { return m_splitterSizes; }
+    void setSplitterSizes(const QList<int> &sizes);
+
+    void openLocations(const QStringList &paths);
+    void registerCommands(CommandRegistry *registry);
+
+    TreeController *treeController() const { return m_tree; }
+
+signals:
+    void layoutChanged();
+    void placesChanged();
+    void activePaneChanged(int index);
+    void dualPaneChanged(bool dual);
+
+private:
+    void saveFavorites();
+    PaneController *activePaneController() const;
+
+    services::Favorites *m_favorites = nullptr;
+    PaneController *m_panes[2] = {nullptr, nullptr};
+    TreeController *m_tree = nullptr;
+    QList<int> m_splitterSizes;
+    int m_activePane = 0;
+    bool m_dualPane = true;
+};
+
+} // namespace commands
+} // namespace miaolan

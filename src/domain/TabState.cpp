@@ -1,0 +1,118 @@
+#include "domain/TabState.h"
+
+#include <QJsonArray>
+#include <QJsonValue>
+
+namespace miaolan {
+namespace domain {
+namespace {
+
+constexpr int kMaxHistoryDepth = 100;
+
+QString key(const char *name)
+{
+    return QString::fromLatin1(name);
+}
+
+template <typename Enum>
+Enum enumFromInt(const QJsonValue &value, int fallback, int maxValue)
+{
+    const int raw = value.toInt(fallback);
+    if (raw < 0 || raw > maxValue) {
+        return static_cast<Enum>(fallback);
+    }
+    return static_cast<Enum>(raw);
+}
+
+QJsonArray toIntArray(const QVector<int> &values)
+{
+    QJsonArray array;
+    for (int value : values) {
+        array.append(value);
+    }
+    return array;
+}
+
+QVector<int> fromIntArray(const QJsonValue &value)
+{
+    QVector<int> result;
+    const QJsonArray array = value.toArray();
+    result.reserve(array.size());
+    for (const QJsonValue &item : array) {
+        result.append(item.toInt());
+    }
+    return result;
+}
+
+QJsonArray toStringArray(const QStringList &values)
+{
+    QJsonArray array;
+    for (const QString &value : values) {
+        array.append(value);
+    }
+    return array;
+}
+
+QStringList fromStringArray(const QJsonValue &value)
+{
+    QStringList result;
+    const QJsonArray array = value.toArray();
+    for (const QJsonValue &item : array) {
+        result.append(item.toString());
+    }
+    return result;
+}
+
+} // namespace
+
+QJsonObject TabState::toJson() const
+{
+    QJsonObject object;
+    object.insert(key("path"), path);
+    object.insert(key("viewMode"), static_cast<int>(viewMode));
+    object.insert(key("sortField"), static_cast<int>(sortField));
+    object.insert(key("sortOrder"), static_cast<int>(sortOrder));
+    object.insert(key("groupBy"), static_cast<int>(groupBy));
+    object.insert(key("showHidden"), showHidden);
+    object.insert(key("quickFilter"), quickFilter);
+    object.insert(key("backStack"), toStringArray(backStack));
+    object.insert(key("forwardStack"), toStringArray(forwardStack));
+    object.insert(key("columnWidths"), toIntArray(columnWidths));
+    object.insert(key("hiddenColumns"), toIntArray(hiddenColumns));
+    return object;
+}
+
+TabState TabState::fromJson(const QJsonObject &object)
+{
+    TabState state;
+    state.path = object.value(key("path")).toString();
+    state.viewMode = enumFromInt<ViewMode>(object.value(key("viewMode")), 0, 1);
+    state.sortField = enumFromInt<SortField>(object.value(key("sortField")), 0, 3);
+    state.sortOrder = enumFromInt<SortOrder>(object.value(key("sortOrder")), 0, 1);
+    state.groupBy = enumFromInt<GroupBy>(object.value(key("groupBy")), 0, 1);
+    state.showHidden = object.value(key("showHidden")).toBool(false);
+    state.quickFilter = object.value(key("quickFilter")).toString();
+
+    state.backStack = fromStringArray(object.value(key("backStack")));
+    if (state.backStack.size() > kMaxHistoryDepth) {
+        state.backStack = state.backStack.mid(state.backStack.size() - kMaxHistoryDepth);
+    }
+    state.forwardStack = fromStringArray(object.value(key("forwardStack")));
+    if (state.forwardStack.size() > kMaxHistoryDepth) {
+        state.forwardStack = state.forwardStack.mid(state.forwardStack.size() - kMaxHistoryDepth);
+    }
+
+    const QVector<int> widths = fromIntArray(object.value(key("columnWidths")));
+    if (widths.size() == kColumnCount) {
+        state.columnWidths = widths;
+    }
+    for (int column : fromIntArray(object.value(key("hiddenColumns")))) {
+        if (column >= 0 && column < kColumnCount && !state.hiddenColumns.contains(column)) {
+            state.hiddenColumns.append(column);
+        }
+    }
+    return state;
+}
+
+} // namespace domain
+} // namespace miaolan

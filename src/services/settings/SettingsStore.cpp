@@ -5,7 +5,6 @@
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonParseError>
-#include <QJsonValue>
 #include <QSaveFile>
 #include <QStandardPaths>
 
@@ -13,9 +12,7 @@ namespace miaolan {
 namespace services {
 namespace {
 
-constexpr int kSchemaVersion = 1;
-constexpr char kSchemaVersionKey[] = "schemaVersion";
-constexpr char kWindowGeometryKey[] = "windowGeometry";
+constexpr int kSchemaVersion = 2;
 
 QString key(const char *name)
 {
@@ -50,7 +47,7 @@ bool SettingsStore::open(QString *error)
     }
 
     m_root = QJsonObject();
-    m_root.insert(key(kSchemaVersionKey), kSchemaVersion);
+    m_root.insert(key("schemaVersion"), kSchemaVersion);
 
     QFile file(m_filePath);
     if (!file.exists()) {
@@ -71,18 +68,18 @@ bool SettingsStore::open(QString *error)
     }
 
     m_root = doc.object();
-    m_root.insert(key(kSchemaVersionKey), kSchemaVersion);
+    m_root.insert(key("schemaVersion"), kSchemaVersion);
     return true;
 }
 
-QByteArray SettingsStore::windowGeometry() const
+QJsonValue SettingsStore::value(const QString &name) const
 {
-    return QByteArray::fromBase64(m_root.value(key(kWindowGeometryKey)).toString().toLatin1());
+    return m_root.value(name);
 }
 
-void SettingsStore::setWindowGeometry(const QByteArray &geometry)
+void SettingsStore::setValue(const QString &name, const QJsonValue &value)
 {
-    m_root.insert(key(kWindowGeometryKey), QString::fromLatin1(geometry.toBase64()));
+    m_root.insert(name, value);
 }
 
 bool SettingsStore::save(QString *error) const
