@@ -5,6 +5,7 @@
 #include <QAction>
 #include <QFileDialog>
 #include <QMenu>
+#include <QMenuBar>
 #include <QMessageBox>
 #include <QSignalBlocker>
 

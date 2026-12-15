@@ -1,5 +1,9 @@
 # 变更记录
 
+## 1.3.4 — 2026-12-16
+
+- 修复 `MainWindowTools.cpp` 缺少 `<QMenuBar>` 头文件导致编译失败
+
 ## 1.3.3 — 2026-12-16
 
 - M5 批次 2：新增 `domain::MimeApps`（编辑 `mimeapps.list` 的 `[Default Applications]` `inode/directory`，保留其余段与键）与 `platform::DefaultFileManager`（`~/.config/mimeapps.list` 原子读写，注册/撤销默认文件管理器）
