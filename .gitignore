@@ -1,0 +1,22 @@
+# 凭据：token.txt 放在项目根目录，绝不入库
+token.txt
+.gh_token
+*.token
+
+# 构建产物
+/build/
+/build-*/
+/cmake-build-*/
+compile_commands.json
+*.user
+
+# Python 脚本缓存
+__pycache__/
+*.pyc
+
+# 编辑器 / 系统
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db

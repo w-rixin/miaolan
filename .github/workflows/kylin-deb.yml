@@ -1,0 +1,188 @@
+# =============================================================================
+# 秒览（miaolan）· 麒麟构建 —— 沿用 miaosou 已验证的 focal 基线
+# =============================================================================
+# 触发：push main / 推 kylin-deb-* 标签 / PR / 手动 Run workflow
+# 产物：Actions → 本 run → Artifacts → miaolan-arm64-deb
+#
+# 🔴 为什么用「ubuntu-22.04-arm 机器 + ubuntu:20.04 容器」：
+#    目标麒麟 V10 SP3 是 focal(20.04) 底：glibc 2.31 + OpenSSL 1.1.1 + Qt 5.12。
+#    在 jammy(22.04) 上直接编，产物引用 GLIBC_2.34+ 符号，装到麒麟上
+#    启动即崩（"version `GLIBC_2.34' not found"）。整个 job 进 focal 容器编译，
+#    产物天然对齐目标机基线，再由 scripts/check-kylin-abi.sh 硬闸二次确认。
+#
+# 两个 job 都在同一个 focal 容器跑：
+#   verify-x64        x86_64 快速验证：规范检查 → 编译 → ctest
+#   kylin-arm64-deb   ARM64 正式产物：编译 → ctest → ABI 闸门 → CPack deb → artifact
+# =============================================================================
+
+name: 秒览构建
+
+on:
+  push:
+    branches: [main]
+    tags: ['kylin-deb-*']
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify-x64:
+    name: 编译检查与测试 (x86_64 / focal 容器)
+    runs-on: ubuntu-22.04
+    container:
+      image: ubuntu:20.04
+      options: --user root
+    timeout-minutes: 30
+    steps:
+      - name: 安装工具链（focal 容器）
+        shell: bash
+        run: |
+          export DEBIAN_FRONTEND=noninteractive
+          apt_update_ok=0
+          for attempt in 1 2 3; do
+            if apt-get update -o Acquire::Retries=3; then apt_update_ok=1; break; fi
+            echo "::warning::[apt] update 第 ${attempt} 次失败，5s 后重试"
+            sleep 5
+          done
+          if [ "${apt_update_ok}" -eq 0 ]; then
+            echo "::warning::[apt] 默认源失败，切换 old-releases 源重试"
+            sed -i -e 's|http://archive.ubuntu.com|http://old-releases.ubuntu.com|g' \
+                   -e 's|http://security.ubuntu.com|http://old-releases.ubuntu.com|g' \
+                   -e 's|http://ports.ubuntu.com|http://old-releases.ubuntu.com|g' \
+                   /etc/apt/sources.list
+            for attempt in 1 2 3; do
+              if apt-get update -o Acquire::Retries=3; then apt_update_ok=1; break; fi
+              echo "::warning::[apt] old-releases 第 ${attempt} 次失败"
+              sleep 5
+            done
+          fi
+          [ "${apt_update_ok}" -eq 1 ] || { echo "::error::[apt] apt-get update 全部失败"; exit 1; }
+
+          apt_install_ok=0
+          for attempt in 1 2; do
+            if apt-get install -y --no-install-recommends \
+              build-essential cmake pkg-config git file binutils python3 xz-utils \
+              qtbase5-dev; then apt_install_ok=1; break; fi
+            echo "::warning::[apt] install 第 ${attempt} 次失败，5s 后重试"
+            sleep 5
+          done
+          [ "${apt_install_ok}" -eq 1 ] || { echo "::error::[apt] apt-get install 失败"; exit 1; }
+
+          echo "===== 基线（必须是 glibc 2.31 / CMake 3.16）====="
+          ldd --version | sed -n '1p'
+          cmake --version | sed -n '1p'
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: 规范检查（行数 / 分层依赖）
+        shell: bash
+        run: |
+          python3 scripts/check-source-limits.py
+          python3 scripts/check-includes.py
+
+      - name: 配置与编译
+        shell: bash
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build -j"$(nproc)"
+
+      - name: 单元测试
+        shell: bash
+        run: |
+          cd build
+          ctest --output-on-failure
+
+  kylin-arm64-deb:
+    name: 麒麟 arm64 deb (focal / glibc 2.31)
+    runs-on: ubuntu-22.04-arm
+    container:
+      image: ubuntu:20.04
+      options: --user root
+    timeout-minutes: 60
+    steps:
+      - name: 安装工具链（focal 容器）
+        shell: bash
+        run: |
+          export DEBIAN_FRONTEND=noninteractive
+          apt_update_ok=0
+          for attempt in 1 2 3; do
+            if apt-get update -o Acquire::Retries=3; then apt_update_ok=1; break; fi
+            echo "::warning::[apt] update 第 ${attempt} 次失败，5s 后重试"
+            sleep 5
+          done
+          if [ "${apt_update_ok}" -eq 0 ]; then
+            echo "::warning::[apt] 默认源失败，切换 old-releases 源重试"
+            sed -i -e 's|http://archive.ubuntu.com|http://old-releases.ubuntu.com|g' \
+                   -e 's|http://security.ubuntu.com|http://old-releases.ubuntu.com|g' \
+                   -e 's|http://ports.ubuntu.com|http://old-releases.ubuntu.com|g' \
+                   /etc/apt/sources.list
+            for attempt in 1 2 3; do
+              if apt-get update -o Acquire::Retries=3; then apt_update_ok=1; break; fi
+              echo "::warning::[apt] old-releases 第 ${attempt} 次失败"
+              sleep 5
+            done
+          fi
+          [ "${apt_update_ok}" -eq 1 ] || { echo "::error::[apt] apt-get update 全部失败"; exit 1; }
+
+          apt_install_ok=0
+          for attempt in 1 2; do
+            if apt-get install -y --no-install-recommends \
+              build-essential cmake pkg-config git file binutils python3 xz-utils \
+              qtbase5-dev; then apt_install_ok=1; break; fi
+            echo "::warning::[apt] install 第 ${attempt} 次失败，5s 后重试"
+            sleep 5
+          done
+          [ "${apt_install_ok}" -eq 1 ] || { echo "::error::[apt] apt-get install 失败"; exit 1; }
+
+          echo "===== 基线（必须是 glibc 2.31 / CMake 3.16）====="
+          ldd --version | sed -n '1p'
+          cmake --version | sed -n '1p'
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: 规范检查（行数 / 分层依赖）
+        shell: bash
+        run: |
+          python3 scripts/check-source-limits.py
+          python3 scripts/check-includes.py
+
+      - name: 配置与编译
+        shell: bash
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build -j"$(nproc)"
+
+      - name: 单元测试
+        shell: bash
+        run: |
+          cd build
+          ctest --output-on-failure
+
+      - name: ABI 硬闸（glibc <= 2.31 / 无 OpenSSL 3 / ldd 全解析）
+        shell: bash
+        run: bash scripts/check-kylin-abi.sh build/miaolan
+
+      - name: CPack 打包 deb
+        shell: bash
+        run: |
+          cd build
+          cpack -G DEB
+          ls -lh ./*.deb
+
+      - name: 校验 deb 字段
+        shell: bash
+        run: |
+          DEB="$(ls build/*.deb | head -1)"
+          echo "deb: ${DEB}"
+          dpkg-deb -f "${DEB}" Package Version Architecture Depends
+
+      - name: 上传 deb 产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: miaolan-arm64-deb
+          path: build/*.deb

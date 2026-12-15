@@ -1,0 +1,3 @@
+#pragma once
+
+#define MIAOLAN_VERSION "@PROJECT_VERSION@"

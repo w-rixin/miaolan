@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=秒览
+Name[en]=Miaolan
+GenericName=文件管理器
+GenericName[en]=File Manager
+Comment=银河麒麟双栏文件管理器
+Comment[en]=Dual-pane file manager for Kylin
+Exec=miaolan %F
+Icon=miaolan
+Terminal=false
+Categories=Utility;FileManager;
+MimeType=inode/directory;
+Keywords=秒览;文件;文件管理;资源管理器;双栏;
+StartupNotify=true
