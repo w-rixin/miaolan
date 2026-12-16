@@ -63,10 +63,8 @@ ChecksumDialog::ChecksumDialog(const QString &path, QWidget *parent)
 
 void ChecksumDialog::recompute()
 {
-    const QFileInfo info(m_path);
     m_error.clear();
-    m_ok = commands::FileActions::checksums(m_path, &m_values, &m_error);
-    m_checks = infra::checkSidecars(m_path, m_values);
+    m_ok = commands::FileActions::checksums(m_path, &m_values, &m_checks, &m_error);
     render();
 }
 
