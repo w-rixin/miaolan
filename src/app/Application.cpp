@@ -9,6 +9,7 @@
 #include "commands/LayoutController.h"
 #include "commands/MetadataController.h"
 #include "commands/QuickSearchController.h"
+#include "commands/RemoteController.h"
 #include "commands/ScriptController.h"
 #include "commands/SearchPresetController.h"
 #include "commands/SendToController.h"
@@ -130,6 +131,8 @@ int Application::run()
     m_script =
         std::make_unique<commands::ScriptController>(m_commands.get(), m_workspace.get());
     m_sync = std::make_unique<commands::SyncController>(m_engine.get());
+    m_remote = std::make_unique<commands::RemoteController>(m_settings.get());
+    m_remote->load();
 
     QString dataBase = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
     if (dataBase.isEmpty()) {
@@ -160,7 +163,7 @@ int Application::run()
                                   m_appearance.get(), m_integration.get(),
                                   m_shortcuts.get(), m_toolbarCustom.get(), m_layouts.get(),
                                   m_sendTo.get(), m_globalHotkey.get(), m_fileTypes.get(),
-                                  m_script.get(), m_sync.get());
+                                  m_script.get(), m_sync.get(), m_remote.get());
     // 快捷键/工具栏覆盖须在主窗口注册完全部命令后载入：命令表补齐后校验才完整。
     m_toolbarCustom->load();
     m_shortcuts->load();

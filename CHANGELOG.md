@@ -1,5 +1,16 @@
 # 变更记录
 
+## 1.5.9 — 2026-12-16
+
+- M6 批次 3：SFTP / FTP 远程连接（连接配置、加密凭据、远程浏览与上传下载）
+  - 新增 `domain::RemoteModels` / `RemotePaths`：协议（FTP / FTPS 显式 TLS / SFTP）、连接配置规范化校验（名称、主机含协议前缀/IPv6/端口、用户名、绝对路径、列表编码 UTF-8/GB18030）与 JSON 转换；远程路径规范化与安全文件名校验、URL 生成（默认端口省略、路径百分号编码）
+  - 新增 `services::CredentialStore`：密码保险箱（32 字节随机密钥 + AES-256-CBC 加密 `credentials.dat`，文件权限 0600，配置与日志不落明文）
+  - 新增 `services::RemoteClient` / `RemoteListing`：基于 libcurl 的目录列表（FTP/FTPS 优先 MLSD、失败回退 LIST，SFTP 目录列表）、文件下载（QSaveFile 原子写入）与上传；解析 MLSD / Unix ls -l / DOS 风格列表并支持 GB18030 文件名
+  - 新增 `commands::RemoteController`：连接配置存 `remote/connections`（最多 50 条，同名/校验失败返回中文错误，写入失败回滚）；增删改时同步维护加密密码（支持保留、替换、清除）；列表/下载/上传在后台线程执行，结果经信号回到主线程，附带忙碌状态
+  - 新增「工具 → 远程连接…」`RemoteDialog`：左侧管理连接（新建/保存/删除、协议/主机/端口/用户名/密码/记住密码/编码/初始路径），右侧浏览远程目录（前往、上级、刷新、双击进入）、多选下载到本地当前目录、上传本地文件到当前远程目录
+  - 构建/打包：引入 `libcurl` 与 `OpenSSL::Crypto` 依赖；CI focal 容器安装 `libcurl4-openssl-dev libssl-dev`；deb 依赖追加 `libcurl4, libssl1.1`
+  - 新增 `tests/unit/test_remote`（第 20 套）：协议与路径/URL 规则、连接校验与 JSON 容错、凭据加密存取与损坏回退、控制器增删改与持久化、写盘失败回滚、三种目录列表解析（含 GB18030）、请求快速失败
+
 ## 1.5.8 — 2026-12-16
 
 - 修复 `QuickSearchPanel.cpp` 未包含 `commands/SearchPresetController.h` 导致 `m_presets->recordHistory` 编译失败

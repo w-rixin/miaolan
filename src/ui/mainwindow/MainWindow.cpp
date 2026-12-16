@@ -2,6 +2,7 @@
 
 #include "commands/CommandRegistry.h"
 #include "commands/QuickSearchController.h"
+#include "commands/RemoteController.h"
 #include "commands/SearchPresetController.h"
 #include "commands/WorkspaceController.h"
 #include "ui/pane/PaneWidget.h"
@@ -38,7 +39,7 @@ MainWindow::MainWindow(commands::WorkspaceController *workspace,
                        commands::GlobalHotkeyController *globalHotkey,
                        commands::FileTypeController *fileTypes,
                        commands::ScriptController *script, commands::SyncController *sync,
-                       QWidget *parent)
+                       commands::RemoteController *remote, QWidget *parent)
     : QMainWindow(parent),
       m_workspace(workspace),
       m_commands(commands),
@@ -54,7 +55,8 @@ MainWindow::MainWindow(commands::WorkspaceController *workspace,
       m_globalHotkey(globalHotkey),
       m_fileTypes(fileTypes),
       m_script(script),
-      m_sync(sync)
+      m_sync(sync),
+      m_remote(remote)
 {
     setWindowTitle(tr("秒览"));
     resize(1200, 760);

@@ -18,6 +18,8 @@ endif()
 find_package(Qt5 5.12 REQUIRED COMPONENTS Core Gui Widgets Network)
 find_package(LibArchive REQUIRED)
 find_package(SQLite3 REQUIRED)
+find_package(CURL REQUIRED)
+find_package(OpenSSL REQUIRED)
 # 脚本扩展（M5 评估）：默认关闭；开启时依赖 Qt5Qml 的 QJSEngine（可选高级功能）。
 option(MIAOLAN_ENABLE_SCRIPTING "启用 QJSEngine 脚本扩展（需 Qt5Qml 开发包）" OFF)
 if(MIAOLAN_ENABLE_SCRIPTING)
@@ -53,6 +55,8 @@ add_library(miaolan_core STATIC
     src/commands/PaneControllerState.cpp
     src/commands/PreviewController.cpp
     src/commands/QuickSearchController.cpp
+    src/commands/RemoteController.cpp
+    src/commands/RemoteControllerTransfer.cpp
     src/commands/ScriptController.cpp
     src/commands/SearchPresetController.cpp
     src/commands/SyncController.cpp
@@ -69,6 +73,8 @@ add_library(miaolan_core STATIC
     src/domain/MimeApps.cpp
     src/domain/NavigationHistory.cpp
     src/domain/PaneState.cpp
+    src/domain/RemoteModels.cpp
+    src/domain/RemotePaths.cpp
     src/domain/Rename.cpp
     src/domain/Selection.cpp
     src/domain/SearchPreset.cpp
@@ -121,6 +127,9 @@ add_library(miaolan_core STATIC
     src/services/search/SearchEngine.cpp
     src/services/search/SearchFilter.cpp
     src/services/search/SearchService.cpp
+    src/services/remote/CredentialStore.cpp
+    src/services/remote/RemoteClient.cpp
+    src/services/remote/RemoteListing.cpp
     src/services/rename/RenameTemplate.cpp
     src/services/settings/ConfigTransfer.cpp
     src/services/sync/DirectoryComparer.cpp
@@ -137,6 +146,9 @@ add_library(miaolan_core STATIC
     src/ui/dialogs/MetadataDialog.cpp
     src/ui/dialogs/OpenWithDialog.cpp
     src/ui/dialogs/PropertiesDialog.cpp
+    src/ui/dialogs/RemoteDialog.cpp
+    src/ui/dialogs/RemoteDialogForm.cpp
+    src/ui/dialogs/RemoteDialogActions.cpp
     src/ui/dialogs/SendTargetsDialog.cpp
     src/ui/dialogs/ToolbarSettingsDialog.cpp
     src/ui/dialogs/RecursiveFindDialog.cpp
@@ -186,11 +198,12 @@ target_include_directories(miaolan_core PUBLIC
     "${CMAKE_CURRENT_BINARY_DIR}/generated"
     ${LibArchive_INCLUDE_DIRS}
     ${SQLite3_INCLUDE_DIRS}
+    ${CURL_INCLUDE_DIRS}
 )
 target_include_directories(miaolan_core PRIVATE ${XCB_INCLUDE_DIRS})
 target_compile_options(miaolan_core PRIVATE -Wall -Wextra -Wpedantic -Wshadow -Werror ${XCB_CFLAGS_OTHER})
 target_link_libraries(miaolan_core PUBLIC Qt5::Core Qt5::Gui Qt5::Widgets Qt5::Network
-                      ${LibArchive_LIBRARIES} ${SQLite3_LIBRARIES})
+                      ${LibArchive_LIBRARIES} ${SQLite3_LIBRARIES} CURL::libcurl OpenSSL::Crypto)
 target_link_libraries(miaolan_core PRIVATE ${XCB_LIBRARIES})
 if(MIAOLAN_ENABLE_SCRIPTING)
     target_compile_definitions(miaolan_core PRIVATE MIAOLAN_ENABLE_SCRIPTING=1)
@@ -279,6 +292,10 @@ if(BUILD_TESTING)
     add_executable(test_searchpreset tests/unit/test_searchpreset.cpp)
     target_link_libraries(test_searchpreset PRIVATE miaolan_core Qt5::Test)
     add_test(NAME searchpreset COMMAND test_searchpreset)
+
+    add_executable(test_remote tests/unit/test_remote.cpp)
+    target_link_libraries(test_remote PRIVATE miaolan_core Qt5::Test)
+    add_test(NAME remote COMMAND test_remote)
 endif()
 
 include(cmake/MiaolanPackaging.cmake)

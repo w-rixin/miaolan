@@ -23,6 +23,7 @@ class IntegrationController;
 class LayoutController;
 class MetadataController;
 class QuickSearchController;
+class RemoteController;
 class ScriptController;
 class SearchPresetController;
 class SendToController;
@@ -83,6 +84,7 @@ private:
     std::unique_ptr<commands::FileTypeController> m_fileTypes;
     std::unique_ptr<commands::ScriptController> m_script;
     std::unique_ptr<commands::SyncController> m_sync;
+    std::unique_ptr<commands::RemoteController> m_remote;
     std::unique_ptr<services::Favorites> m_favorites;
     std::unique_ptr<commands::CommandRegistry> m_commands;
     std::unique_ptr<commands::WorkspaceController> m_workspace;

@@ -4,6 +4,7 @@
 #include "commands/GlobalHotkeyController.h"
 #include "commands/IntegrationController.h"
 #include "commands/PaneController.h"
+#include "commands/RemoteController.h"
 #include "commands/ScriptController.h"
 #include "commands/SendToController.h"
 #include "commands/SyncController.h"
@@ -12,6 +13,7 @@
 #include "domain/TabState.h"
 #include "ui/dialogs/FileTypeSettingsDialog.h"
 #include "ui/dialogs/GlobalHotkeyDialog.h"
+#include "ui/dialogs/RemoteDialog.h"
 #include "ui/dialogs/ScriptDialog.h"
 #include "ui/dialogs/SendTargetsDialog.h"
 #include "ui/dialogs/SyncDialog.h"
@@ -49,6 +51,9 @@ void MainWindow::registerToolsMenu()
     QAction *syncAction = toolsMenu->addAction(tr("双栏同步…"));
     syncAction->setToolTip(tr("比较左右面板当前目录的差异，勾选后同步复制"));
     connect(syncAction, &QAction::triggered, this, &MainWindow::openSyncDialog);
+    QAction *remoteAction = toolsMenu->addAction(tr("远程连接…"));
+    remoteAction->setToolTip(tr("通过 FTP / FTPS / SFTP 浏览远程目录并下载或上传文件"));
+    connect(remoteAction, &QAction::triggered, this, &MainWindow::openRemoteDialog);
     toolsMenu->addSeparator();
 
     m_sendToMenu = toolsMenu->addMenu(tr("发送到(&D)"));
@@ -238,6 +243,23 @@ void MainWindow::openSyncDialog()
     }
     SyncDialog dialog(m_sync, left->currentTab().path, right->currentTab().path, this);
     dialog.exec();
+}
+
+void MainWindow::openRemoteDialog()
+{
+    if (!m_remote) {
+        return;
+    }
+    QString localDir;
+    if (commands::PaneController *pane = activePane()) {
+        localDir = pane->currentTab().path;
+    }
+    if (localDir.isEmpty()) {
+        localDir = commands::RemoteController::defaultDownloadDir();
+    }
+    RemoteDialog dialog(m_remote, localDir, this);
+    dialog.exec();
+    refreshPanesForFileTypes();
 }
 
 } // namespace ui

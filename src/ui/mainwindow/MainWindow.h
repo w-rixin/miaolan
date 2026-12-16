@@ -29,6 +29,7 @@ class LayoutController;
 class PaneController;
 class QuickSearchController;
 class ScriptController;
+class RemoteController;
 class SearchPresetController;
 class SendToController;
 class ShortcutController;
@@ -61,7 +62,8 @@ public:
                commands::LayoutController *layouts, commands::SendToController *sendTo,
                commands::GlobalHotkeyController *globalHotkey,
                commands::FileTypeController *fileTypes, commands::ScriptController *script,
-               commands::SyncController *sync, QWidget *parent = nullptr);
+               commands::SyncController *sync, commands::RemoteController *remote,
+               QWidget *parent = nullptr);
 
     // 唤起到前台：最小化则还原，隐藏则显示，并置前激活。
     void bringToFront();
@@ -119,6 +121,7 @@ private:
     void openFileTypeSettings();
     void openScriptDialog();
     void openSyncDialog();
+    void openRemoteDialog();
     void refreshPanesForFileTypes();
     void searchInCurrentFolder();
     void showRecursiveFind();
@@ -157,6 +160,7 @@ private:
     commands::FileTypeController *m_fileTypes = nullptr;
     commands::ScriptController *m_script = nullptr;
     commands::SyncController *m_sync = nullptr;
+    commands::RemoteController *m_remote = nullptr;
     QHash<QString, QAction *> m_commandActions;
     QList<QAction *> m_toolBarSeparators;
     QToolBar *m_toolBar = nullptr;

@@ -19,7 +19,7 @@ set(CPACK_DEBIAN_PACKAGE_PRIORITY "optional")
 set(CPACK_DEBIAN_PACKAGE_HOMEPAGE "https://github.com/w-rixin/miaolan")
 # 只列 focal / 麒麟 V10 确实存在的包名（focal 是 libqt5*5a，不是 noble 的 t64 包）
 set(CPACK_DEBIAN_PACKAGE_DEPENDS
-    "libc6 (>= 2.31), libqt5core5a, libqt5gui5, libqt5widgets5, libqt5network5, libarchive13, libsqlite3-0, libxcb1, libxcb-keysyms1")
+    "libc6 (>= 2.31), libqt5core5a, libqt5gui5, libqt5widgets5, libqt5network5, libarchive13, libsqlite3-0, libxcb1, libxcb-keysyms1, libcurl4, libssl1.1")
 # 脚本扩展为可选编译开关：仅在开启时依赖 QtQml（与默认打包解耦）。
 if(MIAOLAN_ENABLE_SCRIPTING)
     string(APPEND CPACK_DEBIAN_PACKAGE_DEPENDS ", libqt5qml5")
