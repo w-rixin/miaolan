@@ -1,5 +1,16 @@
 # 变更记录
 
+## 1.7.2 — 2026-12-16
+
+- 延续计划第 1 项：远程传输增强
+  - 整目录递归上传/下载：新增 `services::RemoteTransfer`（`download` / `upload` / `lookup`），按父目录列表识别远程路径类型，目录递归建目录并逐文件传输；目录层级上限 32；单个子项失败累计计数不中断其余传输；可注入远程操作实现用于离线测试
+  - 断点续传：`RemoteClient::download` 改用 `.part` 临时文件并支持 `CURLOPT_RESUME_FROM_LARGE` 从已完成偏移续传，成功后再原子落盘；失败保留 `.part` 供下次继续，续传失败自动清除临时文件从头重试一次；`RemoteClient::upload` 按远程已有文件大小设置续传偏移，失败回退完整重传
+  - 传输进度：`RemoteClient::download/upload` 增加进度回调（`CURLOPT_XFERINFOFUNCTION`）；`RemoteController` 新增 `transferProgress` 信号（约 120ms 节流），远程面板状态行实时显示「传输中：项目 百分比」
+  - 远程↔远程复制：`RemoteController::copyRemoteEntries` 经本地临时目录中转（先下载后上传），支持多选与目录；远程面板右键新增「复制到对面远程面板」，双栏拖拽支持远程→远程复制与目录拖放
+  - 上传/下载放开目录：移除「文件夹暂不支持上传/下载/远程间直传」限制；远程右键新增「上传文件夹到此目录…」；剪贴板粘贴与「上传所选到远程面板」支持文件夹；拖拽本地混合多连接远程项按连接分组下载
+  - 拆分 `RemoteClientTransfer.cpp` / `RemoteControllerCopy.cpp` / `PaneWidgetRemoteUpload.cpp`，抽出 `RemoteClientSupport.h` 共享 libcurl 辅助
+  - 扩展 `tests/unit/test_remote`：内存远程树验证递归下载/上传、进度标签、失败计数、目录创建失败、断点续传与复制参数校验
+
 ## 1.7.1 — 2026-12-16
 
 - 修正 `test_remoteindex.cpp` 子目录读取失败用例：传入默认排除规则，使期望条目与非排除场景一致

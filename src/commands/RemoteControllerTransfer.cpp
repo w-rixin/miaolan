@@ -2,13 +2,16 @@
 
 #include "infra/Runnable.h"
 #include "services/remote/RemoteClient.h"
+#include "services/remote/RemoteTransfer.h"
 #include "services/settings/SettingsStore.h"
 
 #include <QCoreApplication>
-#include <QDir>
+#include <QElapsedTimer>
 #include <QFileInfo>
 #include <QMetaObject>
 #include <QPointer>
+
+#include <memory>
 
 namespace miaolan {
 namespace commands {
@@ -22,20 +25,53 @@ QString lastSegment(const QString &path)
     return slash >= 0 ? path.mid(slash + 1) : path;
 }
 
-QString transferMessage(int succeeded, int failed, const QString &firstError, bool upload)
+QString transferMessage(int files, int dirs, int failed, const QString &firstError, bool upload)
 {
     const QString verb = upload ? QCoreApplication::translate("RemoteController", "上传")
                                 : QCoreApplication::translate("RemoteController", "下载");
     if (failed == 0) {
+        if (dirs > 0) {
+            return QCoreApplication::translate("RemoteController", "已%1 %2 个文件，%3 个文件夹")
+                .arg(verb)
+                .arg(files)
+                .arg(dirs);
+        }
         return QCoreApplication::translate("RemoteController", "已%1 %2 个文件")
             .arg(verb)
-            .arg(succeeded);
+            .arg(files);
     }
     return QCoreApplication::translate("RemoteController", "已%1 %2 个文件，%3 个失败：%4")
         .arg(verb)
-        .arg(succeeded)
+        .arg(files)
         .arg(failed)
         .arg(firstError);
+}
+
+// 生成节流后的进度回调：由工作线程调用，经队列回到主线程发信号。
+services::RemoteTransferProgressFn throttledProgress(QPointer<RemoteController> guard,
+                                                      quint64 requestId,
+                                                      const QString &connectionId)
+{
+    auto timer = std::make_shared<QElapsedTimer>();
+    timer->start();
+    return [guard, requestId, connectionId, timer](qint64 done, qint64 total,
+                                                   const QString &label) {
+        if (!guard) {
+            return;
+        }
+        if (total > 0 && done < total && timer->elapsed() < 120) {
+            return;
+        }
+        timer->restart();
+        QMetaObject::invokeMethod(
+            guard.data(),
+            [guard, requestId, connectionId, label, done, total]() {
+                if (guard) {
+                    emit guard->transferProgress(requestId, connectionId, label, done, total);
+                }
+            },
+            Qt::QueuedConnection);
+    };
 }
 
 } // namespace
@@ -121,7 +157,6 @@ quint64 RemoteController::downloadRemote(const QString &connectionId,
         error = tr("本地目录不存在：%1").arg(localDir);
     }
     QStringList remoteList;
-    QStringList localList;
     if (error.isEmpty()) {
         for (const QString &raw : remotePaths) {
             QString path;
@@ -134,7 +169,6 @@ quint64 RemoteController::downloadRemote(const QString &connectionId,
                 break;
             }
             remoteList.append(path);
-            localList.append(QDir(localDir).filePath(name));
         }
     }
     if (!error.isEmpty() || !connection) {
@@ -153,36 +187,30 @@ quint64 RemoteController::downloadRemote(const QString &connectionId,
     const QString password = passwordFor(conn.id);
     beginRequest();
     QPointer<RemoteController> guard(this);
-    infra::runInPool([guard, requestId, conn, password, remoteList, localList]() {
-        int succeeded = 0;
-        int failed = 0;
-        QString firstError;
-        for (int i = 0; i < remoteList.size(); ++i) {
-            QString downloadError;
-            if (services::RemoteClient::download(conn, remoteList.at(i), localList.at(i), password,
-                                                 &downloadError)) {
-                ++succeeded;
-            } else {
-                ++failed;
-                if (firstError.isEmpty()) {
-                    firstError = downloadError;
-                }
-            }
+    const services::RemoteTransferProgressFn progress =
+        throttledProgress(guard, requestId, conn.id);
+    infra::runInPool([guard, requestId, conn, password, remoteList, localDir, progress]() {
+        services::RemoteTransferReport report;
+        for (const QString &remotePath : remoteList) {
+            services::RemoteTransfer::download(conn, password, remotePath, localDir, true,
+                                               progress, &report);
         }
         if (!guard) {
             return;
         }
         QMetaObject::invokeMethod(
             guard.data(),
-            [guard, requestId, conn, succeeded, failed, firstError]() {
+            [guard, requestId, conn, report]() {
                 if (!guard) {
                     return;
                 }
                 guard->endRequest();
+                const bool ok = report.failed == 0;
                 const QString message =
-                    transferMessage(succeeded, failed, firstError, false);
-                emit guard->transferFinished(requestId, conn.id, message, failed == 0,
-                                             failed == 0 ? QString() : firstError);
+                    transferMessage(report.files, report.directories, report.failed,
+                                    report.firstError, false);
+                emit guard->transferFinished(requestId, conn.id, message, ok,
+                                             ok ? QString() : report.firstError);
             },
             Qt::QueuedConnection);
     });
@@ -204,11 +232,10 @@ quint64 RemoteController::uploadRemote(const QString &connectionId, const QStrin
         // normalizeRemotePath 已写入中文错误
     }
     QStringList sourceList;
-    QStringList targetList;
     if (error.isEmpty()) {
         for (const QString &localPath : localPaths) {
             const QFileInfo info(localPath);
-            if (!info.exists() || !info.isFile()) {
+            if (!info.exists()) {
                 error = tr("本地文件不存在：%1").arg(localPath);
                 break;
             }
@@ -217,13 +244,7 @@ quint64 RemoteController::uploadRemote(const QString &connectionId, const QStrin
                 error = tr("文件名无效：%1").arg(name);
                 break;
             }
-            const QString target = domain::joinRemotePath(dir, name);
-            if (target.isEmpty()) {
-                error = tr("远程目标路径无效：%1").arg(remoteDir);
-                break;
-            }
             sourceList.append(localPath);
-            targetList.append(target);
         }
     }
     if (!error.isEmpty() || !connection) {
@@ -242,36 +263,30 @@ quint64 RemoteController::uploadRemote(const QString &connectionId, const QStrin
     const QString password = passwordFor(conn.id);
     beginRequest();
     QPointer<RemoteController> guard(this);
-    infra::runInPool([guard, requestId, conn, password, sourceList, targetList]() {
-        int succeeded = 0;
-        int failed = 0;
-        QString firstError;
-        for (int i = 0; i < sourceList.size(); ++i) {
-            QString uploadError;
-            if (services::RemoteClient::upload(conn, sourceList.at(i), targetList.at(i), password,
-                                               &uploadError)) {
-                ++succeeded;
-            } else {
-                ++failed;
-                if (firstError.isEmpty()) {
-                    firstError = uploadError;
-                }
-            }
+    const services::RemoteTransferProgressFn progress =
+        throttledProgress(guard, requestId, conn.id);
+    infra::runInPool([guard, requestId, conn, password, sourceList, dir, progress]() {
+        services::RemoteTransferReport report;
+        for (const QString &localPath : sourceList) {
+            services::RemoteTransfer::upload(conn, password, localPath, dir, true, progress,
+                                             &report);
         }
         if (!guard) {
             return;
         }
         QMetaObject::invokeMethod(
             guard.data(),
-            [guard, requestId, conn, succeeded, failed, firstError]() {
+            [guard, requestId, conn, report]() {
                 if (!guard) {
                     return;
                 }
                 guard->endRequest();
+                const bool ok = report.failed == 0;
                 const QString message =
-                    transferMessage(succeeded, failed, firstError, true);
-                emit guard->transferFinished(requestId, conn.id, message, failed == 0,
-                                             failed == 0 ? QString() : firstError);
+                    transferMessage(report.files, report.directories, report.failed,
+                                    report.firstError, true);
+                emit guard->transferFinished(requestId, conn.id, message, ok,
+                                             ok ? QString() : report.firstError);
             },
             Qt::QueuedConnection);
     });

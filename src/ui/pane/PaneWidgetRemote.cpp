@@ -10,6 +10,7 @@
 #include <QAction>
 #include <QFileDialog>
 #include <QInputDialog>
+#include <QLabel>
 #include <QLineEdit>
 #include <QMenu>
 #include <QMessageBox>
@@ -63,6 +64,21 @@ void PaneWidget::onRemoteTransferFinished(quint64 requestId, const QString &conn
     }
 }
 
+void PaneWidget::onRemoteTransferProgress(quint64 requestId, const QString &connectionId,
+                                          const QString &label, qint64 done, qint64 total)
+{
+    Q_UNUSED(connectionId);
+    if (!m_pendingRemote.contains(requestId) || !m_statusLabel) {
+        return;
+    }
+    QString percent;
+    if (total > 0) {
+        const qint64 value = qBound<qint64>(0, done * 100 / total, 100);
+        percent = QStringLiteral(" %1%").arg(value);
+    }
+    m_statusLabel->setText(tr("传输中：%1%2").arg(label, percent));
+}
+
 void PaneWidget::downloadRemoteNames(const QStringList &names, const QString &localDir)
 {
     commands::PaneController *ctrl = controller();
@@ -77,7 +93,7 @@ void PaneWidget::downloadRemoteNames(const QStringList &names, const QString &lo
     }
     QStringList remotePaths;
     for (const domain::FileEntry &entry : ctrl->entries()) {
-        if (!names.contains(entry.name) || entry.isDir) {
+        if (!names.contains(entry.name)) {
             continue;
         }
         const QString path = domain::joinRemotePath(currentPath, entry.name);
@@ -86,9 +102,7 @@ void PaneWidget::downloadRemoteNames(const QStringList &names, const QString &lo
         }
     }
     if (remotePaths.isEmpty()) {
-        QMessageBox::information(
-            this, tr("下载"),
-            tr("请选择要下载的文件；远程文件夹暂不支持整目录下载，请进入文件夹后选择其中的文件。"));
+        QMessageBox::information(this, tr("下载"), tr("请先选择要下载的文件或文件夹。"));
         return;
     }
     const quint64 requestId = remote->downloadRemote(connectionId, remotePaths, localDir);

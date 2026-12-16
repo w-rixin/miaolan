@@ -48,6 +48,9 @@ public:
                            const QString &localDir);
     quint64 uploadRemote(const QString &connectionId, const QStringList &localPaths,
                          const QString &remoteDir);
+    // 远程↔远程复制：经本地临时目录中转（先下载后上传），支持目录与多选。
+    quint64 copyRemoteEntries(const QString &sourceConnectionId, const QStringList &remotePaths,
+                              const QString &destConnectionId, const QString &destDir);
     // 远程目录操作：在 parentDir 下新建文件夹、重命名单个项目、删除文件与（空）文件夹。
     quint64 makeRemoteDirectory(const QString &connectionId, const QString &parentDir,
                                 const QString &name);
@@ -65,6 +68,9 @@ signals:
                       const QString &error);
     void transferFinished(quint64 requestId, const QString &connectionId, const QString &message,
                           bool ok, const QString &error);
+    // 传输/复制进度（已按 ~120ms 节流）：label 为当前项，total 为 0 表示大小未知。
+    void transferProgress(quint64 requestId, const QString &connectionId, const QString &label,
+                          qint64 done, qint64 total);
 
 private:
     bool persist(const QList<domain::RemoteConnection> &next, QString *error);

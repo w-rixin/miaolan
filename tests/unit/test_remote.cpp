@@ -2,12 +2,15 @@
 #include "domain/RemoteModels.h"
 #include "services/remote/CredentialStore.h"
 #include "services/remote/RemoteClient.h"
+#include "services/remote/RemoteTransfer.h"
 #include "services/settings/SettingsStore.h"
 
 #include <QDir>
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QMap>
+#include <QSet>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTextCodec>
@@ -56,6 +59,7 @@ private slots:
     void parseListing();
     void controllerRequestsFailFast();
     void actionsValidateAndFailFast();
+    void transferRecursion();
 };
 
 void TestRemote::protocolAndPaths()
@@ -675,6 +679,248 @@ void TestRemote::actionsValidateAndFailFast()
     QTRY_COMPARE(spy.count(), 1);
     QVERIFY(spy.at(0).at(4).toString().contains(QStringLiteral("根目录")));
 
+    QVERIFY(!controller.isBusy());
+}
+
+void TestRemote::transferRecursion()
+{
+    // 用内存远程目录树验证递归上传/下载、进度标签与失败计数。
+    const QMap<QString, QVector<RemoteEntry>> tree = {
+        {QStringLiteral("/"),
+         QVector<RemoteEntry>{{QStringLiteral("docs"), true, 0, 0},
+                              {QStringLiteral("top.txt"), false, 3, 0}}},
+        {QStringLiteral("/docs"),
+         QVector<RemoteEntry>{{QStringLiteral("a.txt"), false, 2, 0},
+                              {QStringLiteral("sub"), true, 0, 0}}},
+        {QStringLiteral("/docs/sub"),
+         QVector<RemoteEntry>{{QStringLiteral("b.txt"), false, 2, 0}}},
+    };
+    RemoteTransferOps ops;
+    ops.list = [tree](const RemoteConnection &, const QString &path, const QString &,
+                      QVector<RemoteEntry> *out, QString *error) {
+        const auto it = tree.constFind(path);
+        if (it == tree.constEnd()) {
+            if (error) {
+                *error = QStringLiteral("无此目录：%1").arg(path);
+            }
+            return false;
+        }
+        *out = it.value();
+        return true;
+    };
+    ops.download = [](const RemoteConnection &, const QString &remotePath, const QString &localPath,
+                      const QString &, bool, const RemoteProgressFn &progress, QString *error) {
+        if (remotePath.endsWith(QStringLiteral("b.txt")) || remotePath.endsWith(QStringLiteral("ghost"))) {
+            if (error) {
+                *error = QStringLiteral("下载失败项：%1").arg(remotePath);
+            }
+            return false;
+        }
+        QFile file(localPath);
+        if (!file.open(QIODevice::WriteOnly)) {
+            return false;
+        }
+        const QByteArray data = remotePath.toUtf8();
+        file.write(data);
+        file.close();
+        if (progress) {
+            progress(data.size(), data.size());
+        }
+        return true;
+    };
+    QMap<QString, QByteArray> uploaded;
+    QSet<QString> madeDirs;
+    ops.upload = [&uploaded](const RemoteConnection &, const QString &localPath,
+                             const QString &remotePath, const QString &, bool,
+                             const RemoteProgressFn &, QString *) {
+        QFile file(localPath);
+        if (!file.open(QIODevice::ReadOnly)) {
+            return false;
+        }
+        uploaded.insert(remotePath, file.readAll());
+        return true;
+    };
+    ops.makeDirectory = [&madeDirs](const RemoteConnection &, const QString &remotePath,
+                                    const QString &, QString *error) {
+        if (remotePath.contains(QStringLiteral("forbidden"))) {
+            if (error) {
+                *error = QStringLiteral("拒绝创建：%1").arg(remotePath);
+            }
+            return false;
+        }
+        madeDirs.insert(remotePath);
+        return true;
+    };
+
+    const RemoteConnection conn = makeConnection(QStringLiteral("fake"));
+    QTemporaryDir temp;
+    QVERIFY(temp.isValid());
+    const QString outDir = temp.path() + QStringLiteral("/out");
+    QVERIFY(QDir().mkpath(outDir));
+
+    // lookup：目录、文件与不存在的路径。
+    RemoteEntry entry;
+    bool found = false;
+    QString error;
+    QVERIFY(RemoteTransfer::lookup(conn, QString(), QStringLiteral("/docs"), ops, &entry, &found,
+                                   &error));
+    QVERIFY(found);
+    QVERIFY(entry.isDir);
+    QVERIFY(RemoteTransfer::lookup(conn, QString(), QStringLiteral("/docs/sub/b.txt"), ops, &entry,
+                                   &found, &error));
+    QVERIFY(found);
+    QVERIFY(!entry.isDir);
+    QCOMPARE(entry.size, qint64(2));
+    QVERIFY(RemoteTransfer::lookup(conn, QString(), QStringLiteral("/docs/ghost"), ops, &entry,
+                                   &found, &error));
+    QVERIFY(!found);
+
+    // 递归下载目录：成功、进度标签与目录/文件计数。
+    QStringList progressLabels;
+    QString lastLabel;
+    auto progress = [&](qint64, qint64, const QString &label) {
+        lastLabel = label;
+        if (!progressLabels.contains(label)) {
+            progressLabels.append(label);
+        }
+    };
+    RemoteTransferReport report;
+    QVERIFY(RemoteTransfer::download(conn, QString(), QStringLiteral("/docs"), outDir, true,
+                                     progress, &report, ops));
+    QCOMPARE(report.files, 2);
+    QCOMPARE(report.directories, 2);
+    QCOMPARE(report.failed, 0);
+    QVERIFY(QFileInfo::exists(outDir + QStringLiteral("/docs/a.txt")));
+    QVERIFY(QFileInfo::exists(outDir + QStringLiteral("/docs/sub/b.txt")));
+    QVERIFY(progressLabels.contains(QStringLiteral("docs/a.txt")));
+    QVERIFY(progressLabels.contains(QStringLiteral("docs/sub/b.txt")));
+
+    // 单文件下载。
+    RemoteTransferReport fileReport;
+    QVERIFY(RemoteTransfer::download(conn, QString(), QStringLiteral("/top.txt"), outDir, true,
+                                     progress, &fileReport, ops));
+    QCOMPARE(fileReport.files, 1);
+    QCOMPARE(fileReport.directories, 0);
+    QVERIFY(QFileInfo::exists(outDir + QStringLiteral("/top.txt")));
+
+    // 根目录与非法路径被拒绝；子项失败计数且不中断其他文件。
+    RemoteTransferReport badReport;
+    QVERIFY(!RemoteTransfer::download(conn, QString(), QStringLiteral("/"), outDir, true,
+                                      progress, &badReport, ops));
+    QCOMPARE(badReport.failed, 1);
+    QVERIFY(!RemoteTransfer::download(conn, QString(), QStringLiteral("/docs/../x"), outDir, true,
+                                      progress, &badReport, ops));
+    QCOMPARE(badReport.failed, 2);
+
+    RemoteTransferReport failReport;
+    const QString outDir2 = temp.path() + QStringLiteral("/out2");
+    QVERIFY(QDir().mkpath(outDir2));
+    QVERIFY(!RemoteTransfer::download(conn, QString(), QStringLiteral("/docs"), outDir2, true,
+                                      progress, &failReport, ops));
+    QCOMPARE(failReport.files, 1);
+    QCOMPARE(failReport.failed, 1);
+    QVERIFY(failReport.firstError.contains(QStringLiteral("b.txt")));
+    QVERIFY(QFileInfo::exists(outDir2 + QStringLiteral("/docs/a.txt")));
+
+    // 不存在的远程路径按文件处理并记录下载错误。
+    RemoteTransferReport ghostReport;
+    QVERIFY(!RemoteTransfer::download(conn, QString(), QStringLiteral("/docs/ghost"), outDir, true,
+                                      progress, &ghostReport, ops));
+    QCOMPARE(ghostReport.failed, 1);
+
+    // 递归上传目录：创建远程目录并逐个上传文件。
+    const QString srcDir = temp.path() + QStringLiteral("/src");
+    QVERIFY(QDir().mkpath(srcDir + QStringLiteral("/sub")));
+    QFile f1(srcDir + QStringLiteral("/f1.txt"));
+    QVERIFY(f1.open(QIODevice::WriteOnly));
+    f1.write("one");
+    f1.close();
+    QFile f2(srcDir + QStringLiteral("/sub/f2.txt"));
+    QVERIFY(f2.open(QIODevice::WriteOnly));
+    f2.write("two");
+    f2.close();
+    RemoteTransferReport uploadReport;
+    QVERIFY(RemoteTransfer::upload(conn, QString(), srcDir, QStringLiteral("/dest"), true,
+                                   progress, &uploadReport, ops));
+    QCOMPARE(uploadReport.directories, 2);
+    QCOMPARE(uploadReport.files, 2);
+    QCOMPARE(uploadReport.failed, 0);
+    QVERIFY(madeDirs.contains(QStringLiteral("/dest/src")));
+    QVERIFY(madeDirs.contains(QStringLiteral("/dest/src/sub")));
+    QCOMPARE(uploaded.value(QStringLiteral("/dest/src/f1.txt")), QByteArray("one"));
+    QCOMPARE(uploaded.value(QStringLiteral("/dest/src/sub/f2.txt")), QByteArray("two"));
+
+    // 单文件上传。
+    RemoteTransferReport singleUpload;
+    QVERIFY(RemoteTransfer::upload(conn, QString(), srcDir + QStringLiteral("/f1.txt"),
+                                   QStringLiteral("/dest"), true, progress, &singleUpload, ops));
+    QCOMPARE(singleUpload.files, 1);
+    QVERIFY(uploaded.contains(QStringLiteral("/dest/f1.txt")));
+
+    // 远程建目录失败：记录失败并停止该子树。
+    RemoteTransferReport forbidden;
+    QVERIFY(!RemoteTransfer::upload(conn, QString(), srcDir, QStringLiteral("/forbidden"), true,
+                                    progress, &forbidden, ops));
+    QCOMPARE(forbidden.failed, 1);
+    QVERIFY(forbidden.firstError.contains(QStringLiteral("forbidden")));
+
+    // 上传不存在路径与远程非法目标。
+    RemoteTransferReport invalid;
+    QVERIFY(!RemoteTransfer::upload(conn, QString(), temp.path() + QStringLiteral("/nope"),
+                                    QStringLiteral("/dest"), true, progress, &invalid, ops));
+    QCOMPARE(invalid.failed, 1);
+    QVERIFY(!RemoteTransfer::upload(conn, QString(), srcDir + QStringLiteral("/f1.txt"),
+                                    QStringLiteral("/a/../b"), true, progress, &invalid, ops));
+    QCOMPARE(invalid.failed, 2);
+
+    // 客户端断点续传/进度参数校验：不触网即返回中文错误。
+    RemoteConnection broken = makeConnection(QStringLiteral("broken"));
+    broken.host.clear();
+    error.clear();
+    QVERIFY(!RemoteClient::download(broken, QStringLiteral("/a.txt"),
+                                    temp.path() + QStringLiteral("/x"), QString(), &error, true));
+    QVERIFY(error.contains(QStringLiteral("主机")));
+    error.clear();
+    QVERIFY(!RemoteClient::upload(broken, srcDir + QStringLiteral("/f1.txt"),
+                                  QStringLiteral("/a.txt"), QString(), &error, true));
+    QVERIFY(error.contains(QStringLiteral("主机")));
+    error.clear();
+    QVERIFY(!RemoteClient::upload(conn, temp.path() + QStringLiteral("/nope.txt"),
+                                  QStringLiteral("/a.txt"), QString(), &error, true));
+    QVERIFY(error.contains(QStringLiteral("本地文件不存在")));
+    error.clear();
+    QVERIFY(!RemoteClient::download(conn, QStringLiteral("/a/../b"),
+                                    temp.path() + QStringLiteral("/x"), QString(), &error, true));
+    QVERIFY(error.contains(QStringLiteral("..")));
+
+    // 远程↔远程复制的参数校验（异步报错）。
+    SettingsStore settings(temp.path() + QStringLiteral("/cfg"));
+    QVERIFY(settings.open(&error));
+    RemoteController controller(&settings);
+    controller.load();
+    QVERIFY(controller.addConnection(makeConnection(QStringLiteral("源")), QString(), &error));
+    QVERIFY(controller.addConnection(makeConnection(QStringLiteral("目标")), QString(), &error));
+    const QString firstId = controller.connections().at(0).id;
+    const QString secondId = controller.connections().at(1).id;
+    QSignalSpy copySpy(&controller, &RemoteController::transferFinished);
+    controller.copyRemoteEntries(QStringLiteral("missing"), QStringList{QStringLiteral("/a")},
+                                 secondId, QStringLiteral("/pub"));
+    QTRY_COMPARE(copySpy.count(), 1);
+    QVERIFY(copySpy.at(0).at(4).toString().contains(QStringLiteral("未找到")));
+    copySpy.clear();
+    controller.copyRemoteEntries(firstId, QStringList(), secondId, QStringLiteral("/pub"));
+    QTRY_COMPARE(copySpy.count(), 1);
+    QVERIFY(copySpy.at(0).at(4).toString().contains(QStringLiteral("未选择")));
+    copySpy.clear();
+    controller.copyRemoteEntries(firstId, QStringList{QStringLiteral("/")}, secondId,
+                                 QStringLiteral("/pub"));
+    QTRY_COMPARE(copySpy.count(), 1);
+    QVERIFY(copySpy.at(0).at(4).toString().contains(QStringLiteral("无效")));
+    copySpy.clear();
+    controller.copyRemoteEntries(firstId, QStringList{QStringLiteral("/a.txt")}, secondId,
+                                 QStringLiteral("/a/../b"));
+    QTRY_COMPARE(copySpy.count(), 1);
+    QVERIFY(copySpy.at(0).at(4).toString().contains(QStringLiteral("..")));
     QVERIFY(!controller.isBusy());
 }
 

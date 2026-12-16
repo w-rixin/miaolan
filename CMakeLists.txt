@@ -61,6 +61,7 @@ add_library(miaolan_core STATIC
     src/commands/QuickSearchControllerRemote.cpp
     src/commands/RemoteController.cpp
     src/commands/RemoteControllerActions.cpp
+    src/commands/RemoteControllerCopy.cpp
     src/commands/RemoteControllerTransfer.cpp
     src/commands/ScriptController.cpp
     src/commands/SearchPresetController.cpp
@@ -142,6 +143,8 @@ add_library(miaolan_core STATIC
     src/services/remote/CredentialStore.cpp
     src/services/remote/RemoteClient.cpp
     src/services/remote/RemoteClientOps.cpp
+    src/services/remote/RemoteClientTransfer.cpp
+    src/services/remote/RemoteTransfer.cpp
     src/services/remote/RemoteListing.cpp
     src/services/rename/RenameTemplate.cpp
     src/services/settings/ConfigTransfer.cpp
@@ -199,6 +202,7 @@ add_library(miaolan_core STATIC
     src/ui/pane/PaneWidgetPreview.cpp
     src/ui/pane/PaneWidgetRemote.cpp
     src/ui/pane/PaneWidgetRemoteActions.cpp
+    src/ui/pane/PaneWidgetRemoteUpload.cpp
     src/ui/pane/PaneWidgetState.cpp
     src/ui/preview/PreviewPanel.cpp
     src/ui/quicksearch/QuickSearchPanel.cpp

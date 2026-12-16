@@ -204,6 +204,8 @@ void PaneWidget::connectSignals()
             m_workspace ? m_workspace->remoteController() : nullptr) {
         connect(remote, &commands::RemoteController::transferFinished, this,
                 &PaneWidget::onRemoteTransferFinished);
+        connect(remote, &commands::RemoteController::transferProgress, this,
+                &PaneWidget::onRemoteTransferProgress);
     }
     if (commands::MetadataController *metadata =
             m_workspace ? m_workspace->metadataController() : nullptr) {

@@ -8,7 +8,7 @@
 #include "infra/PathUtils.h"
 
 #include <QAction>
-#include <QFileDialog>
+#include <QMap>
 #include <QMenu>
 #include <QMessageBox>
 #include <QStringList>
@@ -33,113 +33,7 @@ QString localDownloadDirFor(const commands::WorkspaceController *workspace, int 
     return commands::RemoteController::defaultDownloadDir();
 }
 
-bool isLocalUploadable(const QString &path)
-{
-    if (path.isEmpty() || domain::isRemoteTabPath(path)
-        || commands::FileActions::isArchivePseudoPath(path)) {
-        return false;
-    }
-    return !commands::FileActions::inspect(path).isDir;
-}
-
 } // namespace
-
-void PaneWidget::uploadFilesToCurrentRemote()
-{
-    commands::PaneController *ctrl = controller();
-    commands::RemoteController *remote = remoteOf(m_workspace);
-    if (!ctrl || !remote || !ctrl->isRemoteTab()) {
-        return;
-    }
-    QString connectionId;
-    QString remoteDir;
-    if (!domain::parseRemoteTabPath(ctrl->currentTab().path, &connectionId, &remoteDir)) {
-        return;
-    }
-    const QStringList files = QFileDialog::getOpenFileNames(
-        this, tr("选择要上传的文件"), QString(), tr("所有文件 (*)"));
-    if (files.isEmpty()) {
-        return;
-    }
-    const quint64 requestId = remote->uploadRemote(connectionId, files, remoteDir);
-    m_pendingRemote.insert(requestId);
-}
-
-void PaneWidget::pasteIntoRemote()
-{
-    commands::PaneController *ctrl = controller();
-    commands::RemoteController *remote = remoteOf(m_workspace);
-    if (!ctrl || !remote || !ctrl->isRemoteTab() || !m_workspace->fileActions()) {
-        return;
-    }
-    const QStringList clip = m_workspace->fileActions()->clipboardPaths();
-    if (clip.isEmpty()) {
-        QMessageBox::information(this, tr("上传"), tr("剪贴板为空，没有可上传的文件。"));
-        return;
-    }
-    QStringList uploads;
-    for (const QString &item : clip) {
-        if (isLocalUploadable(item)) {
-            uploads.append(item);
-        }
-    }
-    if (uploads.isEmpty()) {
-        QMessageBox::information(this, tr("上传"),
-                                 tr("剪贴板中没有可上传的本地文件（文件夹与远程项目暂不支持）。"));
-        return;
-    }
-    QString connectionId;
-    QString remoteDir;
-    if (!domain::parseRemoteTabPath(ctrl->currentTab().path, &connectionId, &remoteDir)) {
-        return;
-    }
-    const quint64 requestId = remote->uploadRemote(connectionId, uploads, remoteDir);
-    m_pendingRemote.insert(requestId);
-}
-
-void PaneWidget::appendUploadToRemoteAction(QMenu *menu)
-{
-    commands::PaneController *ctrl = controller();
-    commands::PaneController *other = m_workspace ? m_workspace->pane(1 - m_paneIndex) : nullptr;
-    if (!menu || !ctrl || !other || !other->isRemoteTab() || ctrl->isRemoteTab()) {
-        return;
-    }
-    if (ctrl->entries().isEmpty()) {
-        return;
-    }
-    QAction *action = menu->addAction(tr("上传所选到远程面板"));
-    action->setToolTip(other->currentTab().path);
-    connect(action, &QAction::triggered, this, &PaneWidget::uploadSelectedToRemotePane);
-}
-
-void PaneWidget::uploadSelectedToRemotePane()
-{
-    commands::PaneController *ctrl = controller();
-    commands::PaneController *other = m_workspace ? m_workspace->pane(1 - m_paneIndex) : nullptr;
-    commands::RemoteController *remote = remoteOf(m_workspace);
-    if (!ctrl || !other || !remote || !other->isRemoteTab()) {
-        return;
-    }
-    QString connectionId;
-    QString remoteDir;
-    if (!domain::parseRemoteTabPath(other->currentTab().path, &connectionId, &remoteDir)) {
-        return;
-    }
-    QStringList uploads;
-    for (const domain::FileEntry &entry : ctrl->entries()) {
-        if (!ctrl->selectedNames().contains(entry.name) || entry.isDir) {
-            continue;
-        }
-        uploads.append(path::child(ctrl->currentTab().path, entry.name));
-    }
-    if (uploads.isEmpty()) {
-        QMessageBox::information(this, tr("上传"),
-                                 tr("请选择要上传的本地文件（文件夹暂不支持上传）。"));
-        return;
-    }
-    const quint64 requestId = remote->uploadRemote(connectionId, uploads, remoteDir);
-    m_pendingRemote.insert(requestId);
-}
 
 bool PaneWidget::handleRemoteDrop(const QStringList &paths, const QString &targetDir)
 {
@@ -147,93 +41,75 @@ bool PaneWidget::handleRemoteDrop(const QStringList &paths, const QString &targe
     if (!remote) {
         return false;
     }
+    bool handled = false;
     if (domain::isRemoteTabPath(targetDir)) {
-        QString connectionId;
-        QString remoteDir;
-        if (!domain::parseRemoteTabPath(targetDir, &connectionId, &remoteDir)) {
+        QString destConnection;
+        QString destDir;
+        if (!domain::parseRemoteTabPath(targetDir, &destConnection, &destDir)) {
             return true;
         }
         QStringList local;
+        QMap<QString, QStringList> remoteSources;
         for (const QString &item : paths) {
-            if (!domain::isRemoteTabPath(item)
-                && !commands::FileActions::isArchivePseudoPath(item)) {
+            if (domain::isRemoteTabPath(item)) {
+                QString srcConnection;
+                QString srcPath;
+                if (!domain::parseRemoteTabPath(item, &srcConnection, &srcPath)) {
+                    continue;
+                }
+                // 拖回同一目录不做事，避免无意义的自复制。
+                if (srcConnection == destConnection
+                    && domain::parentRemotePath(srcPath) == destDir) {
+                    continue;
+                }
+                remoteSources[srcConnection].append(srcPath);
+                handled = true;
+                continue;
+            }
+            if (!commands::FileActions::isArchivePseudoPath(item)) {
                 local.append(item);
+                handled = true;
             }
         }
-        if (local.isEmpty()) {
-            QMessageBox::information(this, tr("上传"),
-                                     tr("暂不支持在远程目录之间直接传输，请先下载到本地。"));
-            return true;
+        if (!local.isEmpty()) {
+            m_pendingRemote.insert(remote->uploadRemote(destConnection, local, destDir));
         }
-        m_pendingRemote.insert(remote->uploadRemote(connectionId, local, remoteDir));
+        for (auto it = remoteSources.constBegin(); it != remoteSources.constEnd(); ++it) {
+            m_pendingRemote.insert(
+                remote->copyRemoteEntries(it.key(), it.value(), destConnection, destDir));
+        }
+        if (!handled) {
+            QMessageBox::information(this, tr("上传"), tr("没有可上传的本地或远程项目。"));
+        }
         return true;
     }
-    QStringList remotePaths;
-    QString connectionId;
-    bool hasRemote = false;
+
+    QMap<QString, QStringList> downloads;
     for (const QString &item : paths) {
-        if (!domain::isRemoteTabPath(item)) {
-            continue;
-        }
         QString conn;
         QString remotePath;
-        if (!domain::parseRemoteTabPath(item, &conn, &remotePath)) {
-            continue;
-        }
-        if (!hasRemote) {
-            connectionId = conn;
-            hasRemote = true;
-        }
-        if (conn == connectionId) {
-            remotePaths.append(remotePath);
+        if (domain::isRemoteTabPath(item)
+            && domain::parseRemoteTabPath(item, &conn, &remotePath)) {
+            downloads[conn].append(remotePath);
         }
     }
-    if (!hasRemote) {
+    if (downloads.isEmpty()) {
         return false;
     }
     if (commands::FileActions::isArchivePseudoPath(targetDir)) {
         QMessageBox::information(this, tr("下载"), tr("压缩包内为只读浏览，不能写入文件。"));
         return true;
     }
-    if (remotePaths.isEmpty()) {
-        return true;
+    for (auto it = downloads.constBegin(); it != downloads.constEnd(); ++it) {
+        m_pendingRemote.insert(remote->downloadRemote(it.key(), it.value(), targetDir));
     }
-    auto isRemoteDirectory = [this, connectionId](const QString &remotePath) {
-        const QString parent = domain::parentRemotePath(remotePath);
-        const QString name = remotePath.mid(remotePath.lastIndexOf(QLatin1Char('/')) + 1);
-        for (int i = 0; i < 2; ++i) {
-            commands::PaneController *pane = m_workspace ? m_workspace->pane(i) : nullptr;
-            if (!pane || !pane->isRemoteTab() || pane->remoteConnectionId() != connectionId
-                || pane->remoteCurrentPath() != parent) {
-                continue;
-            }
-            for (const domain::FileEntry &entry : pane->entries()) {
-                if (entry.name == name) {
-                    return entry.isDir;
-                }
-            }
-        }
-        return false;
-    };
-    QStringList files;
-    for (const QString &remotePath : remotePaths) {
-        if (!isRemoteDirectory(remotePath)) {
-            files.append(remotePath);
-        }
-    }
-    if (files.isEmpty()) {
-        QMessageBox::information(
-            this, tr("下载"),
-            tr("远程文件夹暂不支持整目录下载，请进入文件夹后选择其中的文件。"));
-        return true;
-    }
-    m_pendingRemote.insert(remote->downloadRemote(connectionId, files, targetDir));
     return true;
 }
 
 void PaneWidget::showRemoteContextMenu(const QPoint &globalPos, int entryIndex)
 {
     commands::PaneController *ctrl = controller();
+    commands::PaneController *other = m_workspace ? m_workspace->pane(1 - m_paneIndex) : nullptr;
     commands::RemoteController *remote = remoteOf(m_workspace);
     if (!ctrl || !remote || !ctrl->isRemoteTab()) {
         return;
@@ -244,6 +120,7 @@ void PaneWidget::showRemoteContextMenu(const QPoint &globalPos, int entryIndex)
         return action;
     };
     const bool hasEntry = entryIndex >= 0 && entryIndex < ctrl->entries().size();
+    const bool otherIsRemote = other && other->isRemoteTab();
     const int selectedCount = ctrl->selectedCount();
     const QString targetDir = localDownloadDirFor(m_workspace, m_paneIndex);
 
@@ -266,8 +143,18 @@ void PaneWidget::showRemoteContextMenu(const QPoint &globalPos, int entryIndex)
             const QStringList names = ctrl->selectedNames();
             downloadRemoteNames(names, targetDir);
         });
+        if (otherIsRemote) {
+            QAction *copyAction = add(tr("复制到对面远程面板"));
+            copyAction->setToolTip(other->currentTab().path);
+            copyAction->setEnabled(selectedCount > 0);
+            connect(copyAction, &QAction::triggered, this,
+                    &PaneWidget::copySelectionToOtherRemotePane);
+        }
         QAction *uploadAction = add(tr("上传文件到此目录…"));
         connect(uploadAction, &QAction::triggered, this, &PaneWidget::uploadFilesToCurrentRemote);
+        QAction *uploadFolderAction = add(tr("上传文件夹到此目录…"));
+        connect(uploadFolderAction, &QAction::triggered, this,
+                &PaneWidget::uploadFolderToCurrentRemote);
         menu.addSeparator();
         QAction *newDirAction = add(tr("新建文件夹…"));
         connect(newDirAction, &QAction::triggered, this, &PaneWidget::newRemoteFolder);
@@ -280,6 +167,9 @@ void PaneWidget::showRemoteContextMenu(const QPoint &globalPos, int entryIndex)
     } else {
         QAction *uploadAction = add(tr("上传文件到此目录…"));
         connect(uploadAction, &QAction::triggered, this, &PaneWidget::uploadFilesToCurrentRemote);
+        QAction *uploadFolderAction = add(tr("上传文件夹到此目录…"));
+        connect(uploadFolderAction, &QAction::triggered, this,
+                &PaneWidget::uploadFolderToCurrentRemote);
         QAction *newDirAction = add(tr("新建文件夹…"));
         connect(newDirAction, &QAction::triggered, this, &PaneWidget::newRemoteFolder);
         QAction *pasteAction = add(tr("上传剪贴板中的文件"));

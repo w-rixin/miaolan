@@ -67,6 +67,8 @@ private slots:
     void onFilesDropped(const QStringList &paths, const QString &targetDir, bool copy);
     void onRemoteTransferFinished(quint64 requestId, const QString &connectionId,
                                   const QString &message, bool ok, const QString &error);
+    void onRemoteTransferProgress(quint64 requestId, const QString &connectionId,
+                                  const QString &label, qint64 done, qint64 total);
     void onPreviewTimerTimeout();
     void onPreviewUpdated(quint64 sequence, const miaolan::domain::PreviewData &preview);
 
@@ -105,6 +107,8 @@ private:
     void appendUploadToRemoteAction(QMenu *menu);
     void uploadSelectedToRemotePane();
     void uploadFilesToCurrentRemote();
+    void uploadFolderToCurrentRemote();
+    void copySelectionToOtherRemotePane();
     void downloadRemoteNames(const QStringList &names, const QString &localDir);
     bool handleRemoteDrop(const QStringList &paths, const QString &targetDir);
     void activateRemoteEntry(const domain::FileEntry &entry);
