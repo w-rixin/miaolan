@@ -88,6 +88,7 @@ public:
     // 操作队列（进度/冲突/撤销）
     bool isBusy() const;
     quint64 activeTaskId() const;
+    QList<domain::OperationTaskInfo> taskQueue() const;
     bool canUndo() const;
     QString undoDescription() const;
     void undo();
@@ -103,6 +104,7 @@ signals:
     void pausedChanged(quint64 taskId, bool paused);
     void conflictDetected(quint64 taskId, const QString &sourcePath, const QString &targetPath);
     void taskFinished(quint64 taskId, bool success, bool cancelled, const QString &error);
+    void queueChanged();
     void clipboardChanged();
     void undoStateChanged();
 

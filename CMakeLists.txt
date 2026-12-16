@@ -181,6 +181,7 @@ add_library(miaolan_core STATIC
     src/ui/dialogs/ScriptDialog.cpp
     src/ui/dialogs/SyncDialog.cpp
     src/ui/dialogs/SyncDialogActions.cpp
+    src/ui/dialogs/TaskQueueDialog.cpp
     src/ui/dialogs/ShortcutSettingsDialog.cpp
     src/ui/dialogs/ShortcutSettingsDialogSchemes.cpp
     src/ui/fileview/FileItemDelegate.cpp

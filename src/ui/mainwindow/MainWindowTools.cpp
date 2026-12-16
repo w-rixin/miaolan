@@ -17,6 +17,7 @@
 #include "ui/dialogs/ScriptDialog.h"
 #include "ui/dialogs/SendTargetsDialog.h"
 #include "ui/dialogs/SyncDialog.h"
+#include "ui/dialogs/TaskQueueDialog.h"
 
 #include <QAction>
 #include <QFileDialog>
@@ -36,6 +37,9 @@ void MainWindow::registerToolsMenu()
     connect(shortcutAction, &QAction::triggered, this, &MainWindow::openShortcutSettings);
     QAction *toolbarAction = toolsMenu->addAction(tr("工具栏设置…"));
     connect(toolbarAction, &QAction::triggered, this, &MainWindow::openToolbarSettings);
+    QAction *queueAction = bindCommand(QStringLiteral("app.task_queue"));
+    queueAction->setToolTip(tr("查看正在执行与排队中的文件操作任务，可暂停、继续或取消"));
+    toolsMenu->addAction(queueAction);
     QAction *hotkeyAction = toolsMenu->addAction(tr("全局热键…"));
     hotkeyAction->setToolTip(tr("设置全局快捷键，在任意应用下按下即可唤起秒览"));
     connect(hotkeyAction, &QAction::triggered, this, &MainWindow::openGlobalHotkeyDialog);
@@ -256,6 +260,22 @@ void MainWindow::openSyncDialog()
     }
     SyncDialog dialog(m_sync, left->currentTab().path, right->currentTab().path, this);
     dialog.exec();
+}
+
+void MainWindow::openTaskQueueDialog()
+{
+    commands::FileActions *actions = fileActions();
+    if (!actions) {
+        return;
+    }
+    if (!m_taskQueueDialog) {
+        auto *dialog = new TaskQueueDialog(actions, this);
+        dialog->setAttribute(Qt::WA_DeleteOnClose, true);
+        m_taskQueueDialog = dialog;
+    }
+    m_taskQueueDialog->show();
+    m_taskQueueDialog->raise();
+    m_taskQueueDialog->activateWindow();
 }
 
 void MainWindow::openRemoteDialog()

@@ -1,3 +1,4 @@
+#include "commands/FileActions.h"
 #include "domain/FileOperation.h"
 #include "domain/Selection.h"
 #include "services/operations/FileOps.h"
@@ -84,6 +85,7 @@ private slots:
     void renameCreateAndUndo();
     void trashAndRestoreUndo();
     void selectionHelpers();
+    void taskQueueSnapshot();
 
 private:
     QString rootPath(const QString &name) const { return m_root + QLatin1Char('/') + name; }
@@ -329,6 +331,77 @@ void TestOperations::selectionHelpers()
     QCOMPARE(invertSelection({QStringLiteral("a"), QStringLiteral("b"), QStringLiteral("c")},
                              {QStringLiteral("b")}),
              (QStringList{QStringLiteral("a"), QStringLiteral("c")}));
+}
+
+void TestOperations::taskQueueSnapshot()
+{
+    QVERIFY(QDir().mkpath(rootPath(QStringLiteral("dest"))));
+    writeFile(rootPath(QStringLiteral("a.txt")), QByteArray("NEW"));
+    writeFile(rootPath(QStringLiteral("dest/a.txt")), QByteArray("OLD"));
+
+    OperationEngine engine;
+    commands::FileActions actions(&engine, nullptr);
+    QSignalSpy queueSpy(&actions, &commands::FileActions::queueChanged);
+    QSignalSpy conflicts(&engine, &OperationEngine::conflictDetected);
+    QSignalSpy finished(&engine, &OperationEngine::taskFinished);
+    QVERIFY(actions.taskQueue().isEmpty());
+    QVERIFY(engine.tasks().isEmpty());
+
+    // 首项任务因目标冲突阻塞在工作线程，便于稳定观察「运行中 + 等待中」的队列快照。
+    QVERIFY(actions.dropPaths(QStringList{rootPath(QStringLiteral("a.txt"))},
+                              rootPath(QStringLiteral("dest")), true));
+    quint64 activeId = 0;
+    QString source;
+    QString target;
+    QVERIFY(waitConflict(conflicts, &activeId, &source, &target));
+    QVERIFY(activeId != 0);
+
+    actions.createFolder(rootPath(QStringLiteral("dest")), QStringLiteral("sub"));
+    actions.renamePath(rootPath(QStringLiteral("dest/a.txt")), QStringLiteral("b.txt"));
+
+    QList<domain::OperationTaskInfo> snapshot = actions.taskQueue();
+    QCOMPARE(snapshot.size(), 3);
+    QCOMPARE(snapshot.at(0).id, activeId);
+    QVERIFY(snapshot.at(0).active);
+    QVERIFY(!snapshot.at(0).paused);
+    QVERIFY2(snapshot.at(0).description.startsWith(QStringLiteral("正在复制")),
+             qPrintable(snapshot.at(0).description));
+    QVERIFY(!snapshot.at(1).active);
+    QVERIFY2(snapshot.at(1).description.startsWith(QStringLiteral("新建文件夹")),
+             qPrintable(snapshot.at(1).description));
+    QVERIFY(snapshot.at(1).description.contains(QStringLiteral("sub")));
+    QVERIFY(!snapshot.at(2).active);
+    QVERIFY(snapshot.at(2).description.contains(QStringLiteral("b.txt")));
+    QVERIFY(queueSpy.count() > 0);
+
+    const quint64 folderId = snapshot.at(1).id;
+    const quint64 renameId = snapshot.at(2).id;
+
+    // 暂停/继续运行中任务反映到快照。
+    engine.pause(activeId);
+    QVERIFY(actions.taskQueue().at(0).paused);
+    engine.resume(activeId);
+    QVERIFY(!actions.taskQueue().at(0).paused);
+
+    // 取消排队中的任务：立即移出队列并通知取消结果，其余任务不受影响。
+    engine.cancel(folderId);
+    snapshot = actions.taskQueue();
+    QCOMPARE(snapshot.size(), 2);
+    QCOMPARE(snapshot.at(1).id, renameId);
+    QVariantList outcome;
+    QVERIFY(waitForTask(finished, folderId, &outcome));
+    QVERIFY(outcome.at(2).toBool());
+
+    // 放行首项任务后，队列继续推进直至清空。
+    engine.resolveConflict(activeId, ConflictChoice::Skip, false);
+    QVERIFY(waitForTask(finished, activeId, &outcome));
+    QVERIFY2(outcome.at(1).toBool(), qPrintable(outcome.at(3).toString()));
+    QVERIFY(waitForTask(finished, renameId, &outcome));
+    QVERIFY2(outcome.at(1).toBool(), qPrintable(outcome.at(3).toString()));
+    QVERIFY(actions.taskQueue().isEmpty());
+    QVERIFY(engine.tasks().isEmpty());
+    QVERIFY(QFile::exists(rootPath(QStringLiteral("dest/b.txt"))));
+    QVERIFY(!QFile::exists(rootPath(QStringLiteral("dest/sub"))));
 }
 
 QTEST_GUILESS_MAIN(TestOperations)

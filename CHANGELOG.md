@@ -1,5 +1,14 @@
 # 变更记录
 
+## 1.8.2 — 2026-12-16
+
+- 延续长尾效率功能：任务队列面板
+  - 新增 `domain::OperationTaskInfo` 与 `OperationEngine::tasks()` / `queueChanged()` 信号：返回「运行中（含暂停状态）+ 按 FIFO 排队的等待中」任务快照，描述区分运行中「正在…」与排队中动词短语
+  - `FileActions` 门面新增 `taskQueue()` 与 `queueChanged` 信号转发
+  - 新增非模态 `TaskQueueDialog`（`ui/dialogs/TaskQueueDialog.h/.cpp`）：实时列出任务与状态（进行中/进行中 N%/已暂停/等待中），支持选中运行中任务暂停或继续、取消所选（含排队任务）、全部取消（二次确认）；随任务开始/结束/暂停/队列变化自动刷新
+  - 命令 `app.task_queue`「任务队列…」接入工具菜单（可自定义快捷键/工具栏）
+  - 测试：`test_operations` 新增 `taskQueueSnapshot`（运行中 + 排队快照与描述、暂停/继续状态、取消排队任务、放行后队列推进并清空、门面信号转发）
+
 ## 1.8.1 — 2026-12-16
 
 - 修复 1.8.0 CI 单测失败（`TestSearch::contentIndexingAndSearch`）：`IndexStore::deleteEntryByPath` / `deleteEntryTree` 在删除条目之后才清理内容行，导致按路径子查询已为空、`content` 残留；改为先清理内容行再删除条目

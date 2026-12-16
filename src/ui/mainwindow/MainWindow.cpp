@@ -63,6 +63,8 @@ MainWindow::MainWindow(commands::WorkspaceController *workspace,
     m_commands->registerCommand(QStringLiteral("app.find"), tr("快速检索"),
                                 [this]() { enterSearchPage(); },
                                 QKeySequence(QStringLiteral("Ctrl+Shift+F")));
+    m_commands->registerCommand(QStringLiteral("app.task_queue"), tr("任务队列…"),
+                                [this]() { openTaskQueueDialog(); });
     m_commands->registerCommand(QStringLiteral("search.in_folder"), tr("在当前文件夹中搜索"),
                                 [this]() { searchInCurrentFolder(); });
     m_commands->registerCommand(QStringLiteral("layout.save"), tr("另存当前布局…"),

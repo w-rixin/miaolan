@@ -5,10 +5,12 @@
 #include <QList>
 #include <QKeySequence>
 #include <QMainWindow>
+#include <QPointer>
 #include <QStringList>
 
 class QAction;
 class QActionGroup;
+class QDialog;
 class QLabel;
 class QShortcut;
 class QMenu;
@@ -123,6 +125,7 @@ private:
     void openScriptDialog();
     void openSyncDialog();
     void openRemoteDialog();
+    void openTaskQueueDialog();
     void openRemoteInPane();
     void refreshPanesForFileTypes();
     void searchInCurrentFolder();
@@ -184,6 +187,7 @@ private:
     QAction *m_hiddenAction = nullptr;
     QAction *m_previewAction = nullptr;
     QShortcut *m_searchEscape = nullptr;
+    QPointer<QDialog> m_taskQueueDialog;
 };
 
 } // namespace ui

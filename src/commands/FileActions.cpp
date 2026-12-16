@@ -34,6 +34,8 @@ FileActions::FileActions(services::OperationEngine *engine, WorkspaceController 
             &FileActions::conflictDetected);
     connect(m_engine, &services::OperationEngine::taskFinished, this,
             &FileActions::taskFinished);
+    connect(m_engine, &services::OperationEngine::queueChanged, this,
+            &FileActions::queueChanged);
     connect(m_engine, &services::OperationEngine::undoStateChanged, this,
             &FileActions::undoStateChanged);
 }
@@ -327,6 +329,11 @@ bool FileActions::isBusy() const
 quint64 FileActions::activeTaskId() const
 {
     return m_engine ? m_engine->activeTaskId() : 0;
+}
+
+QList<domain::OperationTaskInfo> FileActions::taskQueue() const
+{
+    return m_engine ? m_engine->tasks() : QList<domain::OperationTaskInfo>();
 }
 
 bool FileActions::canUndo() const

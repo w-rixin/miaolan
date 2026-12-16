@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QString>
+#include <QtGlobal>
 
 namespace miaolan {
 namespace domain {
@@ -31,6 +32,14 @@ inline bool isResolvedChoice(ConflictChoice choice)
 {
     return choice != ConflictChoice::Ask;
 }
+
+// 操作队列快照项：供任务队列面板与文件操作门面展示运行中/排队中的任务。
+struct OperationTaskInfo {
+    quint64 id = 0;
+    QString description;
+    bool active = false;
+    bool paused = false;
+};
 
 } // namespace domain
 } // namespace miaolan

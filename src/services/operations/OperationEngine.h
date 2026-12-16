@@ -93,6 +93,8 @@ public:
     bool isBusy() const { return m_activeId != 0; }
     int pendingCount() const { return m_queue.size() + (m_activeId != 0 ? 1 : 0); }
     quint64 activeTaskId() const { return m_activeId; }
+    // 当前队列快照：首项为运行中任务（如有），其后按 FIFO 顺序列出等待中任务。
+    QList<domain::OperationTaskInfo> tasks() const;
 
     void pause(quint64 taskId);
     void resume(quint64 taskId);
@@ -109,9 +111,11 @@ signals:
     void pausedChanged(quint64 taskId, bool paused);
     void conflictDetected(quint64 taskId, const QString &sourcePath, const QString &targetPath);
     void taskFinished(quint64 taskId, bool success, bool cancelled, const QString &error);
+    void queueChanged();
     void undoStateChanged();
 
 private:
+    static QString taskDescription(const OperationTask &task, bool active);
     quint64 enqueue(const OperationTask &task);
     void startNext();
     void onTaskFinished(quint64 taskId, const TaskOutcome &outcome);
@@ -137,6 +141,7 @@ private:
     QList<UndoRecord> m_undoStack;
     quint64 m_nextId = 0;
     quint64 m_activeId = 0;
+    QString m_activeDescription;
     std::shared_ptr<std::atomic_bool> m_alive;
 };
 

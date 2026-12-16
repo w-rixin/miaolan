@@ -48,6 +48,7 @@ quint64 OperationEngine::enqueue(const OperationTask &rawTask)
     m_tasks.insert(task.id, task);
     m_queue.enqueue(task.id);
     startNext();
+    emit queueChanged();
     return task.id;
 }
 
@@ -212,6 +213,7 @@ void OperationEngine::cancel(quint64 taskId)
     if (m_queue.removeOne(taskId)) {
         m_tasks.remove(taskId);
         emit taskFinished(taskId, false, true, QStringLiteral("已取消"));
+        emit queueChanged();
     }
 }
 
@@ -228,6 +230,7 @@ void OperationEngine::cancelAll()
         m_tasks.remove(queuedId);
         emit taskFinished(queuedId, false, true, QStringLiteral("已取消"));
     }
+    emit queueChanged();
 }
 
 void OperationEngine::resolveConflict(quint64 taskId, domain::ConflictChoice choice,
@@ -247,33 +250,65 @@ void OperationEngine::resolveConflict(quint64 taskId, domain::ConflictChoice cho
     control->condition.wakeAll();
 }
 
-QString OperationEngine::describeTask(const OperationTask &task)
+QString OperationEngine::taskDescription(const OperationTask &task, bool active)
 {
+    const QString prefix = active ? QStringLiteral("正在") : QString();
     const QString targetName = path::displayName(task.destination);
     switch (task.kind) {
     case domain::OpKind::Copy:
-        return QStringLiteral("正在复制 %1 个项目到 %2").arg(task.sources.size()).arg(targetName);
+        return prefix + QStringLiteral("复制 %1 个项目到 %2").arg(task.sources.size()).arg(targetName);
     case domain::OpKind::Move:
-        return QStringLiteral("正在移动 %1 个项目到 %2").arg(task.sources.size()).arg(targetName);
+        return prefix + QStringLiteral("移动 %1 个项目到 %2").arg(task.sources.size()).arg(targetName);
     case domain::OpKind::Rename:
-        return QStringLiteral("正在重命名 %1 → %2")
-            .arg(path::displayName(task.sources.value(0)), task.newName);
+        return prefix
+               + QStringLiteral("重命名 %1 → %2")
+                     .arg(path::displayName(task.sources.value(0)), task.newName);
     case domain::OpKind::Trash:
-        return QStringLiteral("正在删除 %1 个项目到回收站").arg(task.sources.size());
+        return prefix + QStringLiteral("删除 %1 个项目到回收站").arg(task.sources.size());
     case domain::OpKind::DeleteForever:
-        return QStringLiteral("正在永久删除 %1 个项目").arg(task.sources.size());
+        return prefix + QStringLiteral("永久删除 %1 个项目").arg(task.sources.size());
     case domain::OpKind::NewFolder:
-        return QStringLiteral("正在新建文件夹 %1").arg(task.newName);
+        return prefix + QStringLiteral("新建文件夹 %1").arg(task.newName);
     case domain::OpKind::NewFile:
-        return QStringLiteral("正在新建文件 %1").arg(task.newName);
+        return prefix + QStringLiteral("新建文件 %1").arg(task.newName);
     case domain::OpKind::BatchRename:
-        return QStringLiteral("正在批量重命名 %1 个项目").arg(task.sources.size());
+        return prefix + QStringLiteral("批量重命名 %1 个项目").arg(task.sources.size());
     case domain::OpKind::ExtractArchive:
-        return QStringLiteral("正在解压 %1").arg(path::displayName(task.sources.value(0)));
+        return prefix + QStringLiteral("解压 %1").arg(path::displayName(task.sources.value(0)));
     case domain::OpKind::Undo:
-        return QStringLiteral("正在撤销：%1").arg(task.undoRecord.description);
+        return prefix + QStringLiteral("撤销：%1").arg(task.undoRecord.description);
     }
     return QString();
+}
+
+QString OperationEngine::describeTask(const OperationTask &task)
+{
+    return taskDescription(task, true);
+}
+
+QList<domain::OperationTaskInfo> OperationEngine::tasks() const
+{
+    QList<domain::OperationTaskInfo> result;
+    if (m_activeId != 0) {
+        domain::OperationTaskInfo info;
+        info.id = m_activeId;
+        info.description = m_activeDescription;
+        info.active = true;
+        const std::shared_ptr<EngineControl> control = m_controls.value(m_activeId);
+        info.paused = control && control->pause.load();
+        result.append(info);
+    }
+    for (const quint64 id : m_queue) {
+        const auto it = m_tasks.constFind(id);
+        if (it == m_tasks.constEnd()) {
+            continue;
+        }
+        domain::OperationTaskInfo info;
+        info.id = id;
+        info.description = taskDescription(it.value(), false);
+        result.append(info);
+    }
+    return result;
 }
 
 void OperationEngine::startNext()
@@ -287,7 +322,9 @@ void OperationEngine::startNext()
     control->taskId = taskId;
     m_controls.insert(taskId, control);
     m_activeId = taskId;
-    emit taskStarted(taskId, describeTask(task));
+    m_activeDescription = taskDescription(task, true);
+    emit taskStarted(taskId, m_activeDescription);
+    emit queueChanged();
 
     OperationEngine *self = this;
     const std::shared_ptr<std::atomic_bool> alive = m_alive;
@@ -306,6 +343,7 @@ void OperationEngine::onTaskFinished(quint64 taskId, const TaskOutcome &outcome)
 {
     m_controls.remove(taskId);
     m_activeId = 0;
+    m_activeDescription.clear();
     if (outcome.undo.kind == domain::OpKind::Undo) {
         emit undoStateChanged();
     } else if (outcome.success && outcome.hasUndo) {
@@ -317,6 +355,7 @@ void OperationEngine::onTaskFinished(quint64 taskId, const TaskOutcome &outcome)
     }
     emit taskFinished(taskId, outcome.success, outcome.cancelled, outcome.error);
     startNext();
+    emit queueChanged();
 }
 
 } // namespace services
