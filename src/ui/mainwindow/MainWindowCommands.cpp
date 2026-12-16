@@ -153,7 +153,13 @@ void MainWindow::onFocusChanged(QWidget *oldWidget, QWidget *nowWidget)
 
 void MainWindow::enterSearchPage()
 {
-    if (!m_stack || !m_searchPage || m_stack->currentWidget() == m_searchPage) {
+    if (!m_stack || !m_searchPage) {
+        return;
+    }
+    const bool alreadyOnSearch = m_stack->currentWidget() == m_searchPage;
+    // 普通进入检索页时清除上次的目录范围；「在当前文件夹中搜索」会随后重新设置范围。
+    m_searchPage->setScopePrefix(QString());
+    if (alreadyOnSearch) {
         return;
     }
     m_stack->setCurrentWidget(m_searchPage);

@@ -54,6 +54,7 @@ add_library(miaolan_core STATIC
     src/commands/PreviewController.cpp
     src/commands/QuickSearchController.cpp
     src/commands/ScriptController.cpp
+    src/commands/SearchPresetController.cpp
     src/commands/SyncController.cpp
     src/commands/SendToController.cpp
     src/commands/ShortcutController.cpp
@@ -70,6 +71,7 @@ add_library(miaolan_core STATIC
     src/domain/PaneState.cpp
     src/domain/Rename.cpp
     src/domain/Selection.cpp
+    src/domain/SearchPreset.cpp
     src/domain/SyncModels.cpp
     src/domain/SyncPlan.cpp
     src/domain/SendToTarget.cpp
@@ -169,6 +171,7 @@ add_library(miaolan_core STATIC
     src/ui/preview/PreviewPanel.cpp
     src/ui/quicksearch/QuickSearchPanel.cpp
     src/ui/quicksearch/QuickSearchPanelColumns.cpp
+    src/ui/quicksearch/QuickSearchPanelPreset.cpp
     src/ui/quicksearch/QuickSearchPanelSearch.cpp
     src/ui/quicksearch/SearchResultModel.cpp
     src/ui/sidebar/SidebarWidget.cpp
@@ -272,6 +275,10 @@ if(BUILD_TESTING)
     add_executable(test_sync tests/unit/test_sync.cpp)
     target_link_libraries(test_sync PRIVATE miaolan_core Qt5::Test)
     add_test(NAME sync COMMAND test_sync)
+
+    add_executable(test_searchpreset tests/unit/test_searchpreset.cpp)
+    target_link_libraries(test_searchpreset PRIVATE miaolan_core Qt5::Test)
+    add_test(NAME searchpreset COMMAND test_searchpreset)
 endif()
 
 include(cmake/MiaolanPackaging.cmake)

@@ -24,6 +24,7 @@ class LayoutController;
 class MetadataController;
 class QuickSearchController;
 class ScriptController;
+class SearchPresetController;
 class SendToController;
 class ShortcutController;
 class SyncController;
@@ -68,6 +69,7 @@ private:
     std::unique_ptr<services::MetadataStore> m_metadataStore;
     std::unique_ptr<commands::MetadataController> m_metadata;
     std::unique_ptr<commands::QuickSearchController> m_quickSearch;
+    std::unique_ptr<commands::SearchPresetController> m_searchPresets;
     std::unique_ptr<commands::FindToolsController> m_findTools;
     std::unique_ptr<commands::AppearanceController> m_appearance;
     std::unique_ptr<ui::ThemeManager> m_theme;

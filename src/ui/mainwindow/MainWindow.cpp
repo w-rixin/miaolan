@@ -2,6 +2,7 @@
 
 #include "commands/CommandRegistry.h"
 #include "commands/QuickSearchController.h"
+#include "commands/SearchPresetController.h"
 #include "commands/WorkspaceController.h"
 #include "ui/pane/PaneWidget.h"
 #include "ui/quicksearch/QuickSearchPanel.h"
@@ -26,6 +27,7 @@ namespace ui {
 MainWindow::MainWindow(commands::WorkspaceController *workspace,
                        commands::CommandRegistry *commands,
                        commands::QuickSearchController *quickSearch,
+                       commands::SearchPresetController *searchPresets,
                        commands::FindToolsController *findTools,
                        commands::AppearanceController *appearance,
                        commands::IntegrationController *integration,
@@ -41,6 +43,7 @@ MainWindow::MainWindow(commands::WorkspaceController *workspace,
       m_workspace(workspace),
       m_commands(commands),
       m_quickSearch(quickSearch),
+      m_searchPresets(searchPresets),
       m_findTools(findTools),
       m_appearance(appearance),
       m_integration(integration),
@@ -58,6 +61,8 @@ MainWindow::MainWindow(commands::WorkspaceController *workspace,
     m_commands->registerCommand(QStringLiteral("app.find"), tr("快速检索"),
                                 [this]() { enterSearchPage(); },
                                 QKeySequence(QStringLiteral("Ctrl+Shift+F")));
+    m_commands->registerCommand(QStringLiteral("search.in_folder"), tr("在当前文件夹中搜索"),
+                                [this]() { searchInCurrentFolder(); });
     m_commands->registerCommand(QStringLiteral("layout.save"), tr("另存当前布局…"),
                                 [this]() { saveLayoutPrompt(); });
     m_commands->registerCommand(QStringLiteral("layout.manage"), tr("管理布局…"),
@@ -141,6 +146,7 @@ void MainWindow::buildMenus()
 
     QMenu *searchMenu = menuBar()->addMenu(tr("查找(&S)"));
     searchMenu->addAction(bindCommand(QStringLiteral("app.find")));
+    searchMenu->addAction(bindCommand(QStringLiteral("search.in_folder")));
     registerFindToolsMenu(searchMenu);
     searchMenu->addSeparator();
     QAction *indexSettingsAction = searchMenu->addAction(tr("索引设置…"));
@@ -198,7 +204,7 @@ void MainWindow::buildCentral()
     browseLayout->addWidget(m_paneSplitter);
     m_stack->addWidget(m_browsePage);
 
-    m_searchPage = new QuickSearchPanel(m_quickSearch, m_stack);
+    m_searchPage = new QuickSearchPanel(m_quickSearch, m_searchPresets, m_stack);
     m_stack->addWidget(m_searchPage);
 
     outerSplitter->addWidget(m_stack);

@@ -29,6 +29,7 @@ class LayoutController;
 class PaneController;
 class QuickSearchController;
 class ScriptController;
+class SearchPresetController;
 class SendToController;
 class ShortcutController;
 class SyncController;
@@ -51,6 +52,7 @@ class MainWindow : public QMainWindow
 public:
     MainWindow(commands::WorkspaceController *workspace, commands::CommandRegistry *commands,
                commands::QuickSearchController *quickSearch,
+               commands::SearchPresetController *searchPresets,
                commands::FindToolsController *findTools,
                commands::AppearanceController *appearance,
                commands::IntegrationController *integration,
@@ -118,6 +120,7 @@ private:
     void openScriptDialog();
     void openSyncDialog();
     void refreshPanesForFileTypes();
+    void searchInCurrentFolder();
     void showRecursiveFind();
     void showDuplicateFind();
     void openFromSearch(const QString &absPath);
@@ -142,6 +145,7 @@ private:
     commands::WorkspaceController *m_workspace = nullptr;
     commands::CommandRegistry *m_commands = nullptr;
     commands::QuickSearchController *m_quickSearch = nullptr;
+    commands::SearchPresetController *m_searchPresets = nullptr;
     commands::FindToolsController *m_findTools = nullptr;
     commands::AppearanceController *m_appearance = nullptr;
     commands::IntegrationController *m_integration = nullptr;

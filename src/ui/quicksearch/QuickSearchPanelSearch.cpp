@@ -27,6 +27,7 @@ namespace ui {
 domain::FilterSpec QuickSearchPanel::buildFilter() const
 {
     domain::FilterSpec filter;
+    filter.pathPrefix = m_pathPrefix;
     if (m_typeCombo) {
         filter.typeCategory = currentTypeFilter(m_typeCombo);
     }

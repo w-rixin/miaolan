@@ -2,6 +2,7 @@
 
 #include "domain/PreviewData.h"
 #include "domain/SearchModels.h"
+#include "domain/SearchPreset.h"
 
 #include <QVector>
 #include <QWidget>
@@ -15,10 +16,12 @@ class QPushButton;
 class QShowEvent;
 class QTableView;
 class QTimer;
+class QToolButton;
 
 namespace miaolan {
 namespace commands {
 class QuickSearchController;
+class SearchPresetController;
 }
 namespace ui {
 
@@ -32,12 +35,15 @@ class QuickSearchPanel : public QWidget
     Q_OBJECT
 
 public:
-    explicit QuickSearchPanel(commands::QuickSearchController *controller,
-                              QWidget *parent = nullptr);
+    QuickSearchPanel(commands::QuickSearchController *controller,
+                     commands::SearchPresetController *presets, QWidget *parent = nullptr);
 
     void focusSearch();
     void showIndexSettings();
     void showColumnsMenu();
+    // 限定检索范围到指定目录（空串清除范围），立即按当前条件重搜。
+    void setScopePrefix(const QString &path);
+    QString scopePrefix() const { return m_pathPrefix; }
 
 signals:
     void backRequested();
@@ -62,6 +68,10 @@ private slots:
     void onCurrentRowChanged(const QModelIndex &current, const QModelIndex &previous);
     void onActivated(const QModelIndex &index);
     void onContextMenuRequested(const QPoint &pos);
+    void onSaveSearchClicked();
+    void onSavedMenuAboutToShow();
+    void onHistoryMenuAboutToShow();
+    void onClearScope();
 
 private:
     void buildUi();
@@ -69,8 +79,11 @@ private:
     void updateSummary();
     domain::FilterSpec buildFilter() const;
     domain::SearchResult currentResult() const;
+    void updateScopeLabel();
+    void applyPreset(const domain::SearchPreset &preset);
 
     commands::QuickSearchController *m_controller = nullptr;
+    commands::SearchPresetController *m_presets = nullptr;
     QPushButton *m_backButton = nullptr;
     QPushButton *m_settingsButton = nullptr;
     QLineEdit *m_searchEdit = nullptr;
@@ -79,6 +92,12 @@ private:
     QComboBox *m_timeCombo = nullptr;
     QPushButton *m_clearFilterButton = nullptr;
     QPushButton *m_columnsButton = nullptr;
+    QPushButton *m_saveSearchButton = nullptr;
+    QToolButton *m_savedButton = nullptr;
+    QToolButton *m_historyButton = nullptr;
+    QLabel *m_scopeLabel = nullptr;
+    QPushButton *m_clearScopeButton = nullptr;
+    QString m_pathPrefix;
     QTableView *m_table = nullptr;
     SearchResultModel *m_model = nullptr;
     PreviewPanel *m_previewPanel = nullptr;

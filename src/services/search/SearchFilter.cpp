@@ -153,7 +153,12 @@ bool matchesFilterValues(const QString &extLower, bool isDir, qint64 size, qint6
     }
     if (!filter.pathPrefix.isEmpty()) {
         const QString &prefix = filter.pathPrefix;
-        if (absPath != prefix && !absPath.startsWith(prefix + QLatin1Char('/'))) {
+        if (prefix == QStringLiteral("/")) {
+            // 根目录作为范围时匹配所有绝对路径。
+            if (!absPath.startsWith(QLatin1Char('/'))) {
+                return false;
+            }
+        } else if (absPath != prefix && !absPath.startsWith(prefix + QLatin1Char('/'))) {
             return false;
         }
     }

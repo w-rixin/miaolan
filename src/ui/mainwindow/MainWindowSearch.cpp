@@ -6,6 +6,7 @@
 #include "commands/WorkspaceController.h"
 #include "ui/dialogs/DuplicateFilesDialog.h"
 #include "ui/dialogs/RecursiveFindDialog.h"
+#include "ui/quicksearch/QuickSearchPanel.h"
 
 #include <QAction>
 #include <QMenu>
@@ -24,6 +25,16 @@ void MainWindow::registerFindToolsMenu(QMenu *searchMenu)
     connect(recursiveAction, &QAction::triggered, this, &MainWindow::showRecursiveFind);
     QAction *duplicateAction = searchMenu->addAction(tr("重复文件…"));
     connect(duplicateAction, &QAction::triggered, this, &MainWindow::showDuplicateFind);
+}
+
+void MainWindow::searchInCurrentFolder()
+{
+    commands::PaneController *pane = activePane();
+    const QString path = pane ? pane->currentTab().path : QString();
+    enterSearchPage();
+    if (m_searchPage) {
+        m_searchPage->setScopePrefix(path);
+    }
 }
 
 void MainWindow::showRecursiveFind()

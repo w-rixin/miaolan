@@ -13,19 +13,22 @@
 #include <QItemSelectionModel>
 #include <QLabel>
 #include <QLineEdit>
+#include <QMenu>
 #include <QPushButton>
 #include <QShowEvent>
 #include <QShortcut>
 #include <QSplitter>
 #include <QTableView>
 #include <QTimer>
+#include <QToolButton>
 #include <QVBoxLayout>
 
 namespace miaolan {
 namespace ui {
 
-QuickSearchPanel::QuickSearchPanel(commands::QuickSearchController *controller, QWidget *parent)
-    : QWidget(parent), m_controller(controller)
+QuickSearchPanel::QuickSearchPanel(commands::QuickSearchController *controller,
+                                   commands::SearchPresetController *presets, QWidget *parent)
+    : QWidget(parent), m_controller(controller), m_presets(presets)
 {
     buildUi();
     connectSignals();
@@ -44,10 +47,30 @@ void QuickSearchPanel::buildUi()
     m_searchEdit->setPlaceholderText(tr("搜索文件名（空格分隔多个关键词，引号保留空格）"));
     m_searchEdit->setClearButtonEnabled(true);
     m_searchEdit->setMinimumHeight(28);
+    m_saveSearchButton = new QPushButton(tr("保存搜索"), this);
+    m_saveSearchButton->setToolTip(tr("保存当前关键词与筛选条件，便于以后一键复用"));
+    m_savedButton = new QToolButton(this);
+    m_savedButton->setText(tr("已保存"));
+    m_savedButton->setToolTip(tr("载入或删除已保存的搜索"));
+    m_savedButton->setPopupMode(QToolButton::InstantPopup);
+    m_savedButton->setMenu(new QMenu(m_savedButton));
+    m_historyButton = new QToolButton(this);
+    m_historyButton->setText(tr("历史"));
+    m_historyButton->setToolTip(tr("最近执行过的搜索"));
+    m_historyButton->setPopupMode(QToolButton::InstantPopup);
+    m_historyButton->setMenu(new QMenu(m_historyButton));
     m_settingsButton = new QPushButton(tr("索引设置…"), this);
     top->addWidget(m_backButton);
     top->addWidget(m_searchEdit, 1);
+    top->addWidget(m_saveSearchButton);
+    top->addWidget(m_savedButton);
+    top->addWidget(m_historyButton);
     top->addWidget(m_settingsButton);
+    if (!m_presets) {
+        m_saveSearchButton->setEnabled(false);
+        m_savedButton->setEnabled(false);
+        m_historyButton->setEnabled(false);
+    }
     root->addLayout(top);
 
     auto *filters = new QHBoxLayout();
@@ -75,6 +98,12 @@ void QuickSearchPanel::buildUi()
     m_timeCombo->addItem(tr("最近一年"), QStringLiteral("365"));
     filters->addWidget(m_timeCombo);
 
+    m_scopeLabel = new QLabel(this);
+    m_scopeLabel->setVisible(false);
+    filters->addWidget(m_scopeLabel);
+    m_clearScopeButton = new QPushButton(tr("清除范围"), this);
+    m_clearScopeButton->setVisible(false);
+    filters->addWidget(m_clearScopeButton);
     filters->addStretch(1);
     m_columnsButton = new QPushButton(tr("列设置"), this);
     m_columnsButton->setToolTip(tr("选择结果表显示的列"));
@@ -154,6 +183,9 @@ void QuickSearchPanel::connectSignals()
         if (m_debounce) {
             m_debounce->stop();
         }
+        if (m_presets) {
+            m_presets->recordHistory(m_searchEdit->text());
+        }
         runSearch();
     });
     const auto indexChanged = QOverload<int>::of(&QComboBox::currentIndexChanged);
@@ -162,6 +194,12 @@ void QuickSearchPanel::connectSignals()
     connect(m_timeCombo, indexChanged, this, &QuickSearchPanel::onFilterChanged);
     connect(m_clearFilterButton, &QPushButton::clicked, this, &QuickSearchPanel::onClearFilters);
     connect(m_columnsButton, &QPushButton::clicked, this, &QuickSearchPanel::showColumnsMenu);
+    connect(m_saveSearchButton, &QPushButton::clicked, this, &QuickSearchPanel::onSaveSearchClicked);
+    connect(m_savedButton->menu(), &QMenu::aboutToShow, this,
+            &QuickSearchPanel::onSavedMenuAboutToShow);
+    connect(m_historyButton->menu(), &QMenu::aboutToShow, this,
+            &QuickSearchPanel::onHistoryMenuAboutToShow);
+    connect(m_clearScopeButton, &QPushButton::clicked, this, &QuickSearchPanel::onClearScope);
 
     connect(m_table, &QTableView::doubleClicked, this, &QuickSearchPanel::onActivated);
     connect(m_table, &QWidget::customContextMenuRequested, this,

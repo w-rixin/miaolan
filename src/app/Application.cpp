@@ -10,6 +10,7 @@
 #include "commands/MetadataController.h"
 #include "commands/QuickSearchController.h"
 #include "commands/ScriptController.h"
+#include "commands/SearchPresetController.h"
 #include "commands/SendToController.h"
 #include "commands/SyncController.h"
 #include "commands/ShortcutController.h"
@@ -137,6 +138,8 @@ int Application::run()
     m_search = std::make_unique<services::SearchService>(dataBase);
     m_quickSearch = std::make_unique<commands::QuickSearchController>(
         m_search.get(), m_preview.get(), m_settings.get());
+    m_searchPresets = std::make_unique<commands::SearchPresetController>(m_settings.get());
+    m_searchPresets->load();
     m_findTools = std::make_unique<commands::FindToolsController>();
 
     m_metadataStore =
@@ -153,7 +156,8 @@ int Application::run()
     m_workspace->setMetadataController(m_metadata.get());
 
     m_window = new ui::MainWindow(m_workspace.get(), m_commands.get(), m_quickSearch.get(),
-                                  m_findTools.get(), m_appearance.get(), m_integration.get(),
+                                  m_searchPresets.get(), m_findTools.get(),
+                                  m_appearance.get(), m_integration.get(),
                                   m_shortcuts.get(), m_toolbarCustom.get(), m_layouts.get(),
                                   m_sendTo.get(), m_globalHotkey.get(), m_fileTypes.get(),
                                   m_script.get(), m_sync.get());
