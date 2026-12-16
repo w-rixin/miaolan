@@ -1,0 +1,5 @@
+<RCC>
+    <qresource prefix="/">
+        <file alias="icons/miaolan.svg">packaging/kylin/icons/miaolan.svg</file>
+    </qresource>
+</RCC>

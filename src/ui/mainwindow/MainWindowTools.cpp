@@ -35,8 +35,6 @@ void MainWindow::registerToolsMenu()
 
     QAction *shortcutAction = toolsMenu->addAction(tr("快捷键设置…"));
     connect(shortcutAction, &QAction::triggered, this, &MainWindow::openShortcutSettings);
-    QAction *toolbarAction = toolsMenu->addAction(tr("工具栏设置…"));
-    connect(toolbarAction, &QAction::triggered, this, &MainWindow::openToolbarSettings);
     QAction *queueAction = bindCommand(QStringLiteral("app.task_queue"));
     queueAction->setToolTip(tr("查看正在执行与排队中的文件操作任务，可暂停、继续或取消"));
     toolsMenu->addAction(queueAction);

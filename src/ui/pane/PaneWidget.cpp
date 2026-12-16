@@ -6,6 +6,7 @@
 #include "commands/RemoteController.h"
 #include "commands/WorkspaceController.h"
 #include "ui/fileview/FileView.h"
+#include "ui/UiMetrics.h"
 #include "ui/pane/AddressBar.h"
 #include "ui/preview/PreviewPanel.h"
 #include "ui/tree/FolderTreeWidget.h"
@@ -59,15 +60,30 @@ void PaneWidget::buildUi()
     m_tabBar->setMovable(false);
     m_tabBar->setUsesScrollButtons(true);
     m_tabBar->setElideMode(Qt::ElideMiddle);
+    m_tabBar->setFixedHeight(kBarHeight);
     tabRow->addWidget(m_tabBar, 1);
     m_newTabButton = new QToolButton(this);
     m_newTabButton->setText(QStringLiteral("+"));
     m_newTabButton->setToolTip(tr("新标签页"));
     m_newTabButton->setAutoRaise(true);
+    m_newTabButton->setFixedSize(28, kBarHeight);
     tabRow->addWidget(m_newTabButton);
     root->addLayout(tabRow);
 
     m_addressBar = new AddressBar(this);
+    // 快速过滤框与类型选择框并入地址栏右侧，减少一条横栏。
+    m_filterEdit = new QLineEdit(m_addressBar);
+    m_filterEdit->setClearButtonEnabled(true);
+    m_filterEdit->setFixedHeight(kFieldHeight);
+    m_filterEdit->setFixedWidth(150);
+    m_filterEdit->setPlaceholderText(tr("快速过滤：子串、* ? 通配符或 /正则/"));
+    m_typeCombo = new QComboBox(m_addressBar);
+    populateTypeFilterCombo(m_typeCombo);
+    m_typeCombo->setFixedHeight(kFieldHeight);
+    m_typeCombo->setMaximumWidth(96);
+    m_typeCombo->setToolTip(tr("按文件类型筛选当前目录"));
+    m_addressBar->addTrailingWidget(m_filterEdit);
+    m_addressBar->addTrailingWidget(m_typeCombo);
     root->addWidget(m_addressBar);
 
     m_splitter = new QSplitter(Qt::Horizontal, this);
@@ -81,19 +97,6 @@ void PaneWidget::buildUi()
     auto *contentLayout = new QVBoxLayout(content);
     contentLayout->setContentsMargins(0, 0, 0, 0);
     contentLayout->setSpacing(0);
-
-    auto *filterRow = new QHBoxLayout();
-    filterRow->setContentsMargins(6, 2, 6, 2);
-    filterRow->setSpacing(4);
-    m_filterEdit = new QLineEdit(content);
-    m_filterEdit->setClearButtonEnabled(true);
-    m_filterEdit->setPlaceholderText(tr("快速过滤：子串、* ? 通配符或 /正则/"));
-    filterRow->addWidget(m_filterEdit, 1);
-    m_typeCombo = new QComboBox(content);
-    populateTypeFilterCombo(m_typeCombo);
-    m_typeCombo->setToolTip(tr("按文件类型筛选当前目录"));
-    filterRow->addWidget(m_typeCombo);
-    contentLayout->addLayout(filterRow);
 
     m_fileView = new FileView(content);
     m_fileView->setMetadataController(m_workspace ? m_workspace->metadataController() : nullptr);
@@ -196,6 +199,7 @@ void PaneWidget::connectSignals()
     connect(m_fileView, &FileView::columnVisibilityChanged, this,
             [ctrl](int column, bool hidden) { ctrl->setColumnHidden(column, hidden); });
     connect(m_fileView, &FileView::entryActivated, this, &PaneWidget::onEntryActivated);
+    connect(m_fileView, &FileView::blankDoubleClicked, this, [ctrl]() { ctrl->goUp(); });
     connect(m_fileView, &FileView::selectionChanged, this, &PaneWidget::onViewSelectionChanged);
     connect(m_fileView, &FileView::contextMenuRequested, this,
             &PaneWidget::onContextMenuRequested);

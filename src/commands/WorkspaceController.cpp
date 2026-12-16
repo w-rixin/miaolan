@@ -4,10 +4,12 @@
 #include "commands/FileActions.h"
 #include "commands/PaneController.h"
 #include "commands/PreviewController.h"
+#include "commands/RemoteController.h"
 #include "commands/TreeController.h"
 #include "services/browse/PlacesProvider.h"
 #include "services/filesystem/DirectoryLoader.h"
 #include "services/operations/OperationEngine.h"
+#include "domain/RemoteModels.h"
 #include "services/preview/PreviewService.h"
 
 #include <QDebug>
@@ -57,10 +59,14 @@ WorkspaceController::WorkspaceController(services::DirectoryLoader *loader,
                 [this](quint64, bool, bool, const QString &) {
                     for (PaneController *paneController : m_panes) {
                         if (paneController) {
-                            paneController->refresh();
+                            paneController->refreshQuiet();
                         }
                     }
                 });
+    }
+    if (m_remote) {
+        connect(m_remote, &RemoteController::connectionsChanged, this,
+                &WorkspaceController::placesChanged);
     }
 
     for (int size : restored.splitterSizes) {
@@ -173,7 +179,20 @@ QList<domain::Place> WorkspaceController::places() const
     if (!m_favorites) {
         return QList<domain::Place>();
     }
-    return services::PlacesProvider::build(*m_favorites);
+    QList<domain::Place> places = services::PlacesProvider::build(*m_favorites);
+    // 已配置的远程连接（FTP/SFTP/WebDAV 等）显示在侧栏「网络」分组，点击直接在面板打开。
+    if (m_remote) {
+        for (const domain::RemoteConnection &connection : m_remote->connections()) {
+            domain::Place place;
+            place.section = QStringLiteral("网络");
+            place.name = connection.name.trimmed().isEmpty() ? connection.host
+                                                             : connection.name.trimmed();
+            place.path = domain::makeRemoteTabPath(connection.id, QStringLiteral("/"));
+            place.iconName = QStringLiteral("network-server");
+            places.append(place);
+        }
+    }
+    return places;
 }
 
 void WorkspaceController::setSplitterSizes(const QList<int> &sizes)

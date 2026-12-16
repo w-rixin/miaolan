@@ -6,6 +6,8 @@
 #include "infra/PathUtils.h"
 #include "platform/linux/InotifyWatcher.h"
 
+#include <algorithm>
+
 namespace miaolan {
 namespace commands {
 
@@ -126,9 +128,42 @@ void PaneController::onRemoteListFinished(
     finishLoad(currentTab().path, list, message);
 }
 
+bool PaneController::sameEntryLists(const QList<domain::FileEntry> &left,
+                                    const QList<domain::FileEntry> &right)
+{
+    if (left.size() != right.size()) {
+        return false;
+    }
+    auto byName = [](const domain::FileEntry &a, const domain::FileEntry &b) {
+        return a.name < b.name;
+    };
+    QList<domain::FileEntry> a = left;
+    QList<domain::FileEntry> b = right;
+    std::sort(a.begin(), a.end(), byName);
+    std::sort(b.begin(), b.end(), byName);
+    for (int index = 0; index < a.size(); ++index) {
+        const domain::FileEntry &x = a.at(index);
+        const domain::FileEntry &y = b.at(index);
+        if (x.name != y.name || x.isDir != y.isDir || x.isSymlink != y.isSymlink
+            || x.isHidden != y.isHidden || x.size != y.size
+            || x.modifiedSecs != y.modifiedSecs || x.isEmptyDir != y.isEmptyDir) {
+            return false;
+        }
+    }
+    return true;
+}
+
 void PaneController::finishLoad(const QString &path, const QList<domain::FileEntry> &entries,
                                 const QString &error)
 {
+    const bool quiet = m_quietLoad;
+    m_quietLoad = false;
+    // 静默刷新且内容完全一致：不替换列表、不触发 viewChanged，避免状态栏闪「正在加载」与页面抖动。
+    if (quiet && error.isEmpty() && sameEntryLists(m_entries, entries)) {
+        m_loading = false;
+        m_error.clear();
+        return;
+    }
     m_error = error;
     m_entries = entries;
     if (!m_pendingSelection.isEmpty()) {

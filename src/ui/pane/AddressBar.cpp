@@ -1,8 +1,10 @@
 #include "ui/pane/AddressBar.h"
 
 #include "domain/RemoteModels.h"
+#include "ui/UiMetrics.h"
 
 #include <QEvent>
+#include <QIcon>
 #include <QKeySequence>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -19,14 +21,18 @@ namespace ui {
 AddressBar::AddressBar(QWidget *parent)
     : QWidget(parent)
 {
+    setFixedHeight(kBarHeight);
     auto *layout = new QHBoxLayout(this);
-    layout->setContentsMargins(4, 2, 4, 2);
+    m_rootLayout = layout;
+    layout->setContentsMargins(4, 0, 4, 0);
     layout->setSpacing(2);
 
-    m_backButton = createButton(QStyle::SP_ArrowBack, tr("后退"));
-    m_forwardButton = createButton(QStyle::SP_ArrowForward, tr("前进"));
-    m_upButton = createButton(QStyle::SP_ArrowUp, tr("上一级"));
-    m_refreshButton = createButton(QStyle::SP_BrowserReload, tr("刷新"));
+    m_backButton = createButton(QStringLiteral("go-previous"), QStyle::SP_ArrowBack, tr("后退"));
+    m_forwardButton =
+        createButton(QStringLiteral("go-next"), QStyle::SP_ArrowForward, tr("前进"));
+    m_upButton = createButton(QStringLiteral("go-up"), QStyle::SP_ArrowUp, tr("上一级"));
+    m_refreshButton =
+        createButton(QStringLiteral("view-refresh"), QStyle::SP_BrowserReload, tr("刷新"));
     layout->addWidget(m_backButton);
     layout->addWidget(m_forwardButton);
     layout->addWidget(m_upButton);
@@ -43,6 +49,7 @@ AddressBar::AddressBar(QWidget *parent)
 
     m_edit = new QLineEdit(this);
     m_edit->setVisible(false);
+    m_edit->setFixedHeight(kFieldHeight);
     m_edit->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     m_edit->setPlaceholderText(tr("输入路径后回车"));
     layout->addWidget(m_edit, 1);
@@ -52,6 +59,7 @@ AddressBar::AddressBar(QWidget *parent)
     m_favoriteButton->setText(QStringLiteral("★"));
     m_favoriteButton->setCheckable(true);
     m_favoriteButton->setAutoRaise(true);
+    m_favoriteButton->setFixedSize(26, kFieldHeight);
     m_favoriteButton->setToolTip(tr("收藏/取消收藏当前目录"));
     layout->addWidget(m_favoriteButton);
 
@@ -71,13 +79,27 @@ AddressBar::AddressBar(QWidget *parent)
     connect(focusShortcut, &QShortcut::activated, this, &AddressBar::beginEdit);
 }
 
-QToolButton *AddressBar::createButton(QStyle::StandardPixmap pixmap, const QString &tooltip)
+QToolButton *AddressBar::createButton(const QString &themeName, QStyle::StandardPixmap pixmap,
+                                      const QString &tooltip)
 {
     auto *button = new QToolButton(this);
-    button->setIcon(style()->standardIcon(pixmap));
+    QIcon icon = QIcon::fromTheme(themeName);
+    if (icon.isNull()) {
+        icon = style()->standardIcon(pixmap);
+    }
+    button->setIcon(icon);
+    button->setIconSize(QSize(18, 18));
+    button->setFixedSize(28, kFieldHeight);
     button->setToolTip(tooltip);
     button->setAutoRaise(true);
     return button;
+}
+
+void AddressBar::addTrailingWidget(QWidget *widget)
+{
+    if (widget && m_rootLayout) {
+        m_rootLayout->addWidget(widget);
+    }
 }
 
 void AddressBar::setPath(const QString &path)
@@ -126,6 +148,7 @@ void AddressBar::rebuildCrumbs()
         button->setText(label);
         button->setToolTip(tooltip);
         button->setAutoRaise(true);
+        button->setFixedHeight(kFieldHeight);
         button->setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Fixed);
         connect(button, &QToolButton::clicked, this,
                 [this, targetPath]() { emit pathSubmitted(targetPath); });
@@ -134,6 +157,8 @@ void AddressBar::rebuildCrumbs()
     auto addSeparator = [this]() {
         auto *separator = new QLabel(QStringLiteral("›"), m_crumbArea);
         separator->setObjectName(QStringLiteral("crumbSeparator"));
+        separator->setFixedHeight(kFieldHeight);
+        separator->setAlignment(Qt::AlignCenter);
         separator->setEnabled(false);
         m_crumbLayout->addWidget(separator);
     };

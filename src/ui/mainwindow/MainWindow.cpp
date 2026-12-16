@@ -5,6 +5,7 @@
 #include "commands/RemoteController.h"
 #include "commands/SearchPresetController.h"
 #include "commands/WorkspaceController.h"
+#include "ui/UiMetrics.h"
 #include "ui/pane/PaneWidget.h"
 #include "ui/quicksearch/QuickSearchPanel.h"
 #include "ui/sidebar/SidebarWidget.h"
@@ -12,13 +13,13 @@
 #include <QAction>
 #include <QKeySequence>
 #include <QCoreApplication>
+#include <QIcon>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QMenu>
 #include <QMenuBar>
 #include <QSplitter>
 #include <QStackedWidget>
-#include <QStatusBar>
 #include <QToolBar>
 #include <QVBoxLayout>
 
@@ -72,6 +73,7 @@ MainWindow::MainWindow(commands::WorkspaceController *workspace,
     m_commands->registerCommand(QStringLiteral("layout.manage"), tr("管理布局…"),
                                 [this]() { openLayoutManager(); });
     registerFileCommands();
+    setWindowIcon(QIcon(QStringLiteral(":/icons/miaolan.svg")));
     buildUi();
     connectSignals();
     if (m_rightPane) {
@@ -84,14 +86,14 @@ MainWindow::MainWindow(commands::WorkspaceController *workspace,
 void MainWindow::buildUi()
 {
     buildMenus();
-    buildToolBar();
     buildCentral();
-    buildStatusBar();
 }
 
 void MainWindow::buildMenus()
 {
-    QMenu *fileMenu = menuBar()->addMenu(tr("文件(&F)"));
+    menuBar()->setFixedHeight(kBarHeight);
+    QMenu *fileMenu = menuBar()->addMenu(QIcon(QStringLiteral(":/icons/miaolan.svg")),
+                                         tr("文件(&F)"));
     fileMenu->addAction(bindCommand(QStringLiteral("file.open")));
     fileMenu->addAction(bindCommand(QStringLiteral("file.open_with")));
     fileMenu->addAction(bindCommand(QStringLiteral("file.view_image")));
@@ -167,6 +169,7 @@ void MainWindow::buildMenus()
         }
     });
 
+    registerMenuBarCorner();
     registerToolsMenu();
 
     QMenu *helpMenu = menuBar()->addMenu(tr("帮助(&H)"));
@@ -217,15 +220,6 @@ void MainWindow::buildCentral()
     outerSplitter->setSizes(QList<int>{180, 1020});
     centralLayout->addWidget(outerSplitter);
     setCentralWidget(central);
-}
-
-void MainWindow::buildStatusBar()
-{
-    m_statusLabel = new QLabel(tr("就绪"), this);
-    statusBar()->addWidget(m_statusLabel, 1);
-    auto *versionLabel =
-        new QLabel(tr("秒览 %1").arg(QCoreApplication::applicationVersion()), this);
-    statusBar()->addPermanentWidget(versionLabel);
 }
 
 } // namespace ui

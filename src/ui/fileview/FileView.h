@@ -51,6 +51,8 @@ signals:
     void columnWidthChanged(int column, int width);
     void columnVisibilityChanged(int column, bool hidden);
     void entryActivated(int entryIndex);
+    // 双击空白区域（无条目处）：请求返回上一级目录。
+    void blankDoubleClicked();
     void selectionChanged();
     void contextMenuRequested(const QPoint &globalPos, int entryIndex);
     void filesDropped(const QStringList &paths, const QString &targetDir, bool copy);

@@ -10,6 +10,7 @@
 #include "ui/fileview/IconProvider.h"
 
 #include <QColor>
+#include <QDateTime>
 #include <QDataStream>
 #include <QIODevice>
 #include <QMimeData>
@@ -32,17 +33,6 @@ int FileListModel::rowCount(const QModelIndex &parent) const
 int FileListModel::columnCount(const QModelIndex &parent) const
 {
     return parent.isValid() ? 0 : domain::kColumnCount;
-}
-
-void FileListModel::setContent(const QList<domain::FileEntry> &entries,
-                               const domain::ViewOrder &order, bool hideGroupHeaders)
-{
-    beginResetModel();
-    m_entries = entries;
-    m_order = order;
-    m_hideGroupHeaders = hideGroupHeaders;
-    rebuildRows();
-    endResetModel();
 }
 
 void FileListModel::rebuildRows()
@@ -213,6 +203,14 @@ QVariant FileListModel::data(const QModelIndex &index, int role) const
                 return QVariant(customColor);
             }
         }
+        // 最近 3 天内修改过的文件夹：文件名显示为绿色，便于识别近期使用目录。
+        if (entry.isDir && entry.modifiedSecs > 0) {
+            const qint64 now = QDateTime::currentSecsSinceEpoch();
+            const qint64 window = 3 * 24 * 60 * 60;
+            if (entry.modifiedSecs <= now + 60 && now - entry.modifiedSecs <= window) {
+                return QVariant(QColor(QStringLiteral("#2e9e4f")));
+            }
+        }
         return QVariant();
     }
     case Qt::DisplayRole:
@@ -233,6 +231,9 @@ QVariant FileListModel::data(const QModelIndex &index, int role) const
         }
     case Qt::DecorationRole:
         if (index.column() == static_cast<int>(domain::Column::Name)) {
+            if (entry.isDir && entry.isEmptyDir) {
+                return emptyFolderIcon();
+            }
             return iconFor(entry);
         }
         return QVariant();

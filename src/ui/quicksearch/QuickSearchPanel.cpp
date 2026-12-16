@@ -42,89 +42,96 @@ void QuickSearchPanel::buildUi()
     root->setContentsMargins(8, 8, 8, 6);
     root->setSpacing(6);
 
+    // 搜索框与筛选/设置合并为单行，减少纵向占用。
     auto *top = new QHBoxLayout();
-    m_backButton = new QPushButton(tr("← 浏览"), this);
+    top->setSpacing(4);
+    m_backButton = new QPushButton(QStringLiteral("←"), this);
     m_backButton->setToolTip(tr("返回双栏浏览（Esc）"));
+    m_backButton->setFixedWidth(32);
     m_searchEdit = new QLineEdit(this);
     m_searchEdit->setPlaceholderText(tr("搜索文件名（空格分隔多个关键词，引号保留空格）"));
     m_searchEdit->setClearButtonEnabled(true);
+    m_searchEdit->setMinimumWidth(160);
     m_searchEdit->setMinimumHeight(28);
-    m_saveSearchButton = new QPushButton(tr("保存搜索"), this);
-    m_saveSearchButton->setToolTip(tr("保存当前关键词与筛选条件，便于以后一键复用"));
-    m_savedButton = new QToolButton(this);
-    m_savedButton->setText(tr("已保存"));
-    m_savedButton->setToolTip(tr("载入或删除已保存的搜索"));
-    m_savedButton->setPopupMode(QToolButton::InstantPopup);
-    m_savedButton->setMenu(new QMenu(m_savedButton));
-    m_historyButton = new QToolButton(this);
-    m_historyButton->setText(tr("历史"));
-    m_historyButton->setToolTip(tr("最近执行过的搜索"));
-    m_historyButton->setPopupMode(QToolButton::InstantPopup);
-    m_historyButton->setMenu(new QMenu(m_historyButton));
-    m_settingsButton = new QPushButton(tr("索引设置…"), this);
     top->addWidget(m_backButton);
     top->addWidget(m_searchEdit, 1);
-    top->addWidget(m_saveSearchButton);
-    top->addWidget(m_savedButton);
-    top->addWidget(m_historyButton);
-    top->addWidget(m_settingsButton);
-    if (!m_presets) {
-        m_saveSearchButton->setEnabled(false);
-        m_savedButton->setEnabled(false);
-        m_historyButton->setEnabled(false);
-    }
-    root->addLayout(top);
 
-    auto *filters = new QHBoxLayout();
-    filters->addWidget(new QLabel(tr("类型"), this));
     m_typeCombo = new QComboBox(this);
     populateTypeFilterCombo(m_typeCombo);
-    filters->addWidget(m_typeCombo);
+    m_typeCombo->setToolTip(tr("按文件类型筛选"));
+    m_typeCombo->setMaximumWidth(96);
+    top->addWidget(m_typeCombo);
 
-    filters->addWidget(new QLabel(tr("位置"), this));
     m_locationCombo = new QComboBox(this);
-    m_locationCombo->setToolTip(tr("按来源筛选：本地磁盘或已配置的远程索引源"));
+    m_locationCombo->setToolTip(tr("按位置筛选：本地磁盘或已配置的远程索引源"));
     m_locationCombo->addItem(tr("全部位置"), QString());
     m_locationCombo->addItem(tr("仅本地"), QStringLiteral("local"));
     m_locationCombo->addItem(tr("仅远程"), QStringLiteral("remote"));
-    filters->addWidget(m_locationCombo);
+    m_locationCombo->setMaximumWidth(88);
+    top->addWidget(m_locationCombo);
 
-    filters->addWidget(new QLabel(tr("大小"), this));
     m_sizeCombo = new QComboBox(this);
-    m_sizeCombo->addItem(tr("不限"), QString());
+    m_sizeCombo->setToolTip(tr("按文件大小筛选"));
+    m_sizeCombo->addItem(tr("大小不限"), QString());
     m_sizeCombo->addItem(tr("小于 100 KB"), QStringLiteral("0,102400"));
     m_sizeCombo->addItem(tr("100 KB – 1 MB"), QStringLiteral("102400,1048576"));
     m_sizeCombo->addItem(tr("1 – 10 MB"), QStringLiteral("1048576,10485760"));
     m_sizeCombo->addItem(tr("10 – 100 MB"), QStringLiteral("10485760,104857600"));
     m_sizeCombo->addItem(tr("大于 100 MB"), QStringLiteral("104857600,"));
-    filters->addWidget(m_sizeCombo);
+    m_sizeCombo->setMaximumWidth(100);
+    top->addWidget(m_sizeCombo);
 
-    filters->addWidget(new QLabel(tr("时间"), this));
     m_timeCombo = new QComboBox(this);
-    m_timeCombo->addItem(tr("不限"), QString());
+    m_timeCombo->setToolTip(tr("按修改时间筛选"));
+    m_timeCombo->addItem(tr("时间不限"), QString());
     m_timeCombo->addItem(tr("今天"), QStringLiteral("today"));
     m_timeCombo->addItem(tr("最近 7 天"), QStringLiteral("7"));
     m_timeCombo->addItem(tr("最近 30 天"), QStringLiteral("30"));
     m_timeCombo->addItem(tr("最近一年"), QStringLiteral("365"));
-    filters->addWidget(m_timeCombo);
+    m_timeCombo->setMaximumWidth(92);
+    top->addWidget(m_timeCombo);
 
-    m_contentCheck = new QCheckBox(tr("搜内容"), this);
+    m_contentCheck = new QCheckBox(tr("内容"), this);
     m_contentCheck->setToolTip(tr("同时按文本文件内容匹配（需先在索引设置中开启内容索引）"));
-    filters->addWidget(m_contentCheck);
+    top->addWidget(m_contentCheck);
 
     m_scopeLabel = new QLabel(this);
     m_scopeLabel->setVisible(false);
-    filters->addWidget(m_scopeLabel);
+    top->addWidget(m_scopeLabel);
     m_clearScopeButton = new QPushButton(tr("清除范围"), this);
     m_clearScopeButton->setVisible(false);
-    filters->addWidget(m_clearScopeButton);
-    filters->addStretch(1);
+    top->addWidget(m_clearScopeButton);
+
+    m_savedButton = new QToolButton(this);
+    m_savedButton->setText(tr("已保存"));
+    m_savedButton->setToolTip(tr("载入或删除已保存的搜索"));
+    m_savedButton->setPopupMode(QToolButton::InstantPopup);
+    m_savedButton->setMenu(new QMenu(m_savedButton));
+    top->addWidget(m_savedButton);
+    m_historyButton = new QToolButton(this);
+    m_historyButton->setText(tr("历史"));
+    m_historyButton->setToolTip(tr("最近执行过的搜索"));
+    m_historyButton->setPopupMode(QToolButton::InstantPopup);
+    m_historyButton->setMenu(new QMenu(m_historyButton));
+    top->addWidget(m_historyButton);
+    m_saveSearchButton = new QPushButton(tr("保存"), this);
+    m_saveSearchButton->setToolTip(tr("保存当前关键词与筛选条件，便于以后一键复用"));
+    top->addWidget(m_saveSearchButton);
+    if (!m_presets) {
+        m_saveSearchButton->setEnabled(false);
+        m_savedButton->setEnabled(false);
+        m_historyButton->setEnabled(false);
+    }
     m_columnsButton = new QPushButton(tr("列设置"), this);
     m_columnsButton->setToolTip(tr("选择结果表显示的列"));
-    filters->addWidget(m_columnsButton);
-    m_clearFilterButton = new QPushButton(tr("清除筛选"), this);
-    filters->addWidget(m_clearFilterButton);
-    root->addLayout(filters);
+    top->addWidget(m_columnsButton);
+    m_settingsButton = new QPushButton(tr("索引设置"), this);
+    m_settingsButton->setToolTip(tr("配置索引目录、远程索引源与内容索引"));
+    top->addWidget(m_settingsButton);
+    m_clearFilterButton = new QPushButton(tr("清除"), this);
+    m_clearFilterButton->setToolTip(tr("清除全部筛选条件"));
+    top->addWidget(m_clearFilterButton);
+    root->addLayout(top);
 
     auto *splitter = new QSplitter(Qt::Horizontal, this);
     splitter->setChildrenCollapsible(false);

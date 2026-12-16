@@ -12,10 +12,13 @@
 #include <QItemSelectionModel>
 #include <QListView>
 #include <QMimeData>
+#include <QMouseEvent>
 #include <QSet>
 #include <QStackedWidget>
 #include <QTableView>
 #include <QUrl>
+
+#include <algorithm>
 
 namespace miaolan {
 namespace ui {
@@ -52,6 +55,14 @@ void FileView::setSelectedNames(const QStringList &names)
 {
     QAbstractItemView *view = activeView();
     if (!view || !view->selectionModel()) {
+        return;
+    }
+    // 选中项未变化时跳过，避免每次刷新重复清空/重选导致闪烁与滚动。
+    QStringList current = selectedEntryNames();
+    QStringList target = names;
+    std::sort(current.begin(), current.end());
+    std::sort(target.begin(), target.end());
+    if (current == target) {
         return;
     }
     m_syncingSelection = true;
@@ -179,6 +190,13 @@ bool FileView::eventFilter(QObject *watched, QEvent *event)
         return QWidget::eventFilter(watched, event);
     }
 
+    if (event->type() == QEvent::MouseButtonDblClick) {
+        const auto *mouseEvent = static_cast<QMouseEvent *>(event);
+        if (mouseEvent && !view->indexAt(mouseEvent->pos()).isValid()) {
+            emit blankDoubleClicked();
+            return true;
+        }
+    }
     if (event->type() == QEvent::DragEnter || event->type() == QEvent::DragMove) {
         auto *dragEvent = static_cast<QDragMoveEvent *>(event);
         const QMimeData *mime = dragEvent->mimeData();

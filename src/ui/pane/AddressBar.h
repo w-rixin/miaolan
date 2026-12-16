@@ -23,6 +23,8 @@ public:
     void setFavorite(bool favorite);
     // 远程目录不提供本地收藏，隐藏星标。
     void setFavoriteVisible(bool visible);
+    // 在地址栏右侧追加内嵌控件（快速过滤框、类型选择框）。
+    void addTrailingWidget(QWidget *widget);
 
 signals:
     void backRequested();
@@ -41,9 +43,11 @@ private slots:
     void cancelEdit();
 
 private:
-    QToolButton *createButton(QStyle::StandardPixmap pixmap, const QString &tooltip);
+    QToolButton *createButton(const QString &themeName, QStyle::StandardPixmap pixmap,
+                              const QString &tooltip);
     void rebuildCrumbs();
 
+    QHBoxLayout *m_rootLayout = nullptr;
     QToolButton *m_backButton = nullptr;
     QToolButton *m_forwardButton = nullptr;
     QToolButton *m_upButton = nullptr;

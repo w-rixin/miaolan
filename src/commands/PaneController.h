@@ -74,6 +74,8 @@ public:
     bool goForward();
     bool goUp();
     void refresh();
+    // 静默刷新（inotify/操作完成后）：内容未变化时不重建视图，避免状态栏闪烁与列表抖动。
+    void refreshQuiet();
     // 在面板中定位到指定本地文件：打开其父目录并选中（快速检索「打开所在位置」）。
     bool revealPath(const QString &absPath);
 
@@ -113,7 +115,9 @@ private slots:
 private:
     static QString parentDirectory(const QString &absPath);
     void setupWatcher();
-    void reload(bool keepContent);
+    void reload(bool keepContent, bool quiet = false);
+    static bool sameEntryLists(const QList<domain::FileEntry> &left,
+                               const QList<domain::FileEntry> &right);
     void startRemoteLoad(const QString &tabPath, bool keepContent);
     void finishLoad(const QString &path, const QList<domain::FileEntry> &entries,
                     const QString &error);
@@ -128,6 +132,7 @@ private:
     QList<domain::FileEntry> m_entries;
     domain::ViewOrder m_order;
     bool m_loading = false;
+    bool m_quietLoad = false;
     QString m_error;
     quint64 m_loadSeq = 0;
     quint64 m_orderSeq = 0;

@@ -2,15 +2,43 @@
 
 #include "commands/CommandRegistry.h"
 #include "commands/ToolbarController.h"
+#include "ui/UiMetrics.h"
 #include "ui/dialogs/ShortcutSettingsDialog.h"
 #include "ui/dialogs/ToolbarSettingsDialog.h"
 
 #include <QAction>
+#include <QHBoxLayout>
+#include <QMenuBar>
+#include <QToolButton>
 #include <QToolBar>
 #include <QtAlgorithms>
 
 namespace miaolan {
 namespace ui {
+
+void MainWindow::registerMenuBarCorner()
+{
+    auto *corner = new QWidget(menuBar());
+    corner->setObjectName(QStringLiteral("menuBarCorner"));
+    auto *layout = new QHBoxLayout(corner);
+    layout->setContentsMargins(0, 0, 4, 0);
+    layout->setSpacing(2);
+    auto addButton = [corner, layout](QAction *action) {
+        auto *button = new QToolButton(corner);
+        button->setDefaultAction(action);
+        button->setObjectName(QStringLiteral("menuBarCornerButton"));
+        button->setAutoRaise(true);
+        button->setToolButtonStyle(Qt::ToolButtonTextOnly);
+        button->setFixedHeight(kBarHeight);
+        button->setFocusPolicy(Qt::NoFocus);
+        layout->addWidget(button);
+    };
+    addButton(bindCommand(QStringLiteral("app.find")));
+    addButton(m_dualAction);
+    addButton(m_treeAction);
+    addButton(m_hiddenAction);
+    menuBar()->setCornerWidget(corner, Qt::TopRightCorner);
+}
 
 void MainWindow::buildToolBar()
 {

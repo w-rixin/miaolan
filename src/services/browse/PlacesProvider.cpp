@@ -1,6 +1,7 @@
 #include "services/browse/PlacesProvider.h"
 
 #include <QFileInfo>
+#include <QPair>
 #include <QStandardPaths>
 #include <QStorageInfo>
 
@@ -62,6 +63,11 @@ QList<domain::Place> PlacesProvider::build(const Favorites &favorites)
                      location, QString::fromLatin1(entry.icon), false);
     }
 
+    // 设备分组只保留用户能理解的类别：数据盘、系统文件系统盘与光驱；
+    // 过滤掉 snap/run/boot 与虚拟文件系统挂载，避免侧栏出现大量无意义盘符。
+    QList<QPair<QString, QString>> dataDisks;
+    QList<QPair<QString, QString>> systemVolumes;
+    QList<QPair<QString, QString>> opticalVolumes;
     const QList<QStorageInfo> volumes = QStorageInfo::mountedVolumes();
     for (const QStorageInfo &volume : volumes) {
         if (!volume.isValid() || !volume.isReady()) {
@@ -69,15 +75,48 @@ QList<domain::Place> PlacesProvider::build(const Favorites &favorites)
         }
         const QString root = volume.rootPath();
         if (root.isEmpty() || root.startsWith(QStringLiteral("/snap"))
-            || root.startsWith(QStringLiteral("/run"))) {
+            || root.startsWith(QStringLiteral("/run"))
+            || root.startsWith(QStringLiteral("/boot"))) {
             continue;
         }
-        QString name = volume.displayName();
-        if (name.isEmpty()) {
-            name = root;
+        const QString fsType = QString::fromLatin1(volume.fileSystemType()).toLower();
+        if (fsType == QStringLiteral("squashfs") || fsType == QStringLiteral("overlay")
+            || fsType == QStringLiteral("tmpfs") || fsType == QStringLiteral("devtmpfs")
+            || fsType == QStringLiteral("proc") || fsType == QStringLiteral("sysfs")
+            || fsType == QStringLiteral("efivarfs") || fsType == QStringLiteral("autofs")
+            || fsType.startsWith(QStringLiteral("cgroup"))
+            || fsType.startsWith(QStringLiteral("fuse"))) {
+            continue;
         }
-        appendUnique(places, QStringLiteral("设备"), name, root,
+        const QString device = volume.device();
+        if (device.startsWith(QStringLiteral("/dev/loop"))) {
+            continue;
+        }
+        const bool optical = device.startsWith(QStringLiteral("/dev/sr"))
+                             || fsType == QStringLiteral("iso9660")
+                             || fsType == QStringLiteral("udf");
+        if (optical) {
+            opticalVolumes.append(qMakePair(QStringLiteral("光驱"), root));
+        } else if (root == QStringLiteral("/")) {
+            systemVolumes.append(qMakePair(QStringLiteral("文件系统"), root));
+        } else {
+            dataDisks.append(qMakePair(QString(), root));
+        }
+    }
+    for (int index = 0; index < dataDisks.size(); ++index) {
+        const QString name = dataDisks.size() == 1
+                                 ? QStringLiteral("数据盘")
+                                 : QStringLiteral("数据盘 %1").arg(index + 1);
+        appendUnique(places, QStringLiteral("设备"), name, dataDisks.at(index).second,
                      QStringLiteral("drive-harddisk"), false);
+    }
+    for (const auto &item : systemVolumes) {
+        appendUnique(places, QStringLiteral("设备"), item.first, item.second,
+                     QStringLiteral("drive-harddisk"), false);
+    }
+    for (const auto &item : opticalVolumes) {
+        appendUnique(places, QStringLiteral("设备"), item.first, item.second,
+                     QStringLiteral("media-optical"), false);
     }
     return places;
 }

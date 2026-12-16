@@ -114,8 +114,9 @@ PaneController::~PaneController()
 void PaneController::setupWatcher()
 {
     m_watcher = new platform::InotifyWatcher(this);
+    // 目录事件触发静默刷新：内容没变时不重建列表，避免后台写入导致界面持续闪烁。
     connect(m_watcher, &platform::InotifyWatcher::directoryChanged, this,
-            [this]() { reload(true); });
+            [this]() { reload(true, true); });
 }
 
 domain::TabState &PaneController::activeTabState()
@@ -282,7 +283,12 @@ void PaneController::refresh()
     reload(true);
 }
 
-void PaneController::reload(bool keepContent)
+void PaneController::refreshQuiet()
+{
+    reload(true, true);
+}
+
+void PaneController::reload(bool keepContent, bool quiet)
 {
     const domain::TabState &tab = currentTab();
     ++m_orderSeq;
@@ -293,12 +299,14 @@ void PaneController::reload(bool keepContent)
         m_remoteConnectionId.clear();
         m_remotePath.clear();
         m_loading = false;
+        m_quietLoad = false;
         m_entries.clear();
         m_order = domain::ViewOrder();
         emit viewChanged();
         return;
     }
     if (domain::isRemoteTabPath(tab.path)) {
+        m_quietLoad = false;
         startRemoteLoad(tab.path, keepContent);
         return;
     }
@@ -309,14 +317,19 @@ void PaneController::reload(bool keepContent)
         m_entries.clear();
         m_order = domain::ViewOrder();
     }
-    m_loading = true;
+    // 静默刷新要求当前已有稳定内容：不显示加载状态，加载完成后内容无变化则不通知视图。
+    m_quietLoad = quiet && keepContent && !m_loading;
+    m_loading = !m_quietLoad;
     m_loadSeq = services::DirectoryLoader::nextRequestId();
     if (m_watcher && !services::ArchiveNavigator::isArchivePath(tab.path)) {
         m_watcher->watchPath(tab.path);
     }
-    emit viewChanged();
+    if (!m_quietLoad) {
+        emit viewChanged();
+    }
     if (!m_loader) {
         m_loading = false;
+        m_quietLoad = false;
         m_error = QStringLiteral("目录加载器不可用");
         emit viewChanged();
         return;

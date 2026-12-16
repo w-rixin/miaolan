@@ -209,7 +209,7 @@ void MainWindow::showAbout()
 {
     QMessageBox::about(
         this, tr("关于秒览"),
-        tr("<b>秒览</b> %1<br>银河麒麟双栏文件管理器。<br>当前阶段：M5 定制与集成。")
+        tr("<b>秒览</b> %1<br>银河麒麟双栏文件管理器。<br>出品人：日新月异")
             .arg(QCoreApplication::applicationVersion()));
 }
 

@@ -97,7 +97,6 @@ private:
     void openShortcutSettings();
     void openToolbarSettings();
     void buildCentral();
-    void buildStatusBar();
     void connectSignals();
 
     commands::PaneController *activePane() const;
@@ -108,6 +107,7 @@ private:
     void registerFileCommands();
     void registerFindToolsMenu(QMenu *searchMenu);
     void registerAppearanceMenu(QMenu *viewMenu);
+    void registerMenuBarCorner();
     void syncAppearanceMenu();
     void registerLayoutMenu(QMenu *viewMenu);
     void syncLayoutMenu();

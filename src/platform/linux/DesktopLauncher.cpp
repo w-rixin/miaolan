@@ -117,11 +117,19 @@ DesktopApp parseDesktopFile(const QString &filePath)
 
 bool DesktopLauncher::openDefault(const QString &path, QString *error)
 {
-    if (!QDesktopServices::openUrl(QUrl::fromLocalFile(path))) {
-        *error = QStringLiteral("无法用默认程序打开：%1").arg(path);
-        return false;
+    if (QDesktopServices::openUrl(QUrl::fromLocalFile(path))) {
+        return true;
     }
-    return true;
+    // 部分麒麟/精简桌面环境 Qt 的 openUrl 返回失败：依次回退 xdg-open 与 gio open。
+    if (QProcess::startDetached(QStringLiteral("xdg-open"), QStringList{path})) {
+        return true;
+    }
+    if (QProcess::startDetached(QStringLiteral("gio"),
+                                QStringList{QStringLiteral("open"), path})) {
+        return true;
+    }
+    *error = QStringLiteral("无法用默认程序打开：%1").arg(path);
+    return false;
 }
 
 QList<DesktopApp> DesktopLauncher::applications()

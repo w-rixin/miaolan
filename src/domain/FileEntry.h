@@ -15,6 +15,8 @@ struct FileEntry {
     bool isHidden = false;
     qint64 size = 0;
     qint64 modifiedSecs = 0;
+    // 本地目录是否为空（无任何子项；仅本地目录加载时探测，其余场景保持 false）。
+    bool isEmptyDir = false;
 };
 
 } // namespace domain

@@ -24,6 +24,35 @@ struct LoadResult {
     QString error;
 };
 
+// 探测子目录是否为空（只读打开，忽略 . 与 ..）；最多探测前 kMaxDirProbes 个目录，避免大目录额外开销过大。
+constexpr int kMaxDirProbes = 2000;
+
+bool directoryIsEmpty(int parentFd, const char *name)
+{
+    if (parentFd < 0) {
+        return false;
+    }
+    const int subFd = ::openat(parentFd, name, O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW);
+    if (subFd < 0) {
+        return false;
+    }
+    DIR *sub = ::fdopendir(subFd);
+    if (!sub) {
+        ::close(subFd);
+        return false;
+    }
+    bool empty = true;
+    struct dirent *child = nullptr;
+    while ((child = ::readdir(sub)) != nullptr) {
+        if (std::strcmp(child->d_name, ".") != 0 && std::strcmp(child->d_name, "..") != 0) {
+            empty = false;
+            break;
+        }
+    }
+    ::closedir(sub);
+    return empty;
+}
+
 void enumerateDirectory(const QString &path, LoadResult &result)
 {
     const QByteArray encoded = QFile::encodeName(path);
@@ -43,6 +72,7 @@ void enumerateDirectory(const QString &path, LoadResult &result)
 
     const int directoryFd = ::dirfd(directory);
     result.entries.reserve(256);
+    int dirProbes = 0;
     struct dirent *item = nullptr;
     while ((item = ::readdir(directory)) != nullptr) {
         const char *rawName = item->d_name;
@@ -63,6 +93,10 @@ void enumerateDirectory(const QString &path, LoadResult &result)
         entry.isHidden = entry.name.startsWith(QLatin1Char('.'));
         entry.size = S_ISREG(status.st_mode) ? static_cast<qint64>(status.st_size) : 0;
         entry.modifiedSecs = static_cast<qint64>(status.st_mtime);
+        if (entry.isDir && !entry.isSymlink && dirProbes < kMaxDirProbes) {
+            ++dirProbes;
+            entry.isEmptyDir = directoryIsEmpty(directoryFd, rawName);
+        }
         result.entries.append(entry);
     }
     ::closedir(directory);

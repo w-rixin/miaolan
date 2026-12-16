@@ -10,6 +10,7 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_AUTOMOC ON)
+set(CMAKE_AUTORCC ON)
 
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
@@ -243,7 +244,7 @@ if(MIAOLAN_ENABLE_SCRIPTING)
     target_link_libraries(miaolan_core PRIVATE Qt5::Qml)
 endif()
 
-add_executable(miaolan src/main.cpp)
+add_executable(miaolan src/main.cpp resources.qrc)
 target_link_libraries(miaolan PRIVATE miaolan_core)
 
 include(CTest)
