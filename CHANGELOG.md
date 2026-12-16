@@ -1,6 +1,6 @@
 # 变更记录
 
-## 1.5.10 — 2026-12-16
+## 1.6.0 — 2026-12-16
 
 - 修复 `RemoteDialogForm.cpp` 缺少 `<QPushButton>` 与 `<QLabel>` 头文件导致编译失败
 
