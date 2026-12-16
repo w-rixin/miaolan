@@ -2,6 +2,7 @@
 
 #include "commands/CommandRegistry.h"
 #include "commands/ToolbarController.h"
+#include "commands/WorkspaceController.h"
 #include "ui/UiMetrics.h"
 #include "ui/mainwindow/TitleBar.h"
 #include "ui/dialogs/ShortcutSettingsDialog.h"

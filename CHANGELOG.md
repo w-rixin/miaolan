@@ -1,5 +1,9 @@
 # 变更记录
 
+## 2.1.7 — 2026-12-16
+
+- 构建修复：`MainWindowCustomize.cpp` 补 `commands/WorkspaceController.h`（标题栏快捷图标按钮调用 `executeCommand`）
+
 ## 2.1.6 — 2026-12-16
 
 - 构建修复：`DesktopLauncherAssoc.cpp` 兼容 Qt 5.12（`QMimeType::allAncestors()` 返回 `QStringList` 而非 `QList<QMimeType>`）；标题栏缩放手柄在窗口尺寸变化时保持在最上层
