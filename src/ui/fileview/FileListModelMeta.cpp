@@ -3,6 +3,7 @@
 #include "commands/MetadataController.h"
 #include "domain/FileEntry.h"
 #include "domain/FileMetadata.h"
+#include "domain/ViewTypes.h"
 #include "infra/PathUtils.h"
 
 namespace miaolan {

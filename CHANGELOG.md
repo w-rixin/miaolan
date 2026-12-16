@@ -1,5 +1,9 @@
 # 变更记录
 
+## 2.4.6 — 2026-12-17
+
+- 修复 2.4.5 编译错误：FileListModelMeta.cpp 使用 `domain::Column::Size` 未包含 `domain/ViewTypes.h`，补 include
+
 ## 2.4.5 — 2026-12-17
 
 - 修复 2.4.4 编译错误（ChecksumDialog.cpp）：移除残留的 `QFileInfo` 局部变量（UI 层禁止直接 IO）；`FileActions::checksums` 调用补齐 checks 参数（4 参数）
