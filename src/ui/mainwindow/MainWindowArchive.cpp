@@ -1,6 +1,7 @@
 #include "ui/mainwindow/MainWindow.h"
 
 #include "commands/FileActions.h"
+#include "commands/FileTypeController.h"
 #include "commands/PaneController.h"
 #include "commands/WorkspaceController.h"
 #include "domain/FileEntry.h"
@@ -53,6 +54,19 @@ void MainWindow::openSelection()
         const domain::EntryProperties props = commands::FileActions::inspect(item);
         if (props.isDir) {
             continue;
+        }
+        if (m_fileTypes) {
+            bool handled = false;
+            QString customError;
+            const bool started = m_fileTypes->openCustom(item, &handled, &customError);
+            if (handled) {
+                if (!started) {
+                    QMessageBox::warning(this, tr("打开失败"),
+                                         customError.isEmpty() ? tr("无法启动外部程序")
+                                                               : customError);
+                }
+                continue;
+            }
         }
         QString error;
         if (!fileActions()->openPath(item, &error) && !error.isEmpty()) {

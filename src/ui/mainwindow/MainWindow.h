@@ -22,6 +22,7 @@ class AppearanceController;
 class CommandRegistry;
 class FileActions;
 class FindToolsController;
+class FileTypeController;
 class GlobalHotkeyController;
 class IntegrationController;
 class LayoutController;
@@ -54,7 +55,8 @@ public:
                commands::ShortcutController *shortcuts,
                commands::ToolbarController *toolbarCustom,
                commands::LayoutController *layouts, commands::SendToController *sendTo,
-               commands::GlobalHotkeyController *globalHotkey, QWidget *parent = nullptr);
+               commands::GlobalHotkeyController *globalHotkey,
+               commands::FileTypeController *fileTypes, QWidget *parent = nullptr);
 
     // 唤起到前台：最小化则还原，隐藏则显示，并置前激活。
     void bringToFront();
@@ -109,6 +111,8 @@ private:
     void sendSelectionTo(const QString &id);
     void openSendTargetsDialog();
     void openGlobalHotkeyDialog();
+    void openFileTypeSettings();
+    void refreshPanesForFileTypes();
     void showRecursiveFind();
     void showDuplicateFind();
     void openFromSearch(const QString &absPath);
@@ -141,6 +145,7 @@ private:
     commands::LayoutController *m_layouts = nullptr;
     commands::SendToController *m_sendTo = nullptr;
     commands::GlobalHotkeyController *m_globalHotkey = nullptr;
+    commands::FileTypeController *m_fileTypes = nullptr;
     QHash<QString, QAction *> m_commandActions;
     QList<QAction *> m_toolBarSeparators;
     QToolBar *m_toolBar = nullptr;

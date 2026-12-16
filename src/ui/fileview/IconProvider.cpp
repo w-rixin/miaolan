@@ -1,5 +1,6 @@
 #include "ui/fileview/IconProvider.h"
 
+#include "domain/FileTypeRule.h"
 #include "domain/FileTypes.h"
 
 #include <QApplication>
@@ -71,6 +72,18 @@ QIcon iconFor(const domain::FileEntry &entry)
     const domain::FileKind kind = domain::kindOf(entry);
     if (kind == domain::FileKind::Folder) {
         return folderIcon();
+    }
+    domain::FileTypeRule custom;
+    if (domain::activeFileTypeRuleForName(entry.name, &custom) && !custom.iconName.isEmpty()) {
+        const QString key = QStringLiteral("custom:") + custom.iconName;
+        const auto customFound = cache.constFind(key);
+        if (customFound != cache.constEnd()) {
+            return customFound.value();
+        }
+        const QIcon customIcon =
+            fromThemeOrFallback(custom.iconName, standardIconForKind(custom.kind));
+        cache.insert(key, customIcon);
+        return customIcon;
     }
     const QString themeName = themeNameForKind(kind);
     const auto found = cache.constFind(themeName);

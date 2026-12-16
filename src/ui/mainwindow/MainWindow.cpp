@@ -33,7 +33,8 @@ MainWindow::MainWindow(commands::WorkspaceController *workspace,
                        commands::ToolbarController *toolbarCustom,
                        commands::LayoutController *layouts,
                        commands::SendToController *sendTo,
-                       commands::GlobalHotkeyController *globalHotkey, QWidget *parent)
+                       commands::GlobalHotkeyController *globalHotkey,
+                       commands::FileTypeController *fileTypes, QWidget *parent)
     : QMainWindow(parent),
       m_workspace(workspace),
       m_commands(commands),
@@ -45,7 +46,8 @@ MainWindow::MainWindow(commands::WorkspaceController *workspace,
       m_toolbarCustom(toolbarCustom),
       m_layouts(layouts),
       m_sendTo(sendTo),
-      m_globalHotkey(globalHotkey)
+      m_globalHotkey(globalHotkey),
+      m_fileTypes(fileTypes)
 {
     setWindowTitle(tr("秒览"));
     resize(1200, 760);

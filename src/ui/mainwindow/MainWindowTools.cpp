@@ -1,11 +1,13 @@
 #include "ui/mainwindow/MainWindow.h"
 
+#include "commands/FileTypeController.h"
 #include "commands/GlobalHotkeyController.h"
 #include "commands/IntegrationController.h"
 #include "commands/PaneController.h"
 #include "commands/SendToController.h"
 #include "domain/SendToTarget.h"
 #include "domain/TabState.h"
+#include "ui/dialogs/FileTypeSettingsDialog.h"
 #include "ui/dialogs/GlobalHotkeyDialog.h"
 #include "ui/dialogs/SendTargetsDialog.h"
 
@@ -30,6 +32,12 @@ void MainWindow::registerToolsMenu()
     QAction *hotkeyAction = toolsMenu->addAction(tr("全局热键…"));
     hotkeyAction->setToolTip(tr("设置全局快捷键，在任意应用下按下即可唤起秒览"));
     connect(hotkeyAction, &QAction::triggered, this, &MainWindow::openGlobalHotkeyDialog);
+    QAction *fileTypeAction = toolsMenu->addAction(tr("文件类型…"));
+    connect(fileTypeAction, &QAction::triggered, this, &MainWindow::openFileTypeSettings);
+    if (m_fileTypes) {
+        connect(m_fileTypes, &commands::FileTypeController::rulesChanged, this,
+                &MainWindow::refreshPanesForFileTypes);
+    }
     toolsMenu->addSeparator();
 
     m_sendToMenu = toolsMenu->addMenu(tr("发送到(&D)"));
@@ -160,6 +168,27 @@ void MainWindow::openGlobalHotkeyDialog()
     }
     GlobalHotkeyDialog dialog(m_globalHotkey, this);
     dialog.exec();
+}
+
+void MainWindow::openFileTypeSettings()
+{
+    if (!m_fileTypes) {
+        return;
+    }
+    FileTypeSettingsDialog dialog(m_fileTypes, this);
+    dialog.exec();
+}
+
+void MainWindow::refreshPanesForFileTypes()
+{
+    if (!m_workspace) {
+        return;
+    }
+    for (int index = 0; index < 2; ++index) {
+        if (commands::PaneController *pane = m_workspace->pane(index)) {
+            pane->refresh();
+        }
+    }
 }
 
 void MainWindow::bringToFront()

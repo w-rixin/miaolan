@@ -36,6 +36,7 @@ add_library(miaolan_core STATIC
     src/commands/CommandRegistry.cpp
     src/commands/FileActions.cpp
     src/commands/FileActionsArchive.cpp
+    src/commands/FileTypeController.cpp
     src/commands/FindToolsController.cpp
     src/commands/GlobalHotkeyController.cpp
     src/commands/IntegrationController.cpp
@@ -53,6 +54,7 @@ add_library(miaolan_core STATIC
     src/commands/ToolbarController.cpp
     src/commands/WorkspaceController.cpp
     src/commands/WorkspaceControllerLayout.cpp
+    src/domain/FileTypeRule.cpp
     src/domain/FileTypes.cpp
     src/domain/GlobalShortcut.cpp
     src/domain/LayoutConfig.cpp
@@ -114,6 +116,8 @@ add_library(miaolan_core STATIC
     src/ui/dialogs/BatchRenameDialog.cpp
     src/ui/dialogs/ConflictDialog.cpp
     src/ui/dialogs/DuplicateFilesDialog.cpp
+    src/ui/dialogs/FileTypeSettingsDialog.cpp
+    src/ui/dialogs/FileTypeSettingsDialogActions.cpp
     src/ui/dialogs/GlobalHotkeyDialog.cpp
     src/ui/dialogs/ImageViewerDialog.cpp
     src/ui/dialogs/IndexSettingsDialog.cpp
@@ -239,6 +243,10 @@ if(BUILD_TESTING)
     add_executable(test_globalhotkey tests/unit/test_globalhotkey.cpp)
     target_link_libraries(test_globalhotkey PRIVATE miaolan_core Qt5::Test)
     add_test(NAME globalhotkey COMMAND test_globalhotkey)
+
+    add_executable(test_filetypes tests/unit/test_filetypes.cpp)
+    target_link_libraries(test_filetypes PRIVATE miaolan_core Qt5::Test)
+    add_test(NAME filetypes COMMAND test_filetypes)
 endif()
 
 include(cmake/MiaolanPackaging.cmake)

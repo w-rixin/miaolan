@@ -2,6 +2,7 @@
 
 #include "commands/AppearanceController.h"
 #include "commands/CommandRegistry.h"
+#include "commands/FileTypeController.h"
 #include "commands/FindToolsController.h"
 #include "commands/GlobalHotkeyController.h"
 #include "commands/IntegrationController.h"
@@ -120,6 +121,9 @@ int Application::run()
     m_hotkeyGrabber = std::make_unique<platform::GlobalHotkey>();
     m_globalHotkey = std::make_unique<commands::GlobalHotkeyController>(m_hotkeyGrabber.get(),
                                                                         m_settings.get());
+    // 文件类型规则须在窗口创建前载入：列表图标/颜色/类型列读取进程内生效规则。
+    m_fileTypes = std::make_unique<commands::FileTypeController>(m_settings.get());
+    m_fileTypes->load();
 
     QString dataBase = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
     if (dataBase.isEmpty()) {
@@ -146,7 +150,7 @@ int Application::run()
     m_window = new ui::MainWindow(m_workspace.get(), m_commands.get(), m_quickSearch.get(),
                                   m_findTools.get(), m_appearance.get(), m_integration.get(),
                                   m_shortcuts.get(), m_toolbarCustom.get(), m_layouts.get(),
-                                  m_sendTo.get(), m_globalHotkey.get());
+                                  m_sendTo.get(), m_globalHotkey.get(), m_fileTypes.get());
     // 快捷键/工具栏覆盖须在主窗口注册完全部命令后载入：命令表补齐后校验才完整。
     m_toolbarCustom->load();
     m_shortcuts->load();

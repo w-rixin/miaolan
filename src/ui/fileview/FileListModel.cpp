@@ -1,5 +1,6 @@
 #include "ui/fileview/FileListModel.h"
 
+#include "domain/FileTypeRule.h"
 #include "domain/FileTypes.h"
 #include "domain/ViewTypes.h"
 #include "ui/fileview/MetadataVisuals.h"
@@ -196,7 +197,17 @@ QVariant FileListModel::data(const QModelIndex &index, int role) const
         return metadataFor(entry).description;
     case Qt::ForegroundRole: {
         const QColor color = metadataColor(metadataFor(entry).color);
-        return color.isValid() ? QVariant(color) : QVariant();
+        if (color.isValid()) {
+            return QVariant(color);
+        }
+        domain::FileTypeRule custom;
+        if (domain::activeFileTypeRuleForName(entry.name, &custom) && !custom.color.isEmpty()) {
+            const QColor customColor(custom.color);
+            if (customColor.isValid()) {
+                return QVariant(customColor);
+            }
+        }
+        return QVariant();
     }
     case Qt::DisplayRole:
         switch (index.column()) {

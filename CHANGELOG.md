@@ -1,5 +1,15 @@
 # 变更记录
 
+## 1.4.8 — 2026-12-16
+
+- M5 批次 7：自定义文件类型编辑器（数据驱动 JSON，保存在 `settings.json` 的 `fileTypes` 键，不改动系统 MIME 数据库）
+- 新增 `domain::FileTypeRule`：扩展名 → 类别（文档/图片/视频/音频/压缩包/其他）、主题图标名、行颜色（#RGB/#RRGGBB）、自定义打开命令与参数模板；规范化与中文校验（扩展名不含点号且 ≤16 字符、图标名限安全字符、打开命令须为绝对路径或 PATH 命令名、未设命令时禁止参数模板、参数模板复用「发送到」占位符 `%f/%d/%n/%%`）；JSON 往返，字段类型或取值非法即判为无效规则
+- `domain` 生效规则表：`setActiveFileTypeRules` / `activeFileTypeRuleForSuffix/Name`，`kindOf` 与 `typeDescription` 优先采用自定义规则（目录始终为文件夹）；`IconProvider` 支持自定义主题图标，`FileListModel` 支持自定义行前景色（元数据颜色优先）
+- 新增 `commands::FileTypeController`：增删改、重命名扩展名（冲突拒绝）、清空全部规则，读写 `settings.json` 的 `fileTypes` 键，写盘失败时内存/配置/生效表整体回滚；`openCustom()` 按规则命令与参数模板启动外部程序（未配置命令时保持系统默认程序，命令不存在或启动失败给中文错误）
+- 新增「工具 → 文件类型…」对话框：规则列表 + 扩展名/类别/图标/行颜色（带颜色选择）/打开命令（带浏览）/参数模板编辑，新增、保存、删除、清空全部规则；规则变化后自动刷新两侧面板
+- 打开文件时优先按自定义规则命令启动（`MainWindow::openSelection`），压缩包内置浏览与文件夹导航逻辑不变
+- 新增 `test_filetypes` 单测：字段规范化、规则校验与 JSON 容错、生效规则对分类/类型描述的影响、控制器增删改与跨重启持久化、损坏配置忽略、写盘失败回滚、自定义打开行为
+
 ## 1.4.7 — 2026-12-16
 
 - M5 批次 6：全局热键唤起（X11）——新增 `domain::GlobalShortcut` 解析单个组合键为 X11 keysym 与修饰位（支持字母 A–Z、数字 0–9、F1–F24、Space/Tab/Backspace/Return/Enter/Escape/Insert/Delete/Home/End/PageUp/PageDown/方向键/Print/Pause；字母数字等须搭配 Ctrl/Alt/Super，仅 F1–F24 可无修饰；忽略小键盘等非全局修饰位），非法输入区分空序列、多组合键、不支持主键、缺修饰键并给出中文说明

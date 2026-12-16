@@ -1,5 +1,7 @@
 #include "domain/FileTypes.h"
 
+#include "domain/FileTypeRule.h"
+
 #include <QSet>
 #include <QStringList>
 
@@ -66,12 +68,22 @@ QString suffixOf(const QString &name)
 
 } // namespace
 
+QString fileSuffixOf(const QString &name)
+{
+    return suffixOf(name);
+}
+
 FileKind kindOf(const FileEntry &entry)
 {
     if (entry.isDir) {
         return FileKind::Folder;
     }
-    return kindFromSuffix(suffixOf(entry.name));
+    const QString suffix = suffixOf(entry.name);
+    FileTypeRule custom;
+    if (!suffix.isEmpty() && activeFileTypeRuleForSuffix(suffix, &custom)) {
+        return custom.kind;
+    }
+    return kindFromSuffix(suffix);
 }
 
 QString kindTitle(FileKind kind)
@@ -125,7 +137,11 @@ QString typeDescription(const FileEntry &entry)
     if (suffix.isEmpty()) {
         return QStringLiteral("文件");
     }
-    const FileKind kind = kindFromSuffix(suffix);
+    FileKind kind = kindFromSuffix(suffix);
+    FileTypeRule custom;
+    if (activeFileTypeRuleForSuffix(suffix, &custom)) {
+        kind = custom.kind;
+    }
     if (kind == FileKind::Other) {
         return QStringLiteral("%1 文件").arg(suffix.toUpper());
     }
