@@ -508,5 +508,5 @@ void TestFileTypes::openCustomBehaviour()
     QVERIFY(!handled);
 }
 
-QTEST_MAIN(TestFileTypes)
+QTEST_GUILESS_MAIN(TestFileTypes)
 #include "test_filetypes.moc"

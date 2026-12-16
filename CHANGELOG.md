@@ -1,5 +1,9 @@
 # 变更记录
 
+## 1.5.1 — 2026-12-16
+
+- 修复 `test_filetypes` 使用 `QTEST_MAIN` 在无显示服务器环境初始化 xcb 失败：改为 `QTEST_GUILESS_MAIN`
+
 ## 1.5.0 — 2026-12-16
 
 - 修复 `MainWindowTools.cpp` 缺少 `<WorkspaceController>` 头文件导致的编译失败
