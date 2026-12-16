@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>miaolan.desktop</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>秒览</name>
+  <name xml:lang="en">Miaolan</name>
+  <summary>银河麒麟双栏文件管理器</summary>
+  <summary xml:lang="en">Dual-pane file manager for Kylin</summary>
+  <description>
+    <p>秒览是面向银河麒麟 V10 的双栏文件管理器，支持多标签、目录树、双栏同步、批量重命名、压缩包浏览、快速检索、远程连接（FTP / FTPS / SFTP / WebDAV）等。</p>
+    <p>纯本地运行，离线可用。</p>
+  </description>
+  <launchable type="desktop-id">miaolan.desktop</launchable>
+  <provides>
+    <binary>miaolan</binary>
+  </provides>
+  <categories>
+    <category>Utility</category>
+    <category>FileTools</category>
+  </categories>
+  <url type="homepage">https://github.com/w-rixin/miaolan</url>
+  <developer_name>w-rixin</developer_name>
+  <releases>
+    <release version="1.7.7" date="2026-12-16"/>
+  </releases>
+</component>

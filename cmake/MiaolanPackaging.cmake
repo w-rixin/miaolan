@@ -4,6 +4,8 @@ install(TARGETS miaolan RUNTIME DESTINATION bin)
 install(FILES packaging/kylin/miaolan.desktop DESTINATION share/applications)
 install(FILES packaging/kylin/icons/miaolan.svg
         DESTINATION share/icons/hicolor/scalable/apps)
+install(FILES packaging/kylin/miaolan.appdata.xml
+        DESTINATION share/metainfo)
 
 set(CPACK_PACKAGE_NAME "miaolan")
 set(CPACK_PACKAGE_VENDOR "miaolan")
@@ -25,6 +27,10 @@ if(MIAOLAN_ENABLE_SCRIPTING)
     string(APPEND CPACK_DEBIAN_PACKAGE_DEPENDS ", libqt5qml5")
 endif()
 set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS OFF)
+# 安装/卸载后刷新桌面数据库与图标缓存（均带 command -v 保护，失败不阻断 dpkg）。
+set(CPACK_DEBIAN_PACKAGE_CONTROL_EXTRA
+    "${CMAKE_SOURCE_DIR}/packaging/kylin/postinst"
+    "${CMAKE_SOURCE_DIR}/packaging/kylin/postrm")
 
 if(CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64|arm64|ARM64")
     set(CPACK_DEBIAN_PACKAGE_ARCHITECTURE "arm64")

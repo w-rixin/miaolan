@@ -1,5 +1,13 @@
 # 变更记录
 
+## 1.7.7 — 2026-12-16
+
+- 延续计划第 4 项：麒麟真机验收与打包
+  - deb 打包新增 AppStream 元数据 `miaolan.appdata.xml`（安装到 `/usr/share/metainfo`，应用商店/软件中心可识别）
+  - 新增维护脚本 `packaging/kylin/postinst`、`postrm`（存在 `update-desktop-database` / `gtk-update-icon-cache` 时刷新桌面数据库与 hicolor 图标缓存，失败不阻断 dpkg），经 `CPACK_DEBIAN_PACKAGE_CONTROL_EXTRA` 打入 deb
+  - CI「校验 deb 字段与内容」：除字段外检查 deb 内包含可执行文件、desktop、图标、appdata 以及 postinst/postrm 控制脚本
+  - 新增 `docs/麒麟安装与验收.md`：产物与依赖、安装/升级/卸载、真机验收清单（安装集成 / 浏览 / 文件操作 / 快速检索 / 远程传输 / 系统集成）、已知限制与验收记录模板；README 同步当前状态与文档列表
+
 ## 1.7.6 — 2026-12-16
 
 - 修复 1.7.5 CI 编译失败：`QuickSearchPanelSearch.cpp` 缺少 `<QCheckBox>` 头文件

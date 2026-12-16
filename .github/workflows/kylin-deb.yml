@@ -177,12 +177,21 @@ jobs:
           cpack -G DEB
           ls -lh ./*.deb
 
-      - name: 校验 deb 字段
+      - name: 校验 deb 字段与内容
         shell: bash
         run: |
           DEB="$(ls build/*.deb | head -1)"
           echo "deb: ${DEB}"
           dpkg-deb -f "${DEB}" Package Version Architecture Depends
+          LIST="$(dpkg-deb -c "${DEB}")"
+          echo "${LIST}" | grep -q 'usr/bin/miaolan' \
+            && echo "${LIST}" | grep -q 'usr/share/applications/miaolan.desktop' \
+            && echo "${LIST}" | grep -q 'usr/share/icons/hicolor/scalable/apps/miaolan.svg' \
+            && echo "${LIST}" | grep -q 'usr/share/metainfo/miaolan.appdata.xml'
+          CTRL_DIR="$(mktemp -d)"
+          dpkg-deb -e "${DEB}" "${CTRL_DIR}"
+          test -f "${CTRL_DIR}/postinst" && test -f "${CTRL_DIR}/postrm"
+          echo "deb 内容校验通过"
 
       - name: 上传 deb 产物
         uses: actions/upload-artifact@v4
