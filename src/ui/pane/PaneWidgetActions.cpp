@@ -55,6 +55,7 @@ void PaneWidget::onContextMenuRequested(const QPoint &globalPos, int entryIndex)
         add(QStringLiteral("file.open"), tr("打开"));
         add(QStringLiteral("file.open_with"), tr("打开方式…"));
         add(QStringLiteral("file.view_image"), tr("查看图片…"));
+        add(QStringLiteral("file.convert_images"), tr("图片格式转换…"));
         menu.addSeparator();
         add(QStringLiteral("file.cut"), tr("剪切"));
         add(QStringLiteral("file.copy"), tr("复制"));

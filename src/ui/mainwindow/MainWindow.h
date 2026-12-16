@@ -131,6 +131,7 @@ private:
     void openSelection();
     void openSelectionWith();
     void viewImagesAction();
+    void convertImagesAction();
     void copySelectionAction();
     void cutSelectionAction();
     void pasteSelectionAction();

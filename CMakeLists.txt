@@ -43,6 +43,7 @@ add_library(miaolan_core STATIC
     src/commands/CommandRegistry.cpp
     src/commands/FileActions.cpp
     src/commands/FileActionsAttributes.cpp
+    src/commands/FileActionsConvert.cpp
     src/commands/FileActionsArchive.cpp
     src/commands/FileTypeController.cpp
     src/commands/FindToolsController.cpp
@@ -72,6 +73,7 @@ add_library(miaolan_core STATIC
     src/domain/FileTypeRule.cpp
     src/domain/FileTypes.cpp
     src/domain/GlobalShortcut.cpp
+    src/domain/ImageConversion.cpp
     src/domain/LayoutConfig.cpp
     src/domain/MimeApps.cpp
     src/domain/NavigationHistory.cpp
@@ -109,6 +111,7 @@ add_library(miaolan_core STATIC
     src/services/filesystem/AttributeEditor.cpp
     src/services/filesystem/DirectoryLoader.cpp
     src/services/filesystem/EntryInspector.cpp
+    src/services/image/ImageConverter.cpp
     src/services/metadata/MetadataStore.cpp
     src/services/operations/FileOps.cpp
     src/services/operations/OperationEngine.cpp
@@ -145,6 +148,7 @@ add_library(miaolan_core STATIC
     src/ui/dialogs/FileTypeSettingsDialog.cpp
     src/ui/dialogs/FileTypeSettingsDialogActions.cpp
     src/ui/dialogs/GlobalHotkeyDialog.cpp
+    src/ui/dialogs/ImageConvertDialog.cpp
     src/ui/dialogs/ImageViewerDialog.cpp
     src/ui/dialogs/IndexSettingsDialog.cpp
     src/ui/dialogs/LayoutManagerDialog.cpp
@@ -306,6 +310,10 @@ if(BUILD_TESTING)
     add_executable(test_attributes tests/unit/test_attributes.cpp)
     target_link_libraries(test_attributes PRIVATE miaolan_core Qt5::Test)
     add_test(NAME attributes COMMAND test_attributes)
+
+    add_executable(test_imageconvert tests/unit/test_imageconvert.cpp)
+    target_link_libraries(test_imageconvert PRIVATE miaolan_core Qt5::Test)
+    add_test(NAME imageconvert COMMAND test_imageconvert)
 endif()
 
 include(cmake/MiaolanPackaging.cmake)

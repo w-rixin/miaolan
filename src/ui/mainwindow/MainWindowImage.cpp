@@ -5,6 +5,7 @@
 #include "domain/FileEntry.h"
 #include "domain/FileTypes.h"
 #include "infra/PathUtils.h"
+#include "ui/dialogs/ImageConvertDialog.h"
 #include "ui/dialogs/ImageViewerDialog.h"
 
 #include <QMessageBox>
@@ -38,6 +39,35 @@ void MainWindow::viewImagesAction()
     }
     ImageViewerDialog dialog(images, 0, this);
     dialog.exec();
+}
+
+void MainWindow::convertImagesAction()
+{
+    commands::PaneController *pane = activePane();
+    if (!pane) {
+        return;
+    }
+    const QStringList selected = pane->selectedPaths();
+    if (selected.isEmpty()) {
+        QMessageBox::information(this, tr("图片格式转换"), tr("请先选择要转换的图片。"));
+        return;
+    }
+    QStringList images;
+    for (const QString &item : selected) {
+        domain::FileEntry entry;
+        entry.name = path::displayName(item);
+        if (domain::kindOf(entry) == domain::FileKind::Image) {
+            images.append(item);
+        }
+    }
+    if (images.isEmpty()) {
+        QMessageBox::information(this, tr("图片格式转换"), tr("选中的项目中没有图片。"));
+        return;
+    }
+    ImageConvertDialog dialog(images, this);
+    if (dialog.exec() == QDialog::Accepted) {
+        refreshPanesForFileTypes();
+    }
 }
 
 } // namespace ui

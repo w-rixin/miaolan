@@ -3,6 +3,7 @@
 #include "domain/AttributeChanges.h"
 #include "domain/EntryProperties.h"
 #include "domain/FileOperation.h"
+#include "domain/ImageConversion.h"
 #include "domain/Rename.h"
 
 #include <QList>
@@ -79,6 +80,10 @@ public:
     static bool applyAttributes(const QStringList &paths, const domain::AttributeChanges &changes,
                                 int *succeeded, int *failed, QString *firstError,
                                 QString *error = nullptr);
+    // 批量图片格式转换；压缩包内项目只读拒绝。
+    static bool convertImages(const QStringList &paths, const domain::ImageConvertOptions &options,
+                              int *succeeded, int *failed, QString *firstError,
+                              QString *error = nullptr);
 
     // 操作队列（进度/冲突/撤销）
     bool isBusy() const;

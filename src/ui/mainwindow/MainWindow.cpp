@@ -93,6 +93,7 @@ void MainWindow::buildMenus()
     fileMenu->addAction(bindCommand(QStringLiteral("file.open")));
     fileMenu->addAction(bindCommand(QStringLiteral("file.open_with")));
     fileMenu->addAction(bindCommand(QStringLiteral("file.view_image")));
+    fileMenu->addAction(bindCommand(QStringLiteral("file.convert_images")));
     fileMenu->addSeparator();
     fileMenu->addAction(bindCommand(QStringLiteral("file.new_folder")));
     fileMenu->addAction(bindCommand(QStringLiteral("file.new_file")));
