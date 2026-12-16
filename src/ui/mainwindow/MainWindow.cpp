@@ -114,6 +114,7 @@ void MainWindow::buildMenus()
     fileMenu->addAction(bindCommand(QStringLiteral("file.delete")));
     fileMenu->addSeparator();
     fileMenu->addAction(bindCommand(QStringLiteral("file.properties")));
+    fileMenu->addAction(bindCommand(QStringLiteral("file.checksum")));
     fileMenu->addAction(bindCommand(QStringLiteral("tools.open_terminal")));
     fileMenu->addSeparator();
     fileMenu->addAction(bindCommand(QStringLiteral("nav.new_tab")));
@@ -161,6 +162,7 @@ void MainWindow::buildMenus()
     registerLayoutMenu(viewMenu);
 
     QMenu *searchMenu = m_menuBar->addMenu(tr("查找(&S)"));
+    searchMenu->addAction(bindCommand(QStringLiteral("edit.focus_filter")));
     searchMenu->addAction(bindCommand(QStringLiteral("app.find")));
     searchMenu->addAction(bindCommand(QStringLiteral("search.in_folder")));
     registerFindToolsMenu(searchMenu);

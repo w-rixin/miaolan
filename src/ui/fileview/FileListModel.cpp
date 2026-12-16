@@ -222,7 +222,11 @@ QVariant FileListModel::data(const QModelIndex &index, int role) const
             return stars.isEmpty() ? entry.name : entry.name + QStringLiteral(" ") + stars;
         }
         case static_cast<int>(domain::Column::Size):
-            return entry.isDir ? QString() : infra::formatByteSize(entry.size);
+            if (entry.isDir) {
+                const auto it = m_folderSizes.constFind(entry.name);
+                return it == m_folderSizes.constEnd() ? QString() : infra::formatByteSize(it.value());
+            }
+            return infra::formatByteSize(entry.size);
         case static_cast<int>(domain::Column::Type):
             return domain::typeDescription(entry);
         case static_cast<int>(domain::Column::Modified):

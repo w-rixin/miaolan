@@ -48,6 +48,7 @@ add_library(miaolan_core STATIC
     src/commands/FileActionsDocuments.cpp
     src/commands/FileActionsOpen.cpp
     src/commands/FileActionsClipboard.cpp
+    src/commands/FileActionsChecksum.cpp
     src/commands/FileActionsTerminal.cpp
     src/commands/FileActionsAttributes.cpp
     src/commands/FileActionsConvert.cpp
@@ -61,6 +62,7 @@ add_library(miaolan_core STATIC
     src/commands/PaneController.cpp
     src/commands/PaneControllerRemote.cpp
     src/commands/PaneControllerSelection.cpp
+    src/commands/PaneControllerFolderSize.cpp
     src/commands/PaneControllerTabs.cpp
     src/commands/PaneControllerInfo.cpp
     src/commands/PaneControllerSettings.cpp
@@ -105,6 +107,7 @@ add_library(miaolan_core STATIC
     src/infra/FormatUtils.cpp
     src/infra/Logger.cpp
     src/infra/NameFilter.cpp
+    src/infra/Checksum.cpp
     src/infra/PathUtils.cpp
     src/infra/TextCodec.cpp
     src/infra/WildcardMatcher.cpp
@@ -128,6 +131,7 @@ add_library(miaolan_core STATIC
     src/services/filesystem/ArchiveWriter.cpp
     src/services/filesystem/AttributeEditor.cpp
     src/services/filesystem/DirectoryLoader.cpp
+    src/services/filesystem/DirectorySizeCounter.cpp
     src/services/filesystem/EntryInspector.cpp
     src/services/image/ImageConverter.cpp
     src/services/metadata/MetadataStore.cpp
@@ -176,6 +180,7 @@ add_library(miaolan_core STATIC
     src/services/settings/SettingsStore.cpp
     src/ui/dialogs/BatchRenameDialog.cpp
     src/ui/dialogs/BurnDialog.cpp
+    src/ui/dialogs/ChecksumDialog.cpp
     src/ui/dialogs/ConflictDialog.cpp
     src/ui/dialogs/DuplicateFilesDialog.cpp
     src/ui/dialogs/FileTypeSettingsDialog.cpp
@@ -221,6 +226,7 @@ add_library(miaolan_core STATIC
     src/ui/mainwindow/MainWindowCustomize.cpp
     src/ui/mainwindow/MainWindowDocuments.cpp
     src/ui/mainwindow/MainWindowFileActions.cpp
+    src/ui/mainwindow/MainWindowChecksum.cpp
     src/ui/mainwindow/MainWindowTerminal.cpp
     src/ui/mainwindow/MainWindowToast.cpp
     src/ui/mainwindow/MainWindowFileOps.cpp
@@ -232,8 +238,10 @@ add_library(miaolan_core STATIC
     src/ui/mainwindow/TitleBar.cpp
     src/ui/operations/OperationUi.cpp
     src/ui/pane/AddressBar.cpp
+    src/ui/pane/AddressBarCompletion.cpp
     src/ui/pane/AddressBarHistory.cpp
     src/ui/pane/PaneWidget.cpp
+    src/ui/pane/PaneWidgetFilter.cpp
     src/ui/pane/PaneWidgetActions.cpp
     src/ui/pane/PaneWidgetTabs.cpp
     src/ui/pane/PaneWidgetPreview.cpp

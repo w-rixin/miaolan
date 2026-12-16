@@ -51,6 +51,8 @@ public:
     void pasteIntoRemote();
     // 列表内联重命名（仅本地单选的普通目录/文件）：开始编辑返回 true。
     bool beginInlineRename();
+    // 聚焦当前面板的快速过滤框（Ctrl+F）。
+    void focusFilter();
 
 private slots:
     void refreshTabs();

@@ -2,6 +2,7 @@
 
 #include "domain/AttributeChanges.h"
 #include "domain/EntryProperties.h"
+#include "infra/Checksum.h"
 #include "domain/FileOperation.h"
 #include "domain/ImageConversion.h"
 #include "domain/Rename.h"
@@ -116,6 +117,9 @@ public:
     static void copyBaseNamesText(const QStringList &paths);
     static void copyParentDirsText(const QStringList &paths);
     static domain::EntryProperties inspect(const QString &path);
+    // 计算文件摘要（MD5/SHA1/SHA256），并比对同目录的 .md5/.sha1/.sha256 校验文件。
+    static bool checksums(const QString &path, infra::ChecksumValues *out,
+                          QVector<infra::SidecarCheck> *checks, QString *error);
     // 批量修改本地项目属性（权限/所有者/属组/修改时间）；压缩包内项目只读拒绝。
     static bool applyAttributes(const QStringList &paths, const domain::AttributeChanges &changes,
                                 int *succeeded, int *failed, QString *firstError,

@@ -42,6 +42,13 @@ void PaneWidget::connectExtraSignals(commands::PaneController *ctrl)
                     m_workspace->fileActions()->renamePath(oldPath, newName);
                 }
             });
+
+    // 后台文件夹大小回填：更新列表大小列与状态行。
+    connect(ctrl, &commands::PaneController::folderSizeReady, this,
+            [this](const QString &name, qint64 bytes) {
+                m_fileView->model()->setFolderSize(name, bytes);
+                refreshStatus();
+            });
 }
 
 void PaneWidget::showTabContextMenu(const QPoint &pos)

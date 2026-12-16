@@ -166,6 +166,12 @@ void PaneWidget::onContextMenuRequested(const QPoint &globalPos, int entryIndex)
         add(QStringLiteral("file.delete"), tr("永久删除"));
         menu.addSeparator();
         add(QStringLiteral("file.properties"), tr("属性"));
+        QAction *checksumItem = add(QStringLiteral("file.checksum"), tr("文件摘要（校验和）…"));
+        if (selected.size() != 1
+            || (m_workspace && m_workspace->fileActions()
+                && m_workspace->fileActions()->inspect(selected.first()).isDir)) {
+            checksumItem->setEnabled(false);
+        }
         QAction *metadataAction = menu.addAction(tr("标注与外观…"));
         connect(metadataAction, &QAction::triggered, this, &PaneWidget::openMetadataDialog);
     } else {

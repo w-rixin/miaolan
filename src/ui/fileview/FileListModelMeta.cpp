@@ -60,6 +60,36 @@ void FileListModel::setContent(const QList<domain::FileEntry> &entries,
     endResetModel();
 }
 
+void FileListModel::setDirectoryPath(const QString &dir)
+{
+    if (m_directoryPath != dir) {
+        m_directoryPath = dir;
+        m_folderSizes.clear();
+    }
+}
+
+void FileListModel::setFolderSize(const QString &name, qint64 bytes)
+{
+    m_folderSizes.insert(name, bytes);
+    const int row = rowForName(name);
+    if (row >= 0) {
+        const QModelIndex cell = index(row, static_cast<int>(domain::Column::Size));
+        emit dataChanged(cell, cell, QVector<int>{Qt::DisplayRole});
+    }
+}
+
+void FileListModel::clearFolderSizes()
+{
+    if (m_folderSizes.isEmpty()) {
+        return;
+    }
+    m_folderSizes.clear();
+    if (!m_rows.isEmpty()) {
+        emit dataChanged(index(0, 0), index(m_rows.size() - 1, columnCount() - 1),
+                         QVector<int>{Qt::DisplayRole});
+    }
+}
+
 void FileListModel::setMetadataController(commands::MetadataController *metadata)
 {
     m_metadata = metadata;

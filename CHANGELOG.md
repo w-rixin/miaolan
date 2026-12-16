@@ -1,5 +1,13 @@
 # 变更记录
 
+## 2.4.4 — 2026-12-17
+
+- 效率与观感增强批次 B（4 项：文件夹大小、文件摘要、快速筛选增强、地址栏补全）
+  - 文件夹大小后台统计：新增 `services/filesystem/DirectorySizeCounter`（线程池递归遍历，最多 20 万个文件，防过长占用），`PaneController::requestFolderSizes` 在本地目录加载完成后按条目名逐个统计（最多 200 个、可跨目录切换自动清理缓存），`folderSizeReady` 信号回填列表大小列与状态行；状态行选中文件夹时显示其统计大小（与文件合计相加）
+  - 文件摘要（校验和）：新增 `infra/Checksum`（MD5/SHA1/SHA256 分块计算，比对同目录 .md5/.sha1/.sha256/.md5sum 等校验文件），`FileActions::checksums` 命令层包装（只读拒绝压缩包内项目）；新增 `ChecksumDialog`（显示三种摘要、复制全部/单项、重新计算、Sidecar 比对结果）；命令 `file.checksum` 加入文件菜单与选中右键菜单（仅单个文件时启用）
+  - 快速筛选增强：`infra::matchesNameFilter` 支持空格分隔多个关键词（"与"关系，英文/中文引号内空白保留整体），单条件仍兼容子串、`* ?` 通配符与 `/正则/`；新增命令 `edit.focus_filter`（Ctrl+F）聚焦当前面板过滤框，加入查找菜单；过滤框占位提示更新为多词说明
+  - 地址栏路径补全：编辑态挂接 `QCompleter`（包含匹配、大小写不敏感），候选为最近访问路径 + 当前目录直接子目录绝对路径（`AddressBarCompletion.cpp`），切换目录时随 `refreshAddress` 更新
+
 ## 2.4.0 — 2026-12-17
 
 - 效率增强批次（9 项：终端、内联重命名、复制为、历史与侧键、选择同类、标签页、轻提示、状态行信息、终端按钮）

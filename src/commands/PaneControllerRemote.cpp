@@ -203,6 +203,7 @@ void PaneController::finishLoad(const QString &path, const QList<domain::FileEnt
     }
     m_loading = false;
     scheduleOrder();
+    requestFolderSizes();
 }
 
 } // namespace commands

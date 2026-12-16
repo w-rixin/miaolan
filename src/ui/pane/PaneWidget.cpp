@@ -91,7 +91,7 @@ void PaneWidget::buildUi()
     m_filterEdit->setClearButtonEnabled(true);
     m_filterEdit->setFixedHeight(kFieldHeight);
     m_filterEdit->setFixedWidth(150);
-    m_filterEdit->setPlaceholderText(tr("快速过滤：子串、* ? 通配符或 /正则/"));
+    m_filterEdit->setPlaceholderText(tr("快速过滤：多个词用空格分隔（同时满足）；* ? 通配符；/正则/"));
     m_typeCombo = new QComboBox(m_addressBar);
     populateTypeFilterCombo(m_typeCombo);
     m_typeCombo->setFixedHeight(kFieldHeight);

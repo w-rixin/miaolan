@@ -3,6 +3,7 @@
 #include <QStringList>
 #include <QWidget>
 
+class QCompleter;
 class QHBoxLayout;
 class QLineEdit;
 class QToolButton;
@@ -29,6 +30,8 @@ public:
     void setRecentPaths(const QStringList &paths);
     // 后退/前进历史路径（供按钮右键下拉快速跳转）。
     void setHistoryPaths(const QStringList &back, const QStringList &forward);
+    // 编辑态路径补全候选（历史路径 + 当前目录直接子目录的绝对路径）。
+    void setCompletionPaths(const QStringList &paths);
 
 signals:
     void backRequested();
@@ -53,6 +56,7 @@ private:
     QToolButton *createButton(const QString &iconPath, const QString &tooltip);
     void rebuildCrumbs();
     void showHistoryMenu(QToolButton *button, const QStringList &history);
+    void setupCompleter();
 
     QHBoxLayout *m_rootLayout = nullptr;
     QToolButton *m_backButton = nullptr;
@@ -63,6 +67,7 @@ private:
     QWidget *m_crumbArea = nullptr;
     QHBoxLayout *m_crumbLayout = nullptr;
     QLineEdit *m_edit = nullptr;
+    QCompleter *m_completer = nullptr;
     QToolButton *m_favoriteButton = nullptr;
     QString m_path;
     QStringList m_recentPaths;

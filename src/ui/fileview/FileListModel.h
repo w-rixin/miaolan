@@ -5,6 +5,7 @@
 #include "domain/ViewOrder.h"
 
 #include <QAbstractTableModel>
+#include <QHash>
 #include <QList>
 #include <QStringList>
 #include <QVector>
@@ -61,7 +62,7 @@ public:
     int rowForName(const QString &name) const;
 
     // 拖放：条目的绝对路径由当前目录 + 名称拼出；自定义 MIME 携带来源面板与路径列表。
-    void setDirectoryPath(const QString &dir) { m_directoryPath = dir; }
+    void setDirectoryPath(const QString &dir);
     QString directoryPath() const { return m_directoryPath; }
     void setDragSourceId(const QString &id) { m_dragSourceId = id; }
     QString dragSourceId() const { return m_dragSourceId; }
@@ -69,6 +70,10 @@ public:
     // 元数据（标签/星级/颜色/描述）：由 MetadataController 按绝对路径查询，变更时刷新整表。
     void setMetadataController(commands::MetadataController *metadata);
     void refreshMetadata();
+
+    // 目录大小的后台统计结果（按条目名）：仅影响大小列显示，不参与排序。
+    void setFolderSize(const QString &name, qint64 bytes);
+    void clearFolderSizes();
 
     QStringList mimeTypes() const override;
     QMimeData *mimeData(const QModelIndexList &indexes) const override;
@@ -89,6 +94,7 @@ private:
     QString m_dragSourceId;
     bool m_hideGroupHeaders = false;
     commands::MetadataController *m_metadata = nullptr;
+    QHash<QString, qint64> m_folderSizes;
 };
 
 } // namespace ui

@@ -104,6 +104,17 @@ void PaneWidget::refreshAddress()
     m_addressBar->setPath(tab.path);
     m_addressBar->setFavorite(!remote && m_workspace->isFavorite(tab.path));
     m_addressBar->setFavoriteVisible(!remote);
+    // 地址栏补全候选：最近访问的路径 + 当前目录直接子目录。
+    {
+        QStringList candidates = m_workspace->recentPaths();
+        if (!remote && tab.path.startsWith(QLatin1Char('/'))) {
+            const QStringList subDirs = m_workspace->subdirectories(tab.path, 100);
+            for (const QString &name : subDirs) {
+                candidates.append(path::child(tab.path, name));
+            }
+        }
+        m_addressBar->setCompletionPaths(candidates);
+    }
     if (!remote && tab.path.startsWith(QLatin1Char('/'))
         && !commands::FileActions::isArchivePseudoPath(tab.path)) {
         m_workspace->noteVisitedPath(tab.path);
@@ -199,13 +210,24 @@ void PaneWidget::refreshStatus()
                 selectedSet.insert(name);
             }
             qint64 bytes = 0;
+            bool hasSize = false;
             const QList<domain::FileEntry> &entries = ctrl->entries();
             for (const domain::FileEntry &entry : entries) {
-                if (!entry.isDir && selectedSet.contains(entry.name)) {
+                if (!selectedSet.contains(entry.name)) {
+                    continue;
+                }
+                if (!entry.isDir) {
                     bytes += entry.size;
+                    hasSize = true;
+                } else {
+                    const qint64 dirSize = ctrl->cachedFolderSize(entry.name);
+                    if (dirSize >= 0) {
+                        bytes += dirSize;
+                        hasSize = true;
+                    }
                 }
             }
-            if (bytes > 0) {
+            if (hasSize) {
                 text += tr("（%1）").arg(infra::formatByteSize(bytes));
             }
         }
@@ -218,22 +240,6 @@ void PaneWidget::refreshStatus()
         text += tr("  ·  可用 %1").arg(infra::formatByteSize(available));
     }
     m_statusLabel->setText(text);
-}
-
-bool PaneWidget::beginInlineRename()
-{
-    commands::PaneController *ctrl = controller();
-    if (!ctrl || ctrl->isRemoteTab()) {
-        return false;
-    }
-    if (commands::FileActions::isArchivePseudoPath(ctrl->currentTab().path)) {
-        return false;
-    }
-    const QStringList selected = ctrl->selectedNames();
-    if (selected.size() != 1) {
-        return false;
-    }
-    return m_fileView->beginRenameByName(selected.first());
 }
 
 void PaneWidget::onFilterTimeout()

@@ -5,8 +5,10 @@
 #include "domain/RemoteModels.h"
 #include "domain/ViewOrder.h"
 
+#include <QHash>
 #include <QList>
 #include <QObject>
+#include <QSet>
 #include <QStringList>
 #include <memory>
 #include <atomic>
@@ -17,6 +19,7 @@ class InotifyWatcher;
 }
 namespace services {
 class DirectoryLoader;
+class DirectorySizeCounter;
 }
 
 namespace commands {
@@ -69,6 +72,13 @@ public:
     // 导航
     void openPath(const QString &rawPath, bool recordHistory = true);
     void openInNewTab(const QString &rawPath, bool activate = true);
+    // 后台统计当前目录子文件夹的大小（仅本地目录，最多 kMaxFolderSizes 个）；
+    // 结果通过 folderSizeReady(name, bytes) 逐个回填，缓存按名称保存在本控制器。
+    void requestFolderSizes();
+    // 已统计到的文件夹大小（按条目名）；未统计到的文件夹不在其中。
+    qint64 cachedFolderSize(const QString &name) const;
+    static constexpr int kMaxFolderSizes = 200;
+
     void activateTab(int index);
     void closeTab(int index);
     void closeOtherTabs(int keepIndex);
@@ -112,6 +122,8 @@ signals:
     void viewStateChanged();
     void historyChanged();
     void selectionChanged();
+    // 单个文件夹大小统计完成（本地目录）；按条目名回填到列表与状态行。
+    void folderSizeReady(const QString &name, qint64 bytes);
 
 private slots:
     void onLoadFinished(quint64 requestId, const QString &path,
@@ -120,6 +132,7 @@ private slots:
                               const QString &remotePath,
                               const QVector<miaolan::domain::RemoteEntry> &entries, bool ok,
                               const QString &error);
+    void onFolderSizeReady(quint64 requestId, const QString &path, qint64 bytes);
 
 private:
     static QString parentDirectory(const QString &absPath);
@@ -135,8 +148,12 @@ private:
     domain::TabState &activeTabState();
 
     services::DirectoryLoader *m_loader = nullptr;
+    services::DirectorySizeCounter *m_sizeCounter = nullptr;
     RemoteController *m_remote = nullptr;
     platform::InotifyWatcher *m_watcher = nullptr;
+    QHash<QString, qint64> m_folderSizes;
+    QHash<quint64, QString> m_folderSizeRequests;
+    QString m_folderSizePath;
     domain::PaneState m_state;
     QList<domain::FileEntry> m_entries;
     domain::ViewOrder m_order;

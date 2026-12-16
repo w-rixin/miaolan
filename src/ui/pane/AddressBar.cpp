@@ -80,6 +80,7 @@ AddressBar::AddressBar(QWidget *parent)
     connect(m_recentButton, &QToolButton::clicked, this, &AddressBar::showRecentMenu);
     connect(m_favoriteButton, &QToolButton::clicked, this, &AddressBar::favoriteToggled);
     connect(m_edit, &QLineEdit::returnPressed, this, &AddressBar::commitEdit);
+    setupCompleter();
 
     auto *escape = new QShortcut(QKeySequence(Qt::Key_Escape), m_edit);
     escape->setContext(Qt::WidgetShortcut);

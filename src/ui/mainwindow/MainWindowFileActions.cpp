@@ -113,6 +113,8 @@ void MainWindow::registerFileCommands()
     add(QStringLiteral("file.compress_zip"), tr("压缩为 ZIP"), [this]() { compressSelectionAction(QStringLiteral("zip")); });
     add(QStringLiteral("file.compress_targz"), tr("压缩为 tar.gz"), [this]() { compressSelectionAction(QStringLiteral("tar.gz")); });
     add(QStringLiteral("file.burn"), tr("刻录 / 制作镜像…"), [this]() { burnSelectionAction(); });
+    add(QStringLiteral("file.checksum"), tr("文件摘要（校验和）…"),
+        [this]() { checksumAction(); });
     add(QStringLiteral("file.undo"), tr("撤销"), [this]() { undoAction(); }, key("Ctrl+Z"));
     add(QStringLiteral("edit.select_pattern"), tr("按模式选择…"),
         [this]() { selectByPatternAction(); });
@@ -121,6 +123,11 @@ void MainWindow::registerFileCommands()
             pane->selectSameType();
         }
     });
+    add(QStringLiteral("edit.focus_filter"), tr("快速过滤"), [this]() {
+        if (PaneWidget *widget = activePaneWidget()) {
+            widget->focusFilter();
+        }
+    }, key("Ctrl+F"));
     add(QStringLiteral("edit.copy_path"), tr("复制完整路径"), [this]() {
         if (commands::PaneController *pane = activePane()) {
             commands::FileActions::copyPathsText(pane->selectedPaths());

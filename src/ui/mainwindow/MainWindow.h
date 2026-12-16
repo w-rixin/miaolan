@@ -165,6 +165,7 @@ private:
     void populateNewMenu(QMenu *menu);
     void compressSelectionAction(const QString &format);
     void burnSelectionAction();
+    void checksumAction();
     void selectByPatternAction();
     void undoAction();
 
