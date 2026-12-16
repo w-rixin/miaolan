@@ -260,8 +260,8 @@ void RemoteDialog::updateActions()
     if (m_renameButton) {
         m_renameButton->setEnabled(canOperate && selectedCount == 1);
     }
-    if (m_deleteButton) {
-        m_deleteButton->setEnabled(canOperate && selectedCount > 0);
+    if (m_deleteEntryButton) {
+        m_deleteEntryButton->setEnabled(canOperate && selectedCount > 0);
     }
 }
 

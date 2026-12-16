@@ -127,10 +127,10 @@ void RemoteDialog::buildUi()
     auto *opRow = new QHBoxLayout();
     m_makeDirButton = new QPushButton(tr("新建文件夹"), right);
     m_renameButton = new QPushButton(tr("重命名"), right);
-    m_deleteButton = new QPushButton(tr("删除"), right);
+    m_deleteEntryButton = new QPushButton(tr("删除"), right);
     opRow->addWidget(m_makeDirButton);
     opRow->addWidget(m_renameButton);
-    opRow->addWidget(m_deleteButton);
+    opRow->addWidget(m_deleteEntryButton);
     opRow->addStretch(1);
     rightLayout->addLayout(opRow);
 
@@ -190,7 +190,7 @@ void RemoteDialog::connectSignals()
     connect(m_uploadButton, &QPushButton::clicked, this, &RemoteDialog::onUpload);
     connect(m_makeDirButton, &QPushButton::clicked, this, &RemoteDialog::onMakeDirectory);
     connect(m_renameButton, &QPushButton::clicked, this, &RemoteDialog::onRename);
-    connect(m_deleteButton, &QPushButton::clicked, this, &RemoteDialog::onDelete);
+    connect(m_deleteEntryButton, &QPushButton::clicked, this, &RemoteDialog::onDelete);
     connect(m_connectionList, &QListWidget::itemSelectionChanged, this,
             [this]() { updateActions(); });
     connect(m_tree, &QTreeWidget::itemSelectionChanged, this,

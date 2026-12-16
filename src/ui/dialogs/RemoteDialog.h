@@ -86,7 +86,7 @@ private:
     QPushButton *m_uploadButton = nullptr;
     QPushButton *m_makeDirButton = nullptr;
     QPushButton *m_renameButton = nullptr;
-    QPushButton *m_deleteButton = nullptr;
+    QPushButton *m_deleteEntryButton = nullptr;
     QPushButton *m_saveButton = nullptr;
     QPushButton *m_deleteButton = nullptr;
     QLabel *m_statusLabel = nullptr;
