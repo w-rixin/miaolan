@@ -307,7 +307,7 @@ void TestCustomize::toolbarDefaultsAndEditing()
     QSignalSpy spy(&controller, &commands::ToolbarController::toolbarChanged);
     controller.load();
     QCOMPARE(spy.count(), 1);
-    QCOMPARE(controller.items().size(), 11);
+    QCOMPARE(controller.items().size(), 10);
     QCOMPARE(controller.items().first(), QStringLiteral("nav.back"));
     QCOMPARE(controller.items().at(4), commands::ToolbarController::separator());
     QCOMPARE(controller.items().last(), QStringLiteral("view.toggle_hidden"));
@@ -409,7 +409,7 @@ void TestCustomize::toolbarPersistenceAndRollback()
         registerToolbarCommands(registry);
         commands::ToolbarController controller(&registry, &store);
         controller.load();
-        QCOMPARE(controller.items().size(), 11);
+        QCOMPARE(controller.items().size(), 10);
     }
     {
         services::SettingsStore store(temp.path() + QStringLiteral("/emptycfg"));
