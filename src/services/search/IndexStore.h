@@ -20,7 +20,7 @@ class IndexStore : public QObject
     Q_OBJECT
 
 public:
-    static constexpr int kSchemaVersion = 1;
+    static constexpr int kSchemaVersion = 2;
 
     explicit IndexStore(const QString &dbPath, QObject *parent = nullptr);
     ~IndexStore() override;
@@ -62,12 +62,25 @@ public:
     bool loadChangesSince(qint64 seq, QVector<domain::ChangeRecord> *out) const;
     bool pruneChangesBefore(qint64 seq);
 
+    // 文本内容索引（v2 新增 content 表）：
+    // 待索引的本地文件（非远程伪路径、非目录、大小不超上限，且尚无内容或 mtime 已变化）。
+    bool loadContentCandidates(qint64 maxSize, QVector<domain::ContentCandidate> *out,
+                               int limit = 5000) const;
+    // 写入/覆盖单个条目的文本内容（content 行以 entry_id 关联条目）。
+    bool upsertContent(qint64 sourceId, qint64 mtime, const QString &absPath, const QString &text);
+    // 按关键词（AND，大小写不敏感的 ASCII 子串）检索内容，返回匹配条目的 absPath（最多 limit 条）。
+    QVector<QString> searchContent(const QStringList &terms, int limit) const;
+    int contentRowCount() const;
+    bool clearContent();
+
 private:
     bool exec(const QString &sql, QString *error = nullptr);
     bool createSchema(QString *error);
     qint64 findEntryIdByPathLocked(const QString &absPath) const;
     void appendChangeLocked(domain::ChangeOp op, qint64 sourceId, const QString &absPath);
     bool writeEntryLocked(const domain::EntryRecord &entry, bool updateExisting, qint64 existingId);
+    // 删除条目时同步清理关联的内容行（需已持有 m_mutex，且条目仍存在）。
+    void deleteContentForPathsLocked(qint64 sourceId, const QString &absPath, bool prefixTree);
 
     QString m_dbPath;
     sqlite3 *m_db = nullptr;

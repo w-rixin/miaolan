@@ -66,6 +66,16 @@ struct FilterSpec {
     qint64 maxSize = -1;
     qint64 minMtime = -1;
     qint64 maxMtime = -1;
+    // 同时按文本文件内容匹配（需先在索引设置中开启内容索引）。
+    bool searchContent = false;
+};
+
+// 待建立内容索引的本地文件条目。
+struct ContentCandidate {
+    qint64 entryId = 0;
+    qint64 sourceId = 0;
+    qint64 mtime = 0;
+    QString absPath;
 };
 
 // 类型快捷筛选的分类代码（顺序即界面下拉顺序）：documents/sheets/slides/images/media/archives/folders/others。

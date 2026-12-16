@@ -129,7 +129,9 @@ add_library(miaolan_core STATIC
     src/services/preview/ThumbnailCache.cpp
     src/services/rename/RenamePlan.cpp
     src/services/search/DuplicateFinder.cpp
+    src/services/search/ContentIndexer.cpp
     src/services/search/IndexStore.cpp
+    src/services/search/IndexStoreContent.cpp
     src/services/search/IndexStoreEntries.cpp
     src/services/search/IndexStoreSource.cpp
     src/services/search/LocalScanner.cpp
@@ -140,6 +142,7 @@ add_library(miaolan_core STATIC
     src/services/search/SearchFilter.cpp
     src/services/search/SearchService.cpp
     src/services/search/SearchServiceRemote.cpp
+    src/services/search/SearchServiceContent.cpp
     src/services/remote/CredentialStore.cpp
     src/services/remote/RemoteClient.cpp
     src/services/remote/RemoteClientOps.cpp

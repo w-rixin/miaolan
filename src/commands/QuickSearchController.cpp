@@ -20,6 +20,7 @@ namespace {
 const char *const kRootsKey = "search/roots";
 const char *const kExcludesKey = "search/excludes";
 const char *const kRemoteRefreshKey = "search/remoteAutoRefreshMinutes";
+const char *const kContentEnabledKey = "search/contentEnabled";
 constexpr int kDefaultRemoteRefreshMinutes = 30;
 constexpr int kMaxRemoteRefreshMinutes = 1440;
 
@@ -83,6 +84,8 @@ QuickSearchController::QuickSearchController(services::SearchService *search,
                 m_remoteRefreshMinutes = minutes;
             }
         }
+        m_contentSearchEnabled =
+            m_settings->value(QString::fromLatin1(kContentEnabledKey)).toBool(false);
     }
 }
 
@@ -137,6 +140,7 @@ void QuickSearchController::start()
         }
     }
     readRemoteSources();
+    m_search->setContentIndexing(m_contentSearchEnabled);
     const bool started = m_search->start(roots, excludes);
     if (started) {
         syncRemoteSources();

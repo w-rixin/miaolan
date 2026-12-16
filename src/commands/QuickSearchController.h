@@ -82,6 +82,10 @@ public:
     int remoteAutoRefreshMinutes() const { return m_remoteRefreshMinutes; }
     bool setRemoteAutoRefreshMinutes(int minutes, QString *error = nullptr);
     bool isRemoteAutoRefreshActive() const;
+
+    // 文本内容索引开关（search/contentEnabled）：开启后扫描/文件变更时自动补齐内容索引。
+    bool contentSearchEnabled() const { return m_contentSearchEnabled; }
+    bool setContentSearchEnabled(bool enabled, QString *error = nullptr);
     bool syncRemoteSource(const QString &connectionId, const QString &remotePath,
                           QString *error = nullptr);
 
@@ -114,6 +118,7 @@ private:
     QVector<domain::RemoteIndexSource> m_remoteSources;
     QTimer *m_remoteRefreshTimer = nullptr;
     int m_remoteRefreshMinutes = 30;
+    bool m_contentSearchEnabled = false;
     QString m_query;
     domain::FilterSpec m_filter;
     QVector<domain::SearchResult> m_results;

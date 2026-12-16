@@ -195,6 +195,9 @@ bool IndexStore::deleteEntryByPath(qint64 sourceId, const QString &absPath)
     if (ok && changed > 0) {
         appendChangeLocked(domain::ChangeOp::RemovePath, sourceId, absPath);
     }
+    if (changed > 0) {
+        deleteContentForPathsLocked(sourceId, absPath, false);
+    }
     return ok;
 }
 
@@ -220,6 +223,9 @@ bool IndexStore::deleteEntryTree(qint64 sourceId, const QString &absPath)
     const bool ok = sqlite3_step(stmt) == SQLITE_DONE;
     const int changed = sqlite3_changes(m_db);
     sqlite3_finalize(stmt);
+    if (changed > 0) {
+        deleteContentForPathsLocked(sourceId, absPath, true);
+    }
     if (ok && changed > 0) {
         appendChangeLocked(domain::ChangeOp::RemovePath, sourceId, absPath);
     }
@@ -241,6 +247,14 @@ bool IndexStore::deleteEntriesBySource(qint64 sourceId)
     const bool ok = sqlite3_step(stmt) == SQLITE_DONE;
     sqlite3_finalize(stmt);
     if (ok) {
+        sqlite3_stmt *contentStmt = nullptr;
+        if (sqlite3_prepare_v2(m_db, "DELETE FROM content WHERE source_id=?1;", -1,
+                               &contentStmt, nullptr)
+            == SQLITE_OK) {
+            sqlite3_bind_int64(contentStmt, 1, sourceId);
+            sqlite3_step(contentStmt);
+            sqlite3_finalize(contentStmt);
+        }
         appendChangeLocked(domain::ChangeOp::RemoveSource, sourceId, QString());
     }
     return ok;

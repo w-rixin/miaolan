@@ -27,6 +27,10 @@ public:
     QVector<domain::SearchResult> search(const QString &query,
                                          const domain::FilterSpec &filter,
                                          int limit) const;
+    // 按给定路径顺序返回匹配筛选条件的文件结果（内容检索命中项合并用，保持路径顺序）。
+    QVector<domain::SearchResult> resultsForPaths(const QStringList &paths,
+                                                  const domain::FilterSpec &filter,
+                                                  int limit) const;
 
     // 按“文件名 + 大小”分组，返回所有重复项（每组至少两项）。
     QVector<domain::SearchResult> findDuplicates(const domain::FilterSpec &filter, int limit) const;

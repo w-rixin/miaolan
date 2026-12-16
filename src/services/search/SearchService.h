@@ -16,6 +16,7 @@
 #include <memory>
 
 class QThreadPool;
+class QTimer;
 
 namespace miaolan {
 namespace platform {
@@ -51,6 +52,11 @@ public:
     void rebuildIndex();
     void cancelScan();
     void stop();
+
+    // 文本内容索引开关：开启后扫描结束时补齐本地文本文件内容索引，
+    // 文件变更经防抖后增量补齐；关闭不影响已建立的内容索引。
+    void setContentIndexing(bool enabled);
+    bool isContentIndexing() const;
 
     // 远程索引源（FTP/FTPS/SFTP）：后台递归列目录后增量写入索引；同 uri 重复调用会取消上一次。
     // uri 为 remote://<连接 ID><远程路径>（与 RemoteIndexer::sourceUri 一致）。
@@ -90,6 +96,7 @@ private slots:
     void onRescanRequired();
 
 private:
+    void initContentTimer();
     void enqueueWrite(std::function<void()> task);
     void enqueueScan(const QStringList &roots, const QStringList &excludes, bool reloadMemory);
     void performScan(const QStringList &roots, const QStringList &excludes, bool reloadMemory);
@@ -101,11 +108,13 @@ private:
     QThreadPool *m_writePool = nullptr;
     QThreadPool *m_queryPool = nullptr;
     QThreadPool *m_remotePool = nullptr;
+    QTimer *m_contentTimer = nullptr;
     QHash<QString, std::shared_ptr<std::atomic_bool>> m_remoteCancels;
     std::shared_ptr<std::atomic_bool> m_alive;
     std::shared_ptr<std::atomic_bool> m_scanCancel;
     std::shared_ptr<std::atomic_bool> m_scanning;
     std::shared_ptr<std::atomic_bool> m_ready;
+    std::shared_ptr<std::atomic_bool> m_contentEnabled;
     QStringList m_roots;
     QStringList m_excludes;
     mutable QMutex m_engineMutex;

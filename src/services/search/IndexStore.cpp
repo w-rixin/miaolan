@@ -181,6 +181,12 @@ bool IndexStore::createSchema(QString *error)
         "op INTEGER NOT NULL,"
         "source_id INTEGER NOT NULL,"
         "abs_path TEXT NOT NULL DEFAULT ''"
+        ");"
+        "CREATE TABLE IF NOT EXISTS content ("
+        "entry_id INTEGER PRIMARY KEY,"
+        "source_id INTEGER NOT NULL,"
+        "mtime INTEGER NOT NULL DEFAULT 0,"
+        "text TEXT NOT NULL"
         ");");
     if (!exec(sql, error)) {
         return false;
@@ -275,6 +281,7 @@ bool IndexStore::deleteSource(qint64 sourceId)
     }
     bool ok = true;
     const char *statements[] = {
+        "DELETE FROM content WHERE source_id=?1;",
         "DELETE FROM entries WHERE source_id=?1;",
         "DELETE FROM sources WHERE id=?1;"
     };

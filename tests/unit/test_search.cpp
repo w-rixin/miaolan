@@ -5,12 +5,14 @@
 #include "domain/SearchModels.h"
 #include "services/filesystem/DirectoryLoader.h"
 #include "services/preview/PreviewService.h"
+#include "services/search/ContentIndexer.h"
 #include "services/search/IndexStore.h"
 #include "services/search/LocalScanner.h"
 #include "services/search/MemoryIndex.h"
 #include "services/search/SearchEngine.h"
 #include "services/search/SearchService.h"
 
+#include <QDateTime>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -70,6 +72,7 @@ private slots:
     void searchServiceIncrementalUpdates();
     void searchServiceAsyncQueryAndTruncation();
     void controllerQueryConfigAndReveal();
+    void contentIndexingAndSearch();
 };
 
 void TestSearch::indexStorePersistenceAndChanges()
@@ -573,6 +576,128 @@ void TestSearch::controllerQueryConfigAndReveal()
     pane.clearSelection();
     QVERIFY(pane.revealPath(root + QStringLiteral("/beta.pdf")));
     QCOMPARE(pane.selectedPaths(), QStringList{root + QStringLiteral("/beta.pdf")});
+}
+
+void TestSearch::contentIndexingAndSearch()
+{
+    // 文本类型识别与解码：UTF-8 / BOM / GB18030 回退 / 二进制拒绝。
+    QVERIFY(ContentIndexer::isTextFile(QStringLiteral("/a/notes.txt")));
+    QVERIFY(ContentIndexer::isTextFile(QStringLiteral("README.md")));
+    QVERIFY(ContentIndexer::isTextFile(QStringLiteral("/a/Makefile")));
+    QVERIFY(!ContentIndexer::isTextFile(QStringLiteral("/a/photo.png")));
+    QVERIFY(!ContentIndexer::isTextFile(QStringLiteral("/a/archive.zip")));
+    QVERIFY(!ContentIndexer::isTextFile(QString()));
+    const QByteArray withNul("hello\0world", 11);
+    QVERIFY(ContentIndexer::decodeText(withNul).isEmpty());
+    QCOMPARE(ContentIndexer::decodeText(QStringLiteral("中文内容\n").toUtf8()),
+             QStringLiteral("中文内容\n"));
+    const QByteArray gbk("\xD6\xD0\xCE\xC4", 4);
+    QCOMPARE(ContentIndexer::decodeText(gbk), QStringLiteral("中文"));
+    const QByteArray bom("\xEF\xBB\xBFhello", 8);
+    QCOMPARE(ContentIndexer::decodeText(bom), QStringLiteral("hello"));
+    QVERIFY(ContentIndexer::decodeText(QByteArray()).isEmpty());
+
+    QTemporaryDir temp;
+    QVERIFY(temp.isValid());
+    const QString root = temp.path() + QStringLiteral("/root");
+    writeFile(root + QStringLiteral("/合同.txt"),
+              QStringLiteral("甲方与乙方签订的采购合同\n金额：100 万元\n").toUtf8());
+    writeFile(root + QStringLiteral("/readme.md"),
+              QByteArray("# Notice\nThis is a CONTRACT draft about invoice payment\n"));
+    writeFile(root + QStringLiteral("/image.png"), QByteArray("\x89PNG\r\n\x1a\n\0\0", 10));
+    writeFile(root + QStringLiteral("/big.txt"), QByteArray(1200 * 1024, 'a'));
+
+    IndexStore store(temp.path() + QStringLiteral("/content.db"));
+    QString error;
+    QVERIFY2(store.open(&error), qPrintable(error));
+    QCOMPARE(store.schemaVersion(), 2);
+
+    LocalScanner scanner;
+    const ScanReport scan = scanner.scan(&store, QStringList{root},
+                                         LocalScanner::defaultExcludes(), nullptr, {});
+    QVERIFY2(scan.error.isEmpty(), qPrintable(scan.error));
+    // 远程伪路径不参与内容索引。
+    EntryRecord remoteEntry = makeEntry(QStringLiteral("remote://conn/a.txt"), 3, 100);
+    remoteEntry.sourceType = SourceType::Ftp;
+    QVERIFY(store.upsertEntry(remoteEntry));
+
+    const ContentIndexReport first = ContentIndexer::indexPending(&store, nullptr);
+    QCOMPARE(first.indexed, 2);
+    QCOMPARE(first.skipped, 1);
+    QCOMPARE(first.failed, 0);
+    QCOMPARE(store.contentRowCount(), 3);
+    // 已处理条目不再重复索引（占位行 mtime 与条目一致）。
+    const ContentIndexReport second = ContentIndexer::indexPending(&store, nullptr);
+    QCOMPARE(second.indexed, 0);
+    QCOMPARE(second.skipped, 0);
+    QCOMPARE(second.failed, 0);
+
+    // 内容查询：中文子串、ASCII 大小写不敏感、多词与关系、通配符按字面、limit 与空词。
+    QCOMPARE(store.searchContent(QStringList{QStringLiteral("采购合同")}, 10).size(), 1);
+    QVERIFY(store.searchContent(QStringList{QStringLiteral("采购合同")}, 10).at(0).endsWith(
+        QStringLiteral("合同.txt")));
+    QCOMPARE(store.searchContent(QStringList{QStringLiteral("contract")}, 10).size(), 1);
+    QCOMPARE(store.searchContent(QStringList{QStringLiteral("CONTRACT")}, 10).size(), 1);
+    QCOMPARE(store.searchContent(QStringList{QStringLiteral("invoice"), QStringLiteral("contract")},
+                                 10)
+                 .size(),
+             1);
+    QCOMPARE(store.searchContent(QStringList{QStringLiteral("invoice"), QStringLiteral("采购")}, 10)
+                 .size(),
+             0);
+    QCOMPARE(store.searchContent(QStringList{QStringLiteral("100%")}, 10).size(), 0);
+    QCOMPARE(store.searchContent(QStringList{QStringLiteral("合同")}, 1).size(), 1);
+    QVERIFY(store.searchContent(QStringList{QStringLiteral("   ")}, 10).isEmpty());
+    QVERIFY(store.searchContent(QStringList{QStringLiteral("合同")}, 0).isEmpty());
+
+    // 引擎合并：仅内容命中值时需开启 searchContent；受其它筛选约束。
+    SearchEngine engine(&store);
+    QVERIFY2(engine.rebuild(&error), qPrintable(error));
+    FilterSpec filter;
+    QVERIFY(engine.search(QStringLiteral("采购合同"), filter, 100).isEmpty());
+    filter.searchContent = true;
+    const QVector<SearchResult> hits = engine.search(QStringLiteral("采购合同"), filter, 100);
+    QCOMPARE(hits.size(), 1);
+    QCOMPARE(hits.at(0).name, QStringLiteral("合同.txt"));
+    QCOMPARE(hits.at(0).sourceType, SourceType::Local);
+
+    FilterSpec imageFilter = filter;
+    imageFilter.typeCategory = QStringLiteral("images");
+    QVERIFY(engine.search(QStringLiteral("采购合同"), imageFilter, 100).isEmpty());
+
+    // 文件名命中和内容命中去重合并：文件名命中排在前面。
+    writeFile(root + QStringLiteral("/采购合同说明.md"), QByteArray("unrelated body"));
+    QVERIFY(scanner.scan(&store, QStringList{root}, LocalScanner::defaultExcludes(), nullptr, {})
+                .error.isEmpty());
+    QVERIFY(engine.syncChanges(&error));
+    QCOMPARE(ContentIndexer::indexPending(&store, nullptr).indexed, 1);
+    const QVector<SearchResult> merged = engine.search(QStringLiteral("采购合同"), filter, 100);
+    QCOMPARE(merged.size(), 2);
+    QCOMPARE(merged.at(0).name, QStringLiteral("采购合同说明.md"));
+    QCOMPARE(merged.at(1).name, QStringLiteral("合同.txt"));
+
+    // 文件内容与 mtime 变化后只重建该条目内容。
+    writeFile(root + QStringLiteral("/合同.txt"), QStringLiteral("补充协议内容 updated\n").toUtf8());
+    {
+        QFile file(root + QStringLiteral("/合同.txt"));
+        QVERIFY(file.open(QIODevice::ReadWrite));
+        file.setFileTime(QDateTime::currentDateTime().addSecs(60),
+                         QFileDevice::FileModificationTime);
+    }
+    QVERIFY(scanner.scan(&store, QStringList{root}, LocalScanner::defaultExcludes(), nullptr, {})
+                .error.isEmpty());
+    QCOMPARE(ContentIndexer::indexPending(&store, nullptr).indexed, 1);
+    QCOMPARE(store.searchContent(QStringList{QStringLiteral("补充协议")}, 10).size(), 1);
+    QVERIFY(store.searchContent(QStringList{QStringLiteral("采购合同")}, 10).isEmpty());
+
+    // 删除条目后内容行随之清理。
+    EntryRecord target;
+    QVERIFY(store.loadEntryByPath(root + QStringLiteral("/合同.txt"), &target));
+    QVERIFY(store.deleteEntryByPath(target.sourceId, target.absPath));
+    QCOMPARE(store.contentRowCount(), 3);
+    QVERIFY(store.searchContent(QStringList{QStringLiteral("补充协议")}, 10).isEmpty());
+    QVERIFY(store.clearContent());
+    QCOMPARE(store.contentRowCount(), 0);
 }
 
 QTEST_GUILESS_MAIN(TestSearch)

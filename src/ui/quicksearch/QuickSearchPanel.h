@@ -7,6 +7,7 @@
 #include <QVector>
 #include <QWidget>
 
+class QCheckBox;
 class QComboBox;
 class QLabel;
 class QLineEdit;
@@ -91,6 +92,7 @@ private:
     QComboBox *m_locationCombo = nullptr;
     QComboBox *m_sizeCombo = nullptr;
     QComboBox *m_timeCombo = nullptr;
+    QCheckBox *m_contentCheck = nullptr;
     QPushButton *m_clearFilterButton = nullptr;
     QPushButton *m_columnsButton = nullptr;
     QPushButton *m_saveSearchButton = nullptr;

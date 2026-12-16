@@ -2,6 +2,7 @@
 
 #include "commands/QuickSearchController.h"
 
+#include <QCheckBox>
 #include <QDialogButtonBox>
 #include <QFileDialog>
 #include <QGroupBox>
@@ -11,6 +12,7 @@
 #include <QMessageBox>
 #include <QPlainTextEdit>
 #include <QPushButton>
+#include <QSpinBox>
 #include <QVBoxLayout>
 
 namespace miaolan {
@@ -30,6 +32,13 @@ IndexSettingsDialog::IndexSettingsDialog(commands::QuickSearchController *contro
         this);
     intro->setWordWrap(true);
     root->addWidget(intro);
+
+    m_contentCheck = new QCheckBox(
+        tr("索引文本文件内容（支持按内容检索；纯文本类文件，单个文件上限 1 MB）"), this);
+    if (m_controller) {
+        m_contentCheck->setChecked(m_controller->contentSearchEnabled());
+    }
+    root->addWidget(m_contentCheck);
 
     auto *rootsGroup = new QGroupBox(tr("索引目录"), this);
     auto *rootsLayout = new QHBoxLayout(rootsGroup);
@@ -193,6 +202,12 @@ bool IndexSettingsDialog::applyConfig()
         && !m_controller->setRemoteAutoRefreshMinutes(m_remoteRefreshSpin->value(), &error)) {
         QMessageBox::warning(this, tr("索引设置"),
                              tr("保存自动刷新间隔失败：%1").arg(error));
+        return false;
+    }
+    if (m_contentCheck
+        && !m_controller->setContentSearchEnabled(m_contentCheck->isChecked(), &error)) {
+        QMessageBox::warning(this, tr("索引设置"),
+                             tr("保存内容索引设置失败：%1").arg(error));
         return false;
     }
     return true;

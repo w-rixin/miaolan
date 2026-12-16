@@ -8,6 +8,7 @@
 #include "ui/widgets/TypeFilterCombo.h"
 
 #include <QAbstractItemView>
+#include <QCheckBox>
 #include <QComboBox>
 #include <QHBoxLayout>
 #include <QHeaderView>
@@ -107,6 +108,10 @@ void QuickSearchPanel::buildUi()
     m_timeCombo->addItem(tr("最近一年"), QStringLiteral("365"));
     filters->addWidget(m_timeCombo);
 
+    m_contentCheck = new QCheckBox(tr("搜内容"), this);
+    m_contentCheck->setToolTip(tr("同时按文本文件内容匹配（需先在索引设置中开启内容索引）"));
+    filters->addWidget(m_contentCheck);
+
     m_scopeLabel = new QLabel(this);
     m_scopeLabel->setVisible(false);
     filters->addWidget(m_scopeLabel);
@@ -202,6 +207,7 @@ void QuickSearchPanel::connectSignals()
     connect(m_locationCombo, indexChanged, this, &QuickSearchPanel::onFilterChanged);
     connect(m_sizeCombo, indexChanged, this, &QuickSearchPanel::onFilterChanged);
     connect(m_timeCombo, indexChanged, this, &QuickSearchPanel::onFilterChanged);
+    connect(m_contentCheck, &QCheckBox::toggled, this, &QuickSearchPanel::onFilterChanged);
     connect(m_clearFilterButton, &QPushButton::clicked, this, &QuickSearchPanel::onClearFilters);
     connect(m_columnsButton, &QPushButton::clicked, this, &QuickSearchPanel::showColumnsMenu);
     connect(m_saveSearchButton, &QPushButton::clicked, this, &QuickSearchPanel::onSaveSearchClicked);

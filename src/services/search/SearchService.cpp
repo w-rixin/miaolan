@@ -2,6 +2,7 @@
 
 #include "infra/Runnable.h"
 #include "platform/linux/InotifyTreeWatcher.h"
+#include "services/search/ContentIndexer.h"
 #include "services/search/IndexStore.h"
 #include "services/search/LocalScanner.h"
 
@@ -9,6 +10,7 @@
 #include <QHash>
 #include <QMetaObject>
 #include <QThreadPool>
+#include <QTimer>
 
 namespace miaolan {
 namespace services {
@@ -45,7 +47,8 @@ SearchService::SearchService(const QString &dataDir, QObject *parent)
       m_alive(std::make_shared<std::atomic_bool>(true)),
       m_scanCancel(std::make_shared<std::atomic_bool>(false)),
       m_scanning(std::make_shared<std::atomic_bool>(false)),
-      m_ready(std::make_shared<std::atomic_bool>(false))
+      m_ready(std::make_shared<std::atomic_bool>(false)),
+      m_contentEnabled(std::make_shared<std::atomic_bool>(false))
 {
     qRegisterMetaType<domain::SearchResult>("miaolan::domain::SearchResult");
     qRegisterMetaType<QVector<domain::SearchResult>>("QVector<miaolan::domain::SearchResult>");
@@ -62,39 +65,8 @@ SearchService::SearchService(const QString &dataDir, QObject *parent)
             &SearchService::onDirectoriesChanged);
     connect(m_watcher, &platform::InotifyTreeWatcher::rescanRequired, this,
             &SearchService::onRescanRequired);
-}
 
-SearchService::~SearchService()
-{
-    m_alive->store(false);
-    if (m_scanCancel) {
-        m_scanCancel->store(true);
-    }
-    if (m_watcher) {
-        m_watcher->stop();
-    }
-    for (const auto &cancel : m_remoteCancels) {
-        if (cancel) {
-            cancel->store(true);
-        }
-    }
-    if (m_remotePool) {
-        m_remotePool->clear();
-        m_remotePool->waitForDone();
-    }
-    if (m_writePool) {
-        m_writePool->clear();
-        m_writePool->waitForDone();
-    }
-    if (m_queryPool) {
-        m_queryPool->clear();
-        m_queryPool->waitForDone();
-    }
-}
-
-QStringList SearchService::defaultExcludes()
-{
-    return LocalScanner::defaultExcludes();
+    initContentTimer();
 }
 
 QString SearchService::dbPath() const
@@ -263,6 +235,9 @@ void SearchService::performScan(const QStringList &roots, const QStringList &exc
         }
         indexed = m_engine->indexedCount();
     }
+    if (m_contentEnabled->load() && !report.cancelled && m_store) {
+        ContentIndexer::indexPending(m_store.get(), cancel.get());
+    }
     m_scanning->store(false);
 
     const bool cancelled = report.cancelled;
@@ -333,6 +308,13 @@ void SearchService::onDirectoriesChanged(const QStringList &directories)
             self->m_engine->syncChanges(nullptr);
         }
         postMain(self, alive, [self]() { emit self->indexChanged(); });
+        if (self->m_contentEnabled->load()) {
+            postMain(self, alive, [self]() {
+                if (self->m_contentTimer && self->m_contentEnabled->load()) {
+                    self->m_contentTimer->start();
+                }
+            });
+        }
     });
 }
 

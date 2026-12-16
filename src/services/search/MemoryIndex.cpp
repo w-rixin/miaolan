@@ -237,6 +237,42 @@ QVector<domain::SearchResult> MemoryIndex::search(const QString &query,
     return result;
 }
 
+QVector<domain::SearchResult> MemoryIndex::resultsForPaths(const QStringList &paths,
+                                                            const domain::FilterSpec &filter,
+                                                            int limit) const
+{
+    QVector<domain::SearchResult> result;
+    if (limit <= 0 || paths.isEmpty()) {
+        return result;
+    }
+    for (const QString &path : paths) {
+        if (result.size() >= limit) {
+            break;
+        }
+        const auto it = m_pathToIndex.constFind(path);
+        if (it == m_pathToIndex.constEnd()) {
+            continue;
+        }
+        const Item &item = m_items.at(static_cast<int>(it.value()));
+        if (item.removed || item.isDir
+            || !matchesFilterValues(item.extLower, item.isDir, item.size, item.mtime,
+                                    item.absPath, filter, item.sourceType)) {
+            continue;
+        }
+        domain::SearchResult r;
+        r.id = item.id;
+        r.sourceId = item.sourceId;
+        r.sourceType = item.sourceType;
+        r.name = item.name;
+        r.absPath = item.absPath;
+        r.size = item.size;
+        r.mtime = item.mtime;
+        r.isDir = item.isDir;
+        result.append(r);
+    }
+    return result;
+}
+
 QVector<domain::SearchResult> MemoryIndex::findDuplicates(const domain::FilterSpec &filter,
                                                           int limit) const
 {

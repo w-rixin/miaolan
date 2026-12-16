@@ -15,6 +15,7 @@ namespace commands {
 namespace {
 
 const char *const kRemoteSourcesKey = "search/remoteSources";
+const char *const kContentEnabledKey = "search/contentEnabled";
 constexpr int kMaxRemoteSources = 50;
 
 QString uriOf(const domain::RemoteIndexSource &source)
@@ -254,6 +255,31 @@ bool QuickSearchController::syncRemoteSource(const QString &connectionId, const 
                                m_search->excludes());
     if (error) {
         error->clear();
+    }
+    return true;
+}
+
+bool QuickSearchController::setContentSearchEnabled(bool enabled, QString *error)
+{
+    if (error) {
+        error->clear();
+    }
+    const bool previous = m_contentSearchEnabled;
+    m_contentSearchEnabled = enabled;
+    if (m_settings) {
+        m_settings->setValue(QString::fromLatin1(kContentEnabledKey), enabled);
+        QString saveError;
+        if (!m_settings->save(&saveError)) {
+            m_contentSearchEnabled = previous;
+            m_settings->setValue(QString::fromLatin1(kContentEnabledKey), previous);
+            if (error) {
+                *error = saveError;
+            }
+            return false;
+        }
+    }
+    if (m_search) {
+        m_search->setContentIndexing(enabled);
     }
     return true;
 }

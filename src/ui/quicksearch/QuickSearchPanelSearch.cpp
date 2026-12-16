@@ -64,6 +64,9 @@ domain::FilterSpec QuickSearchPanel::buildFilter() const
             filter.minMtime = QDateTime::currentSecsSinceEpoch() - code.toLongLong();
         }
     }
+    if (m_contentCheck) {
+        filter.searchContent = m_contentCheck->isChecked();
+    }
     return filter;
 }
 
@@ -90,12 +93,16 @@ void QuickSearchPanel::onClearFilters()
     const QSignalBlocker blockLocation(m_locationCombo);
     const QSignalBlocker blockSize(m_sizeCombo);
     const QSignalBlocker blockTime(m_timeCombo);
+    const QSignalBlocker blockContent(m_contentCheck);
     m_typeCombo->setCurrentIndex(0);
     if (m_locationCombo) {
         m_locationCombo->setCurrentIndex(0);
     }
     m_sizeCombo->setCurrentIndex(0);
     m_timeCombo->setCurrentIndex(0);
+    if (m_contentCheck) {
+        m_contentCheck->setChecked(false);
+    }
     runSearch();
 }
 

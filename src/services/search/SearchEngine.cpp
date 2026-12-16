@@ -1,6 +1,9 @@
 #include "services/search/SearchEngine.h"
 
 #include "services/search/IndexStore.h"
+#include "services/search/SearchFilter.h"
+
+#include <QSet>
 
 namespace miaolan {
 namespace services {
@@ -96,7 +99,41 @@ QVector<domain::SearchResult> SearchEngine::search(const QString &query,
                                                    const domain::FilterSpec &filter,
                                                    int limit) const
 {
-    return m_memory.search(query, filter, limit);
+    QVector<domain::SearchResult> result = m_memory.search(query, filter, limit);
+    if (!filter.searchContent || !m_store || !m_store->isOpen() || limit <= 0) {
+        return result;
+    }
+    const QStringList terms = splitSearchNeedles(normalizeQuery(query));
+    if (terms.isEmpty()) {
+        return result;
+    }
+    const QVector<QString> contentPaths = m_store->searchContent(terms, limit);
+    if (contentPaths.isEmpty()) {
+        return result;
+    }
+    QStringList pathList;
+    pathList.reserve(contentPaths.size());
+    for (const QString &path : contentPaths) {
+        pathList.append(path);
+    }
+    QSet<QString> seen;
+    seen.reserve(result.size());
+    for (const domain::SearchResult &item : result) {
+        seen.insert(item.absPath);
+    }
+    const QVector<domain::SearchResult> contentResults =
+        m_memory.resultsForPaths(pathList, filter, limit);
+    for (const domain::SearchResult &item : contentResults) {
+        if (result.size() >= limit) {
+            break;
+        }
+        if (seen.contains(item.absPath)) {
+            continue;
+        }
+        seen.insert(item.absPath);
+        result.append(item);
+    }
+    return result;
 }
 
 QVector<domain::SearchResult> SearchEngine::findDuplicates(const domain::FilterSpec &filter,

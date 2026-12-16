@@ -6,6 +6,7 @@
 #include <QStringList>
 #include <QVector>
 
+class QCheckBox;
 class QListWidget;
 class QPlainTextEdit;
 class QSpinBox;
@@ -50,6 +51,7 @@ private:
     QListWidget *m_rootsList = nullptr;
     QPlainTextEdit *m_excludesEdit = nullptr;
     QListWidget *m_remoteList = nullptr;
+    QCheckBox *m_contentCheck = nullptr;
     QSpinBox *m_remoteRefreshSpin = nullptr;
 };
 

@@ -453,6 +453,15 @@ void TestRemoteIndex::controllerValidatesRemoteSources()
     QVERIFY2(controller.setRemoteAutoRefreshMinutes(0, &error), qPrintable(error));
     QVERIFY(!controller.isRemoteAutoRefreshActive());
     QCOMPARE(settings.value(QStringLiteral("search/remoteAutoRefreshMinutes")).toInt(), 0);
+
+    // 内容索引开关：默认关闭，可持久化切换。
+    QVERIFY(!controller.contentSearchEnabled());
+    QVERIFY2(controller.setContentSearchEnabled(true, &error), qPrintable(error));
+    QVERIFY(controller.contentSearchEnabled());
+    QVERIFY(settings.value(QStringLiteral("search/contentEnabled")).toBool());
+    QVERIFY2(controller.setContentSearchEnabled(false, &error), qPrintable(error));
+    QVERIFY(!controller.contentSearchEnabled());
+    QCOMPARE(settings.value(QStringLiteral("search/contentEnabled")).toBool(), false);
 }
 
 QTEST_GUILESS_MAIN(TestRemoteIndex)

@@ -1,5 +1,17 @@
 # 变更记录
 
+## 1.7.5 — 2026-12-16
+
+- 延续计划第 3 项：全文内容检索（文本文件内容索引）
+  - 索引库 schema 升级到 v2：新增 `content(entry_id, source_id, mtime, text)` 表；条目删除/移除数据源时同步清理内容行（`IndexStore::deleteContentForPathsLocked`）
+  - `IndexStore` 新增内容接口：`loadContentCandidates`（仅本地非远程、非目录、≤1 MB、无内容或 mtime 变化的条目）、`upsertContent`、`searchContent`（多词 AND、ASCII 大小写不敏感、`%`/`_` 按字面转义、limit 截断）、`contentRowCount`、`clearContent`
+  - 新增 `services::ContentIndexer`：文本文件白名单（常见文本/代码/配置/日志扩展名与 Makefile/README 等特殊名），拒绝二进制（前 8 KB 含 NUL），解码优先 BOM → UTF-8 → GB18030；非文本/空/二进制写入空内容占位避免重复读取；支持取消与单次上限
+  - `SearchService` 新增 `setContentIndexing` / `isContentIndexing`：扫描结束时补齐内容索引，inotify 变更经 1.5 秒防抖后增量补齐（新增 `SearchServiceContent.cpp`）
+  - 检索合并：`FilterSpec::searchContent` 开启时，`SearchEngine::search` 在文件名命中之外合并内容命中（`MemoryIndex::resultsForPaths` 应用相同的类型/扩展名/大小/时间/路径筛选并按路径去重，文件名命中优先，总数受 limit 限制）
+  - 设置与界面：`QuickSearchController` 新增 `search/contentEnabled` 持久化开关（默认关闭）；索引设置新增「索引文本文件内容」复选框；检索页筛选栏新增「搜内容」开关（「清除筛选」时复位）
+  - 修复 1.7.4 CI 编译失败：`IndexSettingsDialog.cpp` 缺少 `<QSpinBox>` 头文件
+  - 测试：`test_search` 新增 `contentIndexingAndSearch`（类型识别、二进制/GB18030/BOM 解码、内容索引与增量重建、字面通配符、多词与关系、引擎合并去重与筛选、条目删除清理）；`test_remoteindex` 新增内容索引开关持久化校验
+
 ## 1.7.4 — 2026-12-16
 
 - 延续计划第 2 项：远程索引自动化与 WebDAV 支持
