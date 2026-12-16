@@ -1,5 +1,6 @@
 #include "services/search/SearchService.h"
 
+#include "platform/linux/InotifyTreeWatcher.h"
 #include "services/search/IndexStore.h"
 
 #include <QThreadPool>

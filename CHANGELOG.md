@@ -1,5 +1,9 @@
 # 变更记录
 
+## 1.8.0 — 2026-12-16
+
+- 修复 1.7.9 CI 编译失败：`SearchServiceLifecycle.cpp` 缺少 `InotifyTreeWatcher` 头文件（补 `#include "platform/linux/InotifyTreeWatcher.h"`）；1.7.8 因新提交取消未完成验证，与 1.7.9 一并在此版本通过
+
 ## 1.7.9 — 2026-12-16
 
 - 延续计划第 5 项：快捷键方案预设（内置方案 + 自定义方案 + 导入导出）
