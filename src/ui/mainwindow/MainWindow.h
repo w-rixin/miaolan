@@ -45,7 +45,6 @@ class WorkspaceController;
 namespace ui {
 
 class FlatMenuBar;
-class FolderTreeWidget;
 class PaneWidget;
 class QuickSearchPanel;
 class SidebarWidget;
@@ -99,8 +98,6 @@ private:
     void buildUi();
     void buildTitleBar();
     SidebarWidget *createSidebar(QSplitter *parent);
-    FolderTreeWidget *createSharedTree(QSplitter *parent);
-    void syncSharedTree();
     void buildMenus();
     void buildToolBar();
     void rebuildToolBar();
@@ -190,19 +187,16 @@ private:
     QAction *m_defaultManagerAction = nullptr;
     QStackedWidget *m_stack = nullptr;
     QWidget *m_browsePage = nullptr;
-    QSplitter *m_outerSplitter = nullptr;
     QSplitter *m_paneSplitter = nullptr;
     PaneWidget *m_leftPane = nullptr;
     PaneWidget *m_rightPane = nullptr;
     SidebarWidget *m_sidebar = nullptr;
-    FolderTreeWidget *m_sharedTree = nullptr;
     TitleBar *m_titleBar = nullptr;
     FlatMenuBar *m_menuBar = nullptr;
     QSizeGrip *m_sizeGrip = nullptr;
     QuickSearchPanel *m_searchPage = nullptr;
     QLabel *m_statusLabel = nullptr;
     QAction *m_dualAction = nullptr;
-    QAction *m_treeAction = nullptr;
     QAction *m_hiddenAction = nullptr;
     QAction *m_previewAction = nullptr;
     QShortcut *m_searchEscape = nullptr;

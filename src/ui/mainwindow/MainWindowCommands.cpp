@@ -7,7 +7,6 @@
 #include "ui/pane/PaneWidget.h"
 #include "ui/quicksearch/QuickSearchPanel.h"
 #include "ui/sidebar/SidebarWidget.h"
-#include "ui/tree/FolderTreeWidget.h"
 
 #include <QAction>
 #include <QApplication>
@@ -93,28 +92,6 @@ void MainWindow::connectSignals()
         connect(m_sidebar, &SidebarWidget::removeFavoriteRequested, this,
                 [this](const QString &path) { m_workspace->toggleFavorite(path); });
     }
-    if (m_sharedTree) {
-        connect(m_sharedTree, &FolderTreeWidget::pathActivated, this, [this](const QString &path) {
-            if (commands::PaneController *pane =
-                    m_workspace->pane(m_workspace->activePane())) {
-                if (!pane->isRemoteTab()) {
-                    pane->openPath(path);
-                }
-            }
-        });
-        connect(m_workspace, &commands::WorkspaceController::activePaneChanged, this,
-                [this](int) { syncSharedTree(); });
-        connect(m_workspace, &commands::WorkspaceController::layoutChanged, this,
-                &MainWindow::syncSharedTree);
-        for (int index = 0; index < 2; ++index) {
-            if (commands::PaneController *pane = m_workspace->pane(index)) {
-                connect(pane, &commands::PaneController::viewStateChanged, this,
-                        &MainWindow::syncSharedTree);
-                connect(pane, &commands::PaneController::currentTabChanged, this,
-                        &MainWindow::syncSharedTree);
-            }
-        }
-    }
     if (m_searchPage) {
         connect(m_searchPage, &QuickSearchPanel::backRequested, this,
                 &MainWindow::leaveSearchPage);
@@ -131,7 +108,7 @@ void MainWindow::connectSignals()
 
 void MainWindow::syncCommandStates()
 {
-    if (!m_workspace || !m_dualAction || !m_treeAction || !m_hiddenAction) {
+    if (!m_workspace || !m_dualAction || !m_hiddenAction) {
         return;
     }
     commands::PaneController *active = m_workspace->pane(m_workspace->activePane());
@@ -139,10 +116,8 @@ void MainWindow::syncCommandStates()
         return;
     }
     const QSignalBlocker blockDual(m_dualAction);
-    const QSignalBlocker blockTree(m_treeAction);
     const QSignalBlocker blockHidden(m_hiddenAction);
     m_dualAction->setChecked(m_workspace->dualPane());
-    m_treeAction->setChecked(active->state().treeVisible);
     m_hiddenAction->setChecked(active->currentTab().showHidden);
     if (m_previewAction) {
         QSignalBlocker blockPreview(m_previewAction);

@@ -156,13 +156,6 @@ void PaneWidget::refreshViewState()
         m_detailsButton->setChecked(tab.viewMode == domain::ViewMode::Details);
         m_iconsButton->setChecked(tab.viewMode == domain::ViewMode::Icons);
     }
-    {
-        QSignalBlocker blocker(m_treeButton);
-        m_treeButton->setChecked(ctrl->state().treeVisible);
-    }
-    const bool remoteTab = ctrl->isRemoteTab();
-    m_treeButton->setEnabled(!remoteTab);
-
     if (m_filterEdit->text() != tab.quickFilter && !m_filterTimer->isActive()) {
         QSignalBlocker blocker(m_filterEdit);
         m_filterEdit->setText(tab.quickFilter);

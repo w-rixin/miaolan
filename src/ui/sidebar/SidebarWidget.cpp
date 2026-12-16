@@ -1,36 +1,62 @@
 #include "ui/sidebar/SidebarWidget.h"
 
+#include "infra/PathUtils.h"
 #include "ui/fileview/IconProvider.h"
 
 #include <QAbstractItemView>
 #include <QAction>
 #include <QHash>
+#include <QIcon>
 #include <QMenu>
 #include <QTreeWidgetItem>
 
 namespace miaolan {
 namespace ui {
+namespace {
+
+constexpr int kMaxChildren = 300;
+
+} // namespace
 
 SidebarWidget::SidebarWidget(QWidget *parent)
     : QTreeWidget(parent)
 {
     setHeaderHidden(true);
     setRootIsDecorated(true);
-    setIndentation(10);
+    setIndentation(12);
     setIconSize(QSize(16, 16));
     setSelectionMode(QAbstractItemView::SingleSelection);
     setEditTriggers(QAbstractItemView::NoEditTriggers);
     setContextMenuPolicy(Qt::CustomContextMenu);
 
     connect(this, &QTreeWidget::itemClicked, this, &SidebarWidget::onItemClicked);
+    connect(this, &QTreeWidget::itemExpanded, this, &SidebarWidget::onItemExpanded);
     connect(this, &QTreeWidget::customContextMenuRequested, this, &SidebarWidget::onContextMenu);
+}
+
+QTreeWidgetItem *SidebarWidget::createDirectoryItem(const QString &name, const QString &path,
+                                                    const QIcon &icon, bool favorite)
+{
+    auto *item = new QTreeWidgetItem();
+    item->setText(0, name);
+    item->setToolTip(0, path);
+    item->setData(0, PathRole, path);
+    item->setData(0, FavoriteRole, favorite);
+    item->setData(0, LoadedRole, false);
+    item->setIcon(0, icon);
+    if (!path.isEmpty()) {
+        // 占位子项让节点显示展开箭头，首次展开时再真正枚举子目录。
+        auto *placeholder = new QTreeWidgetItem(item);
+        placeholder->setData(0, PlaceholderRole, true);
+        placeholder->setFlags(Qt::NoItemFlags);
+    }
+    return item;
 }
 
 void SidebarWidget::setPlaces(const QList<domain::Place> &places)
 {
     clear();
     QHash<QString, QTreeWidgetItem *> sections;
-    QStringList sectionOrder;
     for (const domain::Place &place : places) {
         QTreeWidgetItem *sectionItem = sections.value(place.section, nullptr);
         if (!sectionItem) {
@@ -38,20 +64,51 @@ void SidebarWidget::setPlaces(const QList<domain::Place> &places)
             sectionItem->setText(0, place.section);
             sectionItem->setFlags(Qt::ItemIsEnabled);
             sections.insert(place.section, sectionItem);
-            sectionOrder.append(place.section);
         }
-        auto *item = new QTreeWidgetItem(sectionItem);
-        item->setText(0, place.name);
-        item->setToolTip(0, place.path);
-        item->setData(0, PathRole, place.path);
-        item->setData(0, FavoriteRole, place.isFavorite);
         QIcon icon = QIcon::fromTheme(place.iconName);
         if (icon.isNull()) {
             icon = folderIcon();
         }
-        item->setIcon(0, icon);
+        sectionItem->addChild(createDirectoryItem(place.name, place.path, icon, place.isFavorite));
     }
-    expandAll();
+    // 只展开分组标题，文件夹本身保持折叠，由用户按需展开查看子文件夹。
+    for (int index = 0; index < topLevelItemCount(); ++index) {
+        topLevelItem(index)->setExpanded(true);
+    }
+}
+
+void SidebarWidget::ensureChildren(QTreeWidgetItem *item)
+{
+    if (!item || item->data(0, PlaceholderRole).toBool()) {
+        return;
+    }
+    const QString path = item->data(0, PathRole).toString();
+    if (path.isEmpty() || item->data(0, LoadedRole).toBool()) {
+        return;
+    }
+    item->setData(0, LoadedRole, true);
+    while (item->childCount() > 0) {
+        delete item->takeChild(0);
+    }
+    if (!m_lister) {
+        return;
+    }
+    const QStringList names = m_lister(path, kMaxChildren);
+    QIcon icon = QIcon::fromTheme(QStringLiteral("folder"));
+    if (icon.isNull()) {
+        icon = folderIcon();
+    }
+    for (const QString &name : names) {
+        if (name.isEmpty()) {
+            continue;
+        }
+        item->addChild(createDirectoryItem(name, path::child(path, name), icon, false));
+    }
+}
+
+void SidebarWidget::onItemExpanded(QTreeWidgetItem *item)
+{
+    ensureChildren(item);
 }
 
 void SidebarWidget::onItemClicked(QTreeWidgetItem *item, int column)

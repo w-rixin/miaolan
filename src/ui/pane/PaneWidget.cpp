@@ -137,9 +137,6 @@ void PaneWidget::buildUi()
         button->setAutoRaise(true);
         return button;
     };
-    m_treeButton = makeToggle(tr("目录树"), tr("显示/隐藏目录树"));
-    statusRow->addWidget(m_treeButton);
-
     m_detailsButton = makeToggle(tr("详细信息"), tr("详细信息视图"));
     m_detailsButton->setIcon(QIcon(QStringLiteral(":/icons/view-details.svg")));
     m_detailsButton->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
@@ -246,8 +243,6 @@ void PaneWidget::connectSignals()
                     ctrl->setGroupBy(static_cast<domain::GroupBy>(value));
                 }
             });
-    connect(m_treeButton, &QToolButton::clicked, this,
-            [ctrl](bool checked) { ctrl->setTreeVisible(checked); });
     connect(m_detailsButton, &QToolButton::clicked, this,
             [ctrl]() { ctrl->setViewMode(domain::ViewMode::Details); });
     connect(m_iconsButton, &QToolButton::clicked, this,

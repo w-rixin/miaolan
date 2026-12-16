@@ -9,7 +9,6 @@
 #include "ui/UiMetrics.h"
 #include "ui/pane/PaneWidget.h"
 #include "ui/quicksearch/QuickSearchPanel.h"
-#include "ui/tree/FolderTreeWidget.h"
 #include "ui/sidebar/SidebarWidget.h"
 
 #include <QAction>
@@ -145,11 +144,9 @@ void MainWindow::buildMenus()
     viewMenu->addAction(bindCommand(QStringLiteral("view.mode.icons")));
     viewMenu->addSeparator();
     m_hiddenAction = bindCheckableCommand(QStringLiteral("view.toggle_hidden"));
-    m_treeAction = bindCheckableCommand(QStringLiteral("view.toggle_tree"));
     m_dualAction = bindCheckableCommand(QStringLiteral("pane.toggle_dual"));
     m_previewAction = bindCheckableCommand(QStringLiteral("view.toggle_preview"));
     viewMenu->addAction(m_hiddenAction);
-    viewMenu->addAction(m_treeAction);
     viewMenu->addAction(m_dualAction);
     viewMenu->addAction(m_previewAction);
     registerAppearanceMenu(viewMenu);
@@ -191,8 +188,6 @@ void MainWindow::buildCentral()
     auto *outerSplitter = new QSplitter(Qt::Horizontal, central);
     outerSplitter->setChildrenCollapsible(false);
     outerSplitter->addWidget(createSidebar(outerSplitter));
-    outerSplitter->addWidget(createSharedTree(outerSplitter));
-    m_outerSplitter = outerSplitter;
 
     m_stack = new QStackedWidget(outerSplitter);
 
@@ -219,11 +214,11 @@ void MainWindow::buildCentral()
     m_stack->addWidget(m_searchPage);
 
     outerSplitter->addWidget(m_stack);
-    outerSplitter->setStretchFactor(2, 1);
+    outerSplitter->setStretchFactor(1, 1);
     outerSplitter->setHandleWidth(1);
     outerSplitter->setStyleSheet(QStringLiteral("QSplitter::handle { background-color: %1; }")
                                      .arg(separatorColorName(palette())));
-    outerSplitter->setSizes(QList<int>{180, 0, 1020});
+    outerSplitter->setSizes(QList<int>{180, 1020});
     centralLayout->addWidget(outerSplitter);
     setCentralWidget(central);
 }

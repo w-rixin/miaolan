@@ -29,7 +29,7 @@ class FileView;
 class PaneTabBar;
 class PreviewPanel;
 
-// 单侧面板：标签栏 + 地址栏 + 可选目录树 + 快速过滤 + 文件视图（详细/大图标）+ 状态行。
+// 单侧面板：标签栏 + 地址栏 + 快速过滤 + 文件视图（详细/大图标）+ 状态行。
 class PaneWidget : public QWidget
 {
     Q_OBJECT
@@ -92,7 +92,6 @@ private:
     FileView *m_fileView = nullptr;
     QLabel *m_statusLabel = nullptr;
     QComboBox *m_groupCombo = nullptr;
-    QToolButton *m_treeButton = nullptr;
     QToolButton *m_detailsButton = nullptr;
     QToolButton *m_iconsButton = nullptr;
     PreviewPanel *m_previewPanel = nullptr;

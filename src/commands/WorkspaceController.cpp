@@ -14,6 +14,7 @@
 
 #include <QDebug>
 #include <QDir>
+#include <QFileInfo>
 #include <QKeySequence>
 
 namespace miaolan {
@@ -174,6 +175,28 @@ void WorkspaceController::saveFavorites()
     }
 }
 
+QStringList WorkspaceController::subdirectories(const QString &path, int limit) const
+{
+    QStringList names;
+    if (path.isEmpty() || limit <= 0) {
+        return names;
+    }
+    QDir dir(path);
+    if (!dir.exists()) {
+        return names;
+    }
+    dir.setFilter(QDir::Dirs | QDir::NoDotAndDotDot);
+    dir.setSorting(QDir::Name | QDir::IgnoreCase);
+    const QFileInfoList entries = dir.entryInfoList();
+    for (const QFileInfo &info : entries) {
+        if (names.size() >= limit) {
+            break;
+        }
+        names.append(info.fileName());
+    }
+    return names;
+}
+
 QList<domain::Place> WorkspaceController::places() const
 {
     if (!m_favorites) {
@@ -287,11 +310,6 @@ void WorkspaceController::registerCommands(CommandRegistry *registry)
             target->setShowHidden(!target->currentTab().showHidden);
         }
     }, key("Ctrl+H"));
-    registry->registerCommand(QStringLiteral("view.toggle_tree"), tr("显示目录树"), [this]() {
-        if (PaneController *target = activePaneController()) {
-            target->setTreeVisible(!target->state().treeVisible);
-        }
-    });
     registry->registerCommand(QStringLiteral("pane.toggle_dual"), tr("双栏模式"),
                               [this]() { setDualPane(!m_dualPane); });
     registry->registerCommand(QStringLiteral("view.toggle_preview"), tr("预览面板"), [this]() {

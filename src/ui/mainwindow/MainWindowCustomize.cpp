@@ -55,7 +55,6 @@ void MainWindow::registerMenuBarCorner()
     };
     addText(bindCommand(QStringLiteral("app.find")));
     addText(m_dualAction);
-    addText(m_treeAction);
     addText(m_hiddenAction);
     addIcon(QStringLiteral(":/icons/view-details.svg"), tr("详细信息"),
             QStringLiteral("view.mode.details"));

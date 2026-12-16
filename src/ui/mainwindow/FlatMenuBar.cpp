@@ -12,12 +12,12 @@ namespace miaolan {
 namespace ui {
 namespace {
 
-// "文件(&F)" → "文件"：平铺按钮只显示菜单名，助记符后缀不显示。
+// "文件(&F)" → "文件(F)"：平铺按钮显示菜单名与括号助记键，与常见桌面菜单一致。
 QString displayTitle(const QString &title)
 {
     QString text = title;
-    static const QRegularExpression suffix(QStringLiteral("\\(&[A-Za-z0-9]\\)"));
-    text.remove(suffix);
+    static const QRegularExpression suffix(QStringLiteral("\\(&([A-Za-z0-9])\\)"));
+    text.replace(suffix, QStringLiteral("(\\1)"));
     text.remove(QLatin1Char('&'));
     return text.trimmed();
 }

@@ -47,6 +47,8 @@ public:
     bool isFavorite(const QString &path) const;
     void toggleFavorite(const QString &path);
     QList<domain::Place> places() const;
+    // 列出指定目录的直接子目录名（排序、最多 limit 条），供侧栏收藏文件夹展开使用。
+    QStringList subdirectories(const QString &path, int limit = 300) const;
     // 最近访问过的本地目录（最新在前，最多 10 条），供地址栏下拉快速切换。
     QStringList recentPaths() const { return m_recentPaths; }
     void noteVisitedPath(const QString &path);
