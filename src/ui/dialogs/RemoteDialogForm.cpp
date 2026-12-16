@@ -6,9 +6,11 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QLineEdit>
+#include <QLabel>
 #include <QListWidget>
 #include <QListWidgetItem>
 #include <QMessageBox>
+#include <QPushButton>
 #include <QSpinBox>
 #include <QTreeWidget>
 #include <QTreeWidgetItem>
