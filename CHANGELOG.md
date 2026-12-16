@@ -1,5 +1,17 @@
 # 变更记录
 
+## 1.6.8 — 2026-12-16
+
+- M6 批次 8：远程索引源纳入快速检索（FTP / FTPS / SFTP）
+  - 新增 `services::RemoteIndexer`：递归列出远程目录并生成 `remote://<连接 ID><远程路径>` 伪路径条目（`SourceType::Ftp`）；复用隐藏项与排除规则；子目录读取失败不中断并计数，根目录不可读/路径非法/超过 20 万条时整体报错不写索引；支持取消；`apply` 将结果增量写入索引库（相同项不重复写、远程侧已删除项清理、更新数据源同步时间与状态）
+  - `IndexStore` 新增 `updateSource`（更新数据源根目录、启用状态、最后同步时间与状态）
+  - `SearchService` 新增远程索引源同步（独立远程线程池，不阻塞本地扫描与 inotify）：`syncRemoteSource` / `removeRemoteSource`，同源重复同步自动取消旧任务，结果经 `remoteSyncFinished` 回主线程并刷新内存索引；析构时取消并等待在途远程任务
+  - `FilterSpec` 来源筛选生效：`matchesFilterValues` 新增来源类型参数（默认本地），可只检索本地或只检索远程
+  - `QuickSearchController` 新增 `search/remoteSources` 配置读写：`saveRemoteSources` 校验连接存在、目录不重复且互不包含，移除的远程源清理索引，保存后自动同步；删除远程连接时自动清理对应索引源；启动时同步已配置的远程源；远程结果不请求本地预览
+  - 索引设置对话框新增「远程索引源」：添加远程（选择连接 + 输入远程目录）、移除所选、立即同步；检索页新增「位置」筛选（全部位置 / 仅本地 / 仅远程）
+  - 检索页打开远程结果时回到浏览页并在当前面板定位到对应远程目录/文件
+  - 新增 `tests/unit/test_remoteindex`（第 24 套）：远程递归扫描（隐藏项/排除规则、子目录根）、根目录与子目录失败区分、取消与非法输入、索引写入/增量更新/过期清理与远程搜索、来源筛选、远程索引源配置校验与连接删除联动清理
+
 ## 1.6.7 — 2026-12-16
 
 - 修复 `test_remotepane.cpp` 缺少 `using namespace miaolan::services;` 导致 `DirectoryLoader` 未声明的编译错误

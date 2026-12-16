@@ -21,6 +21,12 @@ struct SourceRecord {
     QString status;
 };
 
+// 远程索引源配置：把指定远程连接下的某个目录纳入快速检索索引。
+struct RemoteIndexSource {
+    QString connectionId;
+    QString remotePath = QStringLiteral("/");
+};
+
 struct EntryRecord {
     qint64 id = 0;
     qint64 sourceId = 0;

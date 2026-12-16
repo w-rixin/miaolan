@@ -1,6 +1,8 @@
 #include "commands/QuickSearchController.h"
 
 #include "commands/PreviewController.h"
+#include "commands/RemoteController.h"
+#include "domain/RemoteModels.h"
 #include "services/preview/PreviewService.h"
 #include "services/search/SearchService.h"
 #include "services/settings/SettingsStore.h"
@@ -34,8 +36,10 @@ QStringList stringListFromJson(const QJsonValue &value)
 
 QuickSearchController::QuickSearchController(services::SearchService *search,
                                              services::PreviewService *preview,
-                                             services::SettingsStore *settings, QObject *parent)
-    : QObject(parent), m_search(search), m_preview(preview), m_settings(settings)
+                                             services::SettingsStore *settings,
+                                             RemoteController *remote, QObject *parent)
+    : QObject(parent), m_search(search), m_preview(preview), m_settings(settings),
+      m_remote(remote)
 {
     qRegisterMetaType<domain::SearchResult>("miaolan::domain::SearchResult");
     qRegisterMetaType<QVector<domain::SearchResult>>("QVector<miaolan::domain::SearchResult>");
@@ -54,6 +58,14 @@ QuickSearchController::QuickSearchController(services::SearchService *search,
                 });
         connect(m_search, &services::SearchService::indexChanged, this,
                 &QuickSearchController::indexChanged);
+        connect(m_search, &services::SearchService::remoteSyncFinished, this,
+                [this](const QString &uri, bool ok, int indexed, const QString &error) {
+                    emit remoteSyncFinished(uri, ok, indexed, error);
+                });
+    }
+    if (m_remote) {
+        connect(m_remote, &RemoteController::connectionsChanged, this,
+                &QuickSearchController::onRemoteConnectionsChanged);
     }
 }
 
@@ -107,7 +119,11 @@ void QuickSearchController::start()
             excludes = stringListFromJson(excludesValue);
         }
     }
-    m_search->start(roots, excludes);
+    readRemoteSources();
+    const bool started = m_search->start(roots, excludes);
+    if (started) {
+        syncRemoteSources();
+    }
 }
 
 QStringList QuickSearchController::roots() const
@@ -177,6 +193,11 @@ void QuickSearchController::onSearchFinished(quint64 requestId,
 
 void QuickSearchController::previewPath(const QString &path)
 {
+    // 远程文件不落地，预览服务无法读取；清空预览避免显示过期内容。
+    if (domain::isRemoteTabPath(path)) {
+        clearPreview();
+        return;
+    }
     if (m_previewController) {
         m_previewController->requestPreview(path);
     }

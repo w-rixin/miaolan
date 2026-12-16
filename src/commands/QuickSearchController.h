@@ -18,17 +18,19 @@ class SettingsStore;
 namespace commands {
 
 class PreviewController;
+class RemoteController;
 
 // 快速检索命令层控制器：检索页与索引配置的唯一入口。
-// 负责配置持久化（settings.json 的 search/roots、search/excludes）、防串号查询转发、
-// 结果预览，以及索引维护（重扫/重建/校验根目录）。
+// 负责配置持久化（settings.json 的 search/roots、search/excludes、search/remoteSources）、
+// 防串号查询转发、结果预览，以及索引维护（重扫/重建/校验根目录/同步远程索引源）。
 class QuickSearchController : public QObject
 {
     Q_OBJECT
 
 public:
     QuickSearchController(services::SearchService *search, services::PreviewService *preview,
-                          services::SettingsStore *settings, QObject *parent = nullptr);
+                          services::SettingsStore *settings, RemoteController *remote = nullptr,
+                          QObject *parent = nullptr);
 
     static QStringList defaultRoots();
     static QStringList defaultExcludes();
@@ -66,6 +68,17 @@ public:
     // 返回当前不可用（不存在/非目录/不可读）的根目录列表。
     QStringList invalidRoots(const QStringList &roots) const;
 
+    // 远程索引源（FTP / FTPS / SFTP）：配置持久化到 search/remoteSources，变化后自动协调同步。
+    RemoteController *remoteController() const { return m_remote; }
+    QVector<domain::RemoteIndexSource> remoteSources() const { return m_remoteSources; }
+    // 校验并保存远程索引源：要求连接存在、目录不重复且互不包含；移除的源会清理索引。
+    bool saveRemoteSources(const QVector<domain::RemoteIndexSource> &sources,
+                           QString *error = nullptr);
+    // 重新同步所有已配置的远程索引源（远程目录无变更监听，需手动触发）。
+    void syncRemoteSources();
+    bool syncRemoteSource(const QString &connectionId, const QString &remotePath,
+                          QString *error = nullptr);
+
 signals:
     void resultsChanged(const QVector<miaolan::domain::SearchResult> &results, bool truncated,
                         qint64 elapsedMs);
@@ -73,17 +86,24 @@ signals:
     void statusChanged(const QString &status);
     void indexChanged();
     void previewChanged(const miaolan::domain::PreviewData &data);
+    void remoteSyncFinished(const QString &uri, bool ok, int indexed, const QString &error);
 
 private slots:
     void onSearchFinished(quint64 requestId,
                           const QVector<miaolan::domain::SearchResult> &results, bool truncated,
                           qint64 elapsedMs);
+    void onRemoteConnectionsChanged();
 
 private:
+    void readRemoteSources();
+    bool persistRemoteSources(QString *error);
+
     services::SearchService *m_search = nullptr;
     services::PreviewService *m_preview = nullptr;
     services::SettingsStore *m_settings = nullptr;
+    RemoteController *m_remote = nullptr;
     PreviewController *m_previewController = nullptr;
+    QVector<domain::RemoteIndexSource> m_remoteSources;
     QString m_query;
     domain::FilterSpec m_filter;
     QVector<domain::SearchResult> m_results;

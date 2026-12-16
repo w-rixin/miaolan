@@ -141,7 +141,7 @@ int Application::run()
     }
     m_search = std::make_unique<services::SearchService>(dataBase);
     m_quickSearch = std::make_unique<commands::QuickSearchController>(
-        m_search.get(), m_preview.get(), m_settings.get());
+        m_search.get(), m_preview.get(), m_settings.get(), m_remote.get());
     m_searchPresets = std::make_unique<commands::SearchPresetController>(m_settings.get());
     m_searchPresets->load();
     m_findTools = std::make_unique<commands::FindToolsController>();

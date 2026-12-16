@@ -181,7 +181,7 @@ QVector<domain::SearchResult> MemoryIndex::search(const QString &query,
         const Item &item = m_items.at(static_cast<int>(index));
         if (item.removed
             || !matchesFilterValues(item.extLower, item.isDir, item.size, item.mtime,
-                                  item.absPath, filter)) {
+                                  item.absPath, filter, item.sourceType)) {
             continue;
         }
 
@@ -250,7 +250,7 @@ QVector<domain::SearchResult> MemoryIndex::findDuplicates(const domain::FilterSp
     for (const Item &item : m_items) {
         if (item.removed || item.isDir
             || !matchesFilterValues(item.extLower, item.isDir, item.size, item.mtime,
-                                  item.absPath, filter)) {
+                                  item.absPath, filter, item.sourceType)) {
             continue;
         }
         const QString key = item.nameLower + QLatin1Char('\x1F') + QString::number(item.size);

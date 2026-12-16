@@ -131,7 +131,8 @@ bool matchesSearchCategory(const QString &extLower, bool isDir, const QString &c
 
 
 bool matchesFilterValues(const QString &extLower, bool isDir, qint64 size, qint64 mtime,
-                         const QString &absPath, const domain::FilterSpec &filter)
+                         const QString &absPath, const domain::FilterSpec &filter,
+                         domain::SourceType sourceType)
 {
     if (filter.filterExtension && !filter.extension.isEmpty()) {
         QString wanted = normalizeQuery(filter.extension);
@@ -142,7 +143,7 @@ bool matchesFilterValues(const QString &extLower, bool isDir, qint64 size, qint6
             return false;
         }
     }
-    if (filter.filterSourceType && filter.sourceType != domain::SourceType::Local) {
+    if (filter.filterSourceType && sourceType != filter.sourceType) {
         return false;
     }
     if (filter.onlyFolders && !isDir) {

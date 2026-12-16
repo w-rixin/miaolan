@@ -54,6 +54,8 @@ SearchService::SearchService(const QString &dataDir, QObject *parent)
     m_writePool->setMaxThreadCount(1);
     m_queryPool = new QThreadPool(this);
     m_queryPool->setMaxThreadCount(2);
+    m_remotePool = new QThreadPool(this);
+    m_remotePool->setMaxThreadCount(2);
 
     m_watcher = new platform::InotifyTreeWatcher(this);
     connect(m_watcher, &platform::InotifyTreeWatcher::directoriesChanged, this,
@@ -70,6 +72,15 @@ SearchService::~SearchService()
     }
     if (m_watcher) {
         m_watcher->stop();
+    }
+    for (const auto &cancel : m_remoteCancels) {
+        if (cancel) {
+            cancel->store(true);
+        }
+    }
+    if (m_remotePool) {
+        m_remotePool->clear();
+        m_remotePool->waitForDone();
     }
     if (m_writePool) {
         m_writePool->clear();

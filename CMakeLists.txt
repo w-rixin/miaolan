@@ -58,6 +58,7 @@ add_library(miaolan_core STATIC
     src/commands/PaneControllerState.cpp
     src/commands/PreviewController.cpp
     src/commands/QuickSearchController.cpp
+    src/commands/QuickSearchControllerRemote.cpp
     src/commands/RemoteController.cpp
     src/commands/RemoteControllerActions.cpp
     src/commands/RemoteControllerTransfer.cpp
@@ -129,12 +130,15 @@ add_library(miaolan_core STATIC
     src/services/search/DuplicateFinder.cpp
     src/services/search/IndexStore.cpp
     src/services/search/IndexStoreEntries.cpp
+    src/services/search/IndexStoreSource.cpp
     src/services/search/LocalScanner.cpp
     src/services/search/MemoryIndex.cpp
     src/services/search/RecursiveFinder.cpp
+    src/services/search/RemoteIndexer.cpp
     src/services/search/SearchEngine.cpp
     src/services/search/SearchFilter.cpp
     src/services/search/SearchService.cpp
+    src/services/search/SearchServiceRemote.cpp
     src/services/remote/CredentialStore.cpp
     src/services/remote/RemoteClient.cpp
     src/services/remote/RemoteClientOps.cpp
@@ -152,6 +156,7 @@ add_library(miaolan_core STATIC
     src/ui/dialogs/ImageConvertDialog.cpp
     src/ui/dialogs/ImageViewerDialog.cpp
     src/ui/dialogs/IndexSettingsDialog.cpp
+    src/ui/dialogs/IndexSettingsDialogRemote.cpp
     src/ui/dialogs/LayoutManagerDialog.cpp
     src/ui/dialogs/MetadataDialog.cpp
     src/ui/dialogs/OpenWithDialog.cpp
@@ -323,6 +328,10 @@ if(BUILD_TESTING)
     add_executable(test_remotepane tests/unit/test_remotepane.cpp)
     target_link_libraries(test_remotepane PRIVATE miaolan_core Qt5::Test)
     add_test(NAME remotepane COMMAND test_remotepane)
+
+    add_executable(test_remoteindex tests/unit/test_remoteindex.cpp)
+    target_link_libraries(test_remoteindex PRIVATE miaolan_core Qt5::Test)
+    add_test(NAME remoteindex COMMAND test_remoteindex)
 endif()
 
 include(cmake/MiaolanPackaging.cmake)

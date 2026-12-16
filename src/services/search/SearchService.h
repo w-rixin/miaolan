@@ -1,8 +1,10 @@
 #pragma once
 
+#include "domain/RemoteModels.h"
 #include "domain/SearchModels.h"
 #include "services/search/SearchEngine.h"
 
+#include <QHash>
 #include <QMutex>
 #include <QObject>
 #include <QString>
@@ -50,6 +52,13 @@ public:
     void cancelScan();
     void stop();
 
+    // 远程索引源（FTP/FTPS/SFTP）：后台递归列目录后增量写入索引；同 uri 重复调用会取消上一次。
+    // uri 为 remote://<连接 ID><远程路径>（与 RemoteIndexer::sourceUri 一致）。
+    void syncRemoteSource(const domain::RemoteConnection &connection, const QString &password,
+                          const QString &remoteRoot, const QStringList &excludes);
+    // 移除远程索引源并清理其条目；在途同步会被取消。
+    void removeRemoteSource(const QString &uri);
+
     bool isReady() const;
     bool isScanning() const;
     int indexedCount() const;
@@ -73,6 +82,8 @@ signals:
     void searchFinished(quint64 requestId,
                         const QVector<miaolan::domain::SearchResult> &results, bool truncated,
                         qint64 elapsedMs);
+    // 一次远程索引源同步结束（成功/失败/取消/根目录不可读）；indexed 为本次收录条目数。
+    void remoteSyncFinished(const QString &uri, bool ok, int indexed, const QString &error);
 
 private slots:
     void onDirectoriesChanged(const QStringList &directories);
@@ -89,6 +100,8 @@ private:
     platform::InotifyTreeWatcher *m_watcher = nullptr;
     QThreadPool *m_writePool = nullptr;
     QThreadPool *m_queryPool = nullptr;
+    QThreadPool *m_remotePool = nullptr;
+    QHash<QString, std::shared_ptr<std::atomic_bool>> m_remoteCancels;
     std::shared_ptr<std::atomic_bool> m_alive;
     std::shared_ptr<std::atomic_bool> m_scanCancel;
     std::shared_ptr<std::atomic_bool> m_scanning;

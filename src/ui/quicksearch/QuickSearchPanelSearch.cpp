@@ -31,6 +31,16 @@ domain::FilterSpec QuickSearchPanel::buildFilter() const
     if (m_typeCombo) {
         filter.typeCategory = currentTypeFilter(m_typeCombo);
     }
+    if (m_locationCombo) {
+        const QString location = m_locationCombo->currentData().toString();
+        if (location == QStringLiteral("local")) {
+            filter.filterSourceType = true;
+            filter.sourceType = domain::SourceType::Local;
+        } else if (location == QStringLiteral("remote")) {
+            filter.filterSourceType = true;
+            filter.sourceType = domain::SourceType::Ftp;
+        }
+    }
     if (m_sizeCombo) {
         const QString code = m_sizeCombo->currentData().toString();
         if (!code.isEmpty()) {
@@ -77,9 +87,13 @@ void QuickSearchPanel::onFilterChanged()
 void QuickSearchPanel::onClearFilters()
 {
     const QSignalBlocker blockType(m_typeCombo);
+    const QSignalBlocker blockLocation(m_locationCombo);
     const QSignalBlocker blockSize(m_sizeCombo);
     const QSignalBlocker blockTime(m_timeCombo);
     m_typeCombo->setCurrentIndex(0);
+    if (m_locationCombo) {
+        m_locationCombo->setCurrentIndex(0);
+    }
     m_sizeCombo->setCurrentIndex(0);
     m_timeCombo->setCurrentIndex(0);
     runSearch();

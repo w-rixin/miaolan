@@ -25,8 +25,8 @@ IndexSettingsDialog::IndexSettingsDialog(commands::QuickSearchController *contro
 
     auto *root = new QVBoxLayout(this);
     auto *intro = new QLabel(
-        tr("快速检索只索引下列本地目录（不默认全盘）。隐藏项（以 . 开头）始终跳过；"
-           "排除规则每行一个名称或通配符，命中任一路径段即跳过。"),
+        tr("快速检索索引下列本地目录与远程索引源（不默认全盘）。隐藏项（以 . 开头）始终跳过；"
+           "排除规则每行一个名称或通配符，命中任一路径段即跳过，远程目录同样适用。"),
         this);
     intro->setWordWrap(true);
     root->addWidget(intro);
@@ -61,6 +61,8 @@ IndexSettingsDialog::IndexSettingsDialog(commands::QuickSearchController *contro
     excludesLayout->addWidget(resetButton, 0, Qt::AlignLeft);
     connect(resetButton, &QPushButton::clicked, this, &IndexSettingsDialog::resetExcludes);
     root->addWidget(excludesGroup, 1);
+
+    buildRemoteSection(root);
 
     auto *maintenance = new QHBoxLayout();
     auto *validateButton = new QPushButton(tr("校验根目录"), this);
@@ -178,7 +180,16 @@ bool IndexSettingsDialog::applyConfig()
     if (!m_controller) {
         return false;
     }
-    return m_controller->saveConfig(currentRoots(), currentExcludes());
+    if (!m_controller->saveConfig(currentRoots(), currentExcludes())) {
+        return false;
+    }
+    QString error;
+    if (!m_controller->saveRemoteSources(currentRemoteSources(), &error)) {
+        QMessageBox::warning(this, tr("索引设置"),
+                             tr("保存远程索引源失败：%1").arg(error));
+        return false;
+    }
+    return true;
 }
 
 QStringList IndexSettingsDialog::currentRoots() const

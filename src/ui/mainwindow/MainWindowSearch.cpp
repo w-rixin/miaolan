@@ -4,6 +4,7 @@
 #include "commands/FindToolsController.h"
 #include "commands/PaneController.h"
 #include "commands/WorkspaceController.h"
+#include "domain/RemoteModels.h"
 #include "ui/dialogs/DuplicateFilesDialog.h"
 #include "ui/dialogs/RecursiveFindDialog.h"
 #include "ui/quicksearch/QuickSearchPanel.h"
@@ -79,7 +80,23 @@ void MainWindow::showDuplicateFind()
 
 void MainWindow::openFromSearch(const QString &absPath)
 {
-    if (absPath.isEmpty() || !fileActions()) {
+    if (absPath.isEmpty()) {
+        return;
+    }
+    // 远程结果无法用本地应用直接打开：回到浏览页并在当前面板定位到该远程目录/文件。
+    if (domain::isRemoteTabPath(absPath)) {
+        commands::PaneController *pane = activePane();
+        if (!pane) {
+            return;
+        }
+        leaveSearchPage();
+        if (!pane->revealPath(absPath)) {
+            QMessageBox::information(this, tr("打开远程位置"),
+                                     tr("无法定位到：%1").arg(absPath));
+        }
+        return;
+    }
+    if (!fileActions()) {
         return;
     }
     QString error;

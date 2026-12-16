@@ -1,10 +1,14 @@
 #pragma once
 
+#include "domain/SearchModels.h"
+
 #include <QDialog>
 #include <QStringList>
+#include <QVector>
 
 class QListWidget;
 class QPlainTextEdit;
+class QVBoxLayout;
 
 namespace miaolan {
 namespace commands {
@@ -29,15 +33,22 @@ private slots:
     void rebuildIndex();
     void rescanIndex();
     void acceptChanges();
+    void addRemoteSource();
+    void removeRemoteSource();
+    void syncRemoteNow();
 
 private:
+    void buildRemoteSection(QVBoxLayout *root);
+    void populateRemoteList();
     QStringList currentRoots() const;
     QStringList currentExcludes() const;
+    QVector<domain::RemoteIndexSource> currentRemoteSources() const;
     bool applyConfig();
 
     commands::QuickSearchController *m_controller = nullptr;
     QListWidget *m_rootsList = nullptr;
     QPlainTextEdit *m_excludesEdit = nullptr;
+    QListWidget *m_remoteList = nullptr;
 };
 
 } // namespace ui

@@ -32,6 +32,8 @@ public:
     QString dbPath() const;
 
     qint64 ensureSource(const domain::SourceRecord &source);
+    // 按主键更新数据源根目录、启用状态、最后同步时间与状态说明。
+    bool updateSource(const domain::SourceRecord &source);
     bool loadSources(QVector<domain::SourceRecord> *out, QString *error = nullptr) const;
     bool deleteSource(qint64 sourceId);
     bool deleteSourceByRoot(const QString &root);

@@ -80,6 +80,14 @@ void QuickSearchPanel::buildUi()
     populateTypeFilterCombo(m_typeCombo);
     filters->addWidget(m_typeCombo);
 
+    filters->addWidget(new QLabel(tr("位置"), this));
+    m_locationCombo = new QComboBox(this);
+    m_locationCombo->setToolTip(tr("按来源筛选：本地磁盘或已配置的远程索引源"));
+    m_locationCombo->addItem(tr("全部位置"), QString());
+    m_locationCombo->addItem(tr("仅本地"), QStringLiteral("local"));
+    m_locationCombo->addItem(tr("仅远程"), QStringLiteral("remote"));
+    filters->addWidget(m_locationCombo);
+
     filters->addWidget(new QLabel(tr("大小"), this));
     m_sizeCombo = new QComboBox(this);
     m_sizeCombo->addItem(tr("不限"), QString());
@@ -191,6 +199,7 @@ void QuickSearchPanel::connectSignals()
     });
     const auto indexChanged = QOverload<int>::of(&QComboBox::currentIndexChanged);
     connect(m_typeCombo, indexChanged, this, &QuickSearchPanel::onFilterChanged);
+    connect(m_locationCombo, indexChanged, this, &QuickSearchPanel::onFilterChanged);
     connect(m_sizeCombo, indexChanged, this, &QuickSearchPanel::onFilterChanged);
     connect(m_timeCombo, indexChanged, this, &QuickSearchPanel::onFilterChanged);
     connect(m_clearFilterButton, &QPushButton::clicked, this, &QuickSearchPanel::onClearFilters);

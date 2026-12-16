@@ -25,7 +25,8 @@ bool matchesSearchCategory(const QString &extLower, bool isDir, const QString &c
 // 按 FilterSpec 判断单个条目是否匹配（扩展名/来源/仅文件夹/类型分类/路径前缀/大小/时间）。
 // absPath 可为空（不参与路径前缀判断的情形不适用；传空会令 pathPrefix 不匹配）。
 bool matchesFilterValues(const QString &extLower, bool isDir, qint64 size, qint64 mtime,
-                         const QString &absPath, const domain::FilterSpec &filter);
+                         const QString &absPath, const domain::FilterSpec &filter,
+                         domain::SourceType sourceType = domain::SourceType::Local);
 
 // 校验名称模式：regexMode 时校验正则语法；通配符/子串模式恒合法。
 bool validateNamePattern(const QString &pattern, bool regexMode, QString *error = nullptr);

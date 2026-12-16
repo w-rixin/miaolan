@@ -88,6 +88,7 @@ private:
     QPushButton *m_settingsButton = nullptr;
     QLineEdit *m_searchEdit = nullptr;
     QComboBox *m_typeCombo = nullptr;
+    QComboBox *m_locationCombo = nullptr;
     QComboBox *m_sizeCombo = nullptr;
     QComboBox *m_timeCombo = nullptr;
     QPushButton *m_clearFilterButton = nullptr;
