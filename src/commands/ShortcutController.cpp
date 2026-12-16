@@ -47,6 +47,26 @@ void ShortcutController::syncSettingsRoot()
     }
 }
 
+// 手动修改快捷键后不再是某个预置方案，清空方案标记；失败时与覆盖一起回滚。
+static QJsonValue clearActiveScheme(services::SettingsStore *settings)
+{
+    if (!settings) {
+        return QJsonValue();
+    }
+    const QJsonValue previous = settings->value(QStringLiteral("shortcutScheme"));
+    if (!previous.toString().isEmpty()) {
+        settings->setValue(QStringLiteral("shortcutScheme"), QString());
+    }
+    return previous;
+}
+
+static void restoreActiveScheme(services::SettingsStore *settings, const QJsonValue &previous)
+{
+    if (settings) {
+        settings->setValue(QStringLiteral("shortcutScheme"), previous);
+    }
+}
+
 bool ShortcutController::setShortcut(const QString &id, const QKeySequence &sequence,
                                      QString *error)
 {
@@ -79,6 +99,7 @@ bool ShortcutController::setShortcut(const QString &id, const QKeySequence &sequ
     if (!m_registry->setShortcutOverride(id, sequence)) {
         return true; // 与当前生效值一致，无需写盘
     }
+    const QJsonValue previousScheme = clearActiveScheme(m_settings);
     if (!persist(error)) {
         // 写盘失败：回滚内存覆盖与配置快照，避免留下半改状态。
         if (hadOverride) {
@@ -86,6 +107,7 @@ bool ShortcutController::setShortcut(const QString &id, const QKeySequence &sequ
         } else {
             m_registry->clearShortcutOverride(id);
         }
+        restoreActiveScheme(m_settings, previousScheme);
         syncSettingsRoot();
         return false;
     }
@@ -111,10 +133,12 @@ bool ShortcutController::resetShortcut(const QString &id, QString *error)
     if (!m_registry->clearShortcutOverride(id)) {
         return true;
     }
+    const QJsonValue previousScheme = clearActiveScheme(m_settings);
     if (!persist(error)) {
         if (hadOverride) {
             m_registry->setShortcutOverride(id, previousOverride);
         }
+        restoreActiveScheme(m_settings, previousScheme);
         syncSettingsRoot();
         return false;
     }
@@ -134,8 +158,15 @@ bool ShortcutController::resetAll(QString *error)
         return true;
     }
     m_registry->clearAllShortcutOverrides();
+    const QJsonValue previousScheme = m_settings
+        ? m_settings->value(QStringLiteral("shortcutScheme"))
+        : QJsonValue();
+    if (m_settings) {
+        m_settings->setValue(QStringLiteral("shortcutScheme"), QStringLiteral("default"));
+    }
     if (!persist(error)) {
         m_registry->applyShortcutOverrides(previous);
+        restoreActiveScheme(m_settings, previousScheme);
         syncSettingsRoot();
         return false;
     }

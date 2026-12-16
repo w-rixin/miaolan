@@ -1,5 +1,14 @@
 # 变更记录
 
+## 1.7.9 — 2026-12-16
+
+- 延续计划第 5 项：快捷键方案预设（内置方案 + 自定义方案 + 导入导出）
+  - 新增 `commands::ShortcutPresets`：内置方案「秒览默认」「传统双栏（F 键）」（F5 复制、F6 剪切、F7 新建文件夹、F8 删除到回收站、Ctrl+R 刷新）、「精简键位」（关闭标签与视图切换类快捷键）
+  - `ShortcutController` 新增方案接口：`presets`（内置 + 用户另存）、`activePresetId`、`applyPreset`（清空旧覆盖后整体套用，先校验可解析性与键位冲突，写盘失败回滚）、`savePreset`（当前覆盖另存命名方案，禁止重名/空名）、`removePreset`（内置方案不可删除；删除当前方案回到自定义）、`exportShortcuts` / `importShortcuts`（JSON 文件，格式 `miaolan-shortcuts` v1，导入前做冲突校验，QSaveFile 原子写盘）
+  - 配置键：`shortcutScheme`（当前方案 ID，手动修改快捷键或重置时清空/回到 `default`）、`shortcutSchemes`（用户另存方案数组）
+  - 快捷键设置对话框：新增「快捷键方案」下拉框（含「（自定义）」占位与作用说明）及「应用方案」「另存为…」「删除方案」按钮；底部新增「导出…」「导入…」按钮；方案变化自动刷新表格与方案状态（新增 `ShortcutSettingsDialogSchemes.cpp`）
+  - 测试：`test_customize` 新增 `shortcutPresetSchemes`（内置方案逐个应用校验、切换与手动修改状态、另存/重名/空名、删除内置与未知方案、重载持久化、默认/精简方案、导入导出往返、冲突与非法文件拒绝、只读配置回滚）
+
 ## 1.7.8 — 2026-12-16
 
 - 修复 1.7.7 CI 链接失败：恢复 `SearchService::~SearchService` 定义（拆分到 `SearchServiceLifecycle.cpp`），先置停止标志、停止目录监听并等待后台线程池清空后再析构

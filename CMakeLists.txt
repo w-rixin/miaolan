@@ -68,6 +68,8 @@ add_library(miaolan_core STATIC
     src/commands/SyncController.cpp
     src/commands/SendToController.cpp
     src/commands/ShortcutController.cpp
+    src/commands/ShortcutControllerPresets.cpp
+    src/commands/ShortcutPresets.cpp
     src/commands/TreeController.cpp
     src/commands/ToolbarController.cpp
     src/commands/WorkspaceController.cpp
@@ -180,6 +182,7 @@ add_library(miaolan_core STATIC
     src/ui/dialogs/SyncDialog.cpp
     src/ui/dialogs/SyncDialogActions.cpp
     src/ui/dialogs/ShortcutSettingsDialog.cpp
+    src/ui/dialogs/ShortcutSettingsDialogSchemes.cpp
     src/ui/fileview/FileItemDelegate.cpp
     src/ui/fileview/FileListModel.cpp
     src/ui/fileview/FileListModelMeta.cpp

@@ -1,5 +1,6 @@
 #include "commands/CommandRegistry.h"
 #include "commands/ShortcutController.h"
+#include "commands/ShortcutPresets.h"
 #include "commands/ToolbarController.h"
 #include "services/settings/SettingsStore.h"
 
@@ -47,6 +48,39 @@ void registerToolbarCommands(commands::CommandRegistry &registry)
     }
 }
 
+
+void registerPresetCommands(commands::CommandRegistry &registry)
+{
+    registry.registerCommand(QStringLiteral("nav.refresh"), QStringLiteral("刷新"), []() {},
+                             QKeySequence(QStringLiteral("F5")));
+    registry.registerCommand(QStringLiteral("file.copy"), QStringLiteral("复制"), []() {},
+                             QKeySequence(QStringLiteral("Ctrl+C")));
+    registry.registerCommand(QStringLiteral("file.cut"), QStringLiteral("剪切"), []() {},
+                             QKeySequence(QStringLiteral("Ctrl+X")));
+    registry.registerCommand(QStringLiteral("file.paste"), QStringLiteral("粘贴"), []() {},
+                             QKeySequence(QStringLiteral("Ctrl+V")));
+    registry.registerCommand(QStringLiteral("file.rename"), QStringLiteral("重命名"), []() {},
+                             QKeySequence(QStringLiteral("F2")));
+    registry.registerCommand(QStringLiteral("file.trash"), QStringLiteral("删除到回收站"),
+                             []() {}, QKeySequence(QStringLiteral("Delete")));
+    registry.registerCommand(QStringLiteral("file.new_folder"), QStringLiteral("新建文件夹"),
+                             []() {}, QKeySequence(QStringLiteral("Ctrl+Shift+N")));
+    registry.registerCommand(QStringLiteral("nav.new_tab"), QStringLiteral("新标签页"), []() {},
+                             QKeySequence(QStringLiteral("Ctrl+T")));
+    registry.registerCommand(QStringLiteral("nav.close_tab"), QStringLiteral("关闭标签页"),
+                             []() {}, QKeySequence(QStringLiteral("Ctrl+W")));
+    registry.registerCommand(QStringLiteral("view.mode.details"), QStringLiteral("详细信息"),
+                             []() {}, QKeySequence(QStringLiteral("Ctrl+1")));
+    registry.registerCommand(QStringLiteral("view.mode.icons"), QStringLiteral("大图标"), []() {},
+                             QKeySequence(QStringLiteral("Ctrl+2")));
+    registry.registerCommand(QStringLiteral("view.toggle_hidden"), QStringLiteral("显示隐藏文件"),
+                             []() {}, QKeySequence(QStringLiteral("Ctrl+H")));
+    registry.registerCommand(QStringLiteral("edit.invert_selection"), QStringLiteral("反选"),
+                             []() {}, QKeySequence(QStringLiteral("Ctrl+Shift+I")));
+    registry.registerCommand(QStringLiteral("app.find"), QStringLiteral("快速检索"), []() {},
+                             QKeySequence(QStringLiteral("Ctrl+Shift+F")));
+}
+
 } // namespace
 
 class TestCustomize : public QObject
@@ -57,6 +91,7 @@ private slots:
     void registryDefaultsAndOverrides();
     void shortcutSerialization();
     void shortcutControllerPersistence();
+    void shortcutPresetSchemes();
     void toolbarDefaultsAndEditing();
     void toolbarPersistenceAndRollback();
 };
@@ -406,6 +441,185 @@ void TestCustomize::toolbarPersistenceAndRollback()
         QVERIFY(!error.isEmpty());
         QCOMPARE(controller.items().size(), 11);
         QCOMPARE(blocked.value(QStringLiteral("toolbar")).toArray().size(), 11);
+    }
+}
+
+void TestCustomize::shortcutPresetSchemes()
+{
+    const QVector<commands::ShortcutPreset> builtins = commands::builtinShortcutPresets();
+    QVERIFY(builtins.size() >= 3);
+    QCOMPARE(builtins.first().id, QStringLiteral("default"));
+    QVERIFY(commands::findBuiltinShortcutPreset(QStringLiteral("classic-fkeys"), nullptr));
+    QVERIFY(!commands::findBuiltinShortcutPreset(QStringLiteral("no.such"), nullptr));
+
+    QTemporaryDir temp;
+    QVERIFY(temp.isValid());
+    const QString configDir = temp.path() + QStringLiteral("/cfg");
+    QString error;
+    {
+        services::SettingsStore store(configDir);
+        QVERIFY(store.open(&error));
+        commands::CommandRegistry registry;
+        registerPresetCommands(registry);
+        // 每个内置方案都能无冲突应用（校验预设覆盖与真实默认键位不冲突）。
+        for (const commands::ShortcutPreset &preset : builtins) {
+            commands::ShortcutController probe(&registry, &store);
+            error.clear();
+            QVERIFY2(probe.applyPreset(preset.id, &error), qPrintable(preset.id + error));
+        }
+        commands::ShortcutController controller(&registry, &store);
+        controller.load();
+        QCOMPARE(controller.presets().size(), builtins.size());
+        QVERIFY(controller.applyPreset(QStringLiteral("default"), &error));
+        QCOMPARE(controller.activePresetId(), QStringLiteral("default"));
+
+        // 自定义后再套用传统双栏方案：旧覆盖被替换为方案覆盖。
+        QVERIFY(controller.setShortcut(QStringLiteral("file.rename"),
+                                       QKeySequence(QStringLiteral("Ctrl+R")), &error));
+        QVERIFY(controller.activePresetId().isEmpty());
+        QVERIFY(controller.applyPreset(QStringLiteral("classic-fkeys"), &error));
+        QCOMPARE(controller.activePresetId(), QStringLiteral("classic-fkeys"));
+        QCOMPARE(seqText(registry.shortcut(QStringLiteral("file.copy"))), QStringLiteral("F5"));
+        QCOMPARE(seqText(registry.shortcut(QStringLiteral("file.cut"))), QStringLiteral("F6"));
+        QCOMPARE(seqText(registry.shortcut(QStringLiteral("file.new_folder"))),
+                 QStringLiteral("F7"));
+        QCOMPARE(seqText(registry.shortcut(QStringLiteral("file.trash"))), QStringLiteral("F8"));
+        QCOMPARE(seqText(registry.shortcut(QStringLiteral("nav.refresh"))),
+                 QStringLiteral("Ctrl+R"));
+        QCOMPARE(seqText(registry.shortcut(QStringLiteral("file.rename"))), QStringLiteral("F2"));
+        QVERIFY(!registry.hasShortcutOverride(QStringLiteral("file.rename")));
+        QVERIFY(registry.commandUsingShortcut(QKeySequence(QStringLiteral("Ctrl+C"))).isEmpty());
+
+        // 手动修改后回到自定义状态。
+        QVERIFY(controller.setShortcut(QStringLiteral("file.paste"),
+                                       QKeySequence(QStringLiteral("Ctrl+Shift+V")), &error));
+        QVERIFY(controller.activePresetId().isEmpty());
+
+        // 另存当前覆盖为方案。
+        QString presetId;
+        QVERIFY(!controller.savePreset(QStringLiteral("   "), &presetId, &error));
+        QVERIFY(controller.savePreset(QStringLiteral("我的双栏"), &presetId, &error));
+        QVERIFY(presetId.startsWith(QStringLiteral("user:")));
+        QCOMPARE(controller.presets().size(), builtins.size() + 1);
+        QVERIFY(!controller.savePreset(QStringLiteral("我的双栏"), &presetId, &error));
+        QVERIFY(!controller.presets().last().builtin);
+        QCOMPARE(controller.presets().last().id, presetId);
+
+        // 内置方案不可删除、未知方案报错。
+        QVERIFY(!controller.removePreset(QStringLiteral("default"), &error));
+        QVERIFY(!controller.removePreset(QStringLiteral("user:999"), &error));
+        QVERIFY(!controller.applyPreset(QStringLiteral("bogus"), &error));
+
+        const QString exportPath = temp.path() + QStringLiteral("/shortcuts.json");
+        QVERIFY(controller.exportShortcuts(exportPath, &error));
+        QVERIFY(QFile::exists(exportPath));
+    }
+    // 重新载入：方案列表与当前覆盖仍在，可套用自定义方案。
+    {
+        services::SettingsStore store(configDir);
+        QVERIFY(store.open(&error));
+        commands::CommandRegistry registry;
+        registerPresetCommands(registry);
+        commands::ShortcutController controller(&registry, &store);
+        controller.load();
+        QCOMPARE(seqText(registry.shortcut(QStringLiteral("file.copy"))), QStringLiteral("F5"));
+        QCOMPARE(seqText(registry.shortcut(QStringLiteral("file.paste"))),
+                 QStringLiteral("Ctrl+Shift+V"));
+        QVERIFY(controller.activePresetId().isEmpty());
+        QCOMPARE(controller.presets().size(), builtins.size() + 1);
+        const QString savedId = controller.presets().last().id;
+        QVERIFY(controller.applyPreset(savedId, &error));
+        QCOMPARE(controller.activePresetId(), savedId);
+        QCOMPARE(seqText(registry.shortcut(QStringLiteral("file.copy"))), QStringLiteral("F5"));
+
+        // 切回默认方案：所有覆盖清空。
+        QVERIFY(controller.applyPreset(QStringLiteral("default"), &error));
+        QCOMPARE(controller.activePresetId(), QStringLiteral("default"));
+        QCOMPARE(seqText(registry.shortcut(QStringLiteral("file.copy"))), QStringLiteral("Ctrl+C"));
+        QCOMPARE(seqText(registry.shortcut(QStringLiteral("nav.refresh"))), QStringLiteral("F5"));
+        const QStringList allIds = registry.commandIds();
+        for (const QString &id : allIds) {
+            QVERIFY(!registry.hasShortcutOverride(id));
+        }
+
+        // 精简方案：取消低频键位，其余保持默认。
+        QVERIFY(controller.applyPreset(QStringLiteral("essentials"), &error));
+        QVERIFY(registry.hasShortcutOverride(QStringLiteral("nav.new_tab")));
+        QVERIFY(registry.shortcut(QStringLiteral("nav.new_tab")).isEmpty());
+        QVERIFY(registry.shortcut(QStringLiteral("view.mode.details")).isEmpty());
+        QCOMPARE(seqText(registry.shortcut(QStringLiteral("file.copy"))), QStringLiteral("Ctrl+C"));
+
+        // 删除已保存方案：若为当前方案则回到自定义。
+        QVERIFY(controller.applyPreset(savedId, &error));
+        QVERIFY(controller.removePreset(savedId, &error));
+        QVERIFY(controller.activePresetId().isEmpty());
+        QCOMPARE(controller.presets().size(), builtins.size());
+    }
+    // 导入导出与冲突校验。
+    {
+        const QString configDir2 = temp.path() + QStringLiteral("/cfg2");
+        services::SettingsStore store(configDir2);
+        QVERIFY(store.open(&error));
+        commands::CommandRegistry registry;
+        registerPresetCommands(registry);
+        commands::ShortcutController controller(&registry, &store);
+        controller.load();
+
+        const QString exportPath = temp.path() + QStringLiteral("/shortcuts-export.json");
+        QVERIFY(controller.applyPreset(QStringLiteral("classic-fkeys"), &error));
+        QVERIFY(controller.exportShortcuts(exportPath, &error));
+        QVERIFY(controller.applyPreset(QStringLiteral("default"), &error));
+        QCOMPARE(seqText(registry.shortcut(QStringLiteral("file.copy"))), QStringLiteral("Ctrl+C"));
+        QVERIFY(controller.importShortcuts(exportPath, &error));
+        QCOMPARE(seqText(registry.shortcut(QStringLiteral("file.copy"))), QStringLiteral("F5"));
+        QVERIFY(controller.activePresetId().isEmpty()); // 导入视为自定义
+
+        // 冲突方案被拒绝且不改动现状。
+        const QString conflictPath = temp.path() + QStringLiteral("/conflict.json");
+        QFile conflictFile(conflictPath);
+        QVERIFY(conflictFile.open(QIODevice::WriteOnly));
+        conflictFile.write(
+            R"({"format":"miaolan-shortcuts","version":1,"shortcuts":{"file.copy":"F2"}})");
+        conflictFile.close();
+        error.clear();
+        QVERIFY(!controller.importShortcuts(conflictPath, &error));
+        QVERIFY(error.contains(QStringLiteral("重命名")));
+        QCOMPARE(seqText(registry.shortcut(QStringLiteral("file.copy"))), QStringLiteral("F5"));
+
+        // 非法文件与错误格式。
+        const QString badPath = temp.path() + QStringLiteral("/bad.json");
+        QFile badFile(badPath);
+        QVERIFY(badFile.open(QIODevice::WriteOnly));
+        badFile.write("not json");
+        badFile.close();
+        QVERIFY(!controller.importShortcuts(badPath, &error));
+        QVERIFY(!controller.importShortcuts(temp.path() + QStringLiteral("/missing.json"),
+                                           &error));
+        const QString wrongFormat = temp.path() + QStringLiteral("/wrong.json");
+        QFile wrongFile(wrongFormat);
+        QVERIFY(wrongFile.open(QIODevice::WriteOnly));
+        wrongFile.write(R"({"format":"other","version":1,"shortcuts":{}})");
+        wrongFile.close();
+        QVERIFY(!controller.importShortcuts(wrongFormat, &error));
+    }
+    // 配置不可写：套用方案与另存方案失败并回滚。
+    {
+        const QString blockedPath = temp.path() + QStringLiteral("/blocked-scheme");
+        QFile blocker(blockedPath);
+        QVERIFY(blocker.open(QIODevice::WriteOnly));
+        blocker.write("x");
+        blocker.close();
+        services::SettingsStore blocked(blockedPath);
+        commands::CommandRegistry registry;
+        registerPresetCommands(registry);
+        commands::ShortcutController controller(&registry, &blocked);
+        error.clear();
+        QVERIFY(!controller.applyPreset(QStringLiteral("classic-fkeys"), &error));
+        QVERIFY(!error.isEmpty());
+        QCOMPARE(seqText(registry.shortcut(QStringLiteral("file.copy"))), QStringLiteral("Ctrl+C"));
+        QVERIFY(!registry.hasShortcutOverride(QStringLiteral("file.copy")));
+        QString savedId;
+        QVERIFY(!controller.savePreset(QStringLiteral("x"), &savedId, &error));
     }
 }
 

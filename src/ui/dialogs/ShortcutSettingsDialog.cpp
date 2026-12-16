@@ -40,6 +40,7 @@ ShortcutSettingsDialog::ShortcutSettingsDialog(commands::ShortcutController *con
     m_filterEdit->setPlaceholderText(tr("按名称或命令 ID 筛选…"));
     m_filterEdit->setClearButtonEnabled(true);
     layout->addWidget(m_filterEdit);
+    buildSchemeRow(layout);
 
     m_table = new QTableWidget(this);
     m_table->setColumnCount(3);
@@ -68,6 +69,12 @@ ShortcutSettingsDialog::ShortcutSettingsDialog(commands::ShortcutController *con
     auto *bottomRow = new QHBoxLayout();
     m_resetAllButton = new QPushButton(tr("全部恢复默认"), this);
     bottomRow->addWidget(m_resetAllButton);
+    m_exportButton = new QPushButton(tr("导出…"), this);
+    m_exportButton->setToolTip(tr("将当前快捷键覆盖导出为 JSON 文件"));
+    bottomRow->addWidget(m_exportButton);
+    m_importButton = new QPushButton(tr("导入…"), this);
+    m_importButton->setToolTip(tr("从 JSON 文件导入快捷键覆盖"));
+    bottomRow->addWidget(m_importButton);
     bottomRow->addStretch(1);
     m_closeButton = new QPushButton(tr("关闭"), this);
     m_closeButton->setDefault(true);
@@ -81,6 +88,8 @@ ShortcutSettingsDialog::ShortcutSettingsDialog(commands::ShortcutController *con
     connect(m_applyButton, &QPushButton::clicked, this, &ShortcutSettingsDialog::onApply);
     connect(m_resetButton, &QPushButton::clicked, this, &ShortcutSettingsDialog::onReset);
     connect(m_resetAllButton, &QPushButton::clicked, this, &ShortcutSettingsDialog::onResetAll);
+    connect(m_exportButton, &QPushButton::clicked, this, &ShortcutSettingsDialog::onExport);
+    connect(m_importButton, &QPushButton::clicked, this, &ShortcutSettingsDialog::onImport);
     connect(m_closeButton, &QPushButton::clicked, this, &QDialog::accept);
 
     reloadTable();
@@ -94,6 +103,7 @@ QString ShortcutSettingsDialog::commandIdAt(int row) const
 
 void ShortcutSettingsDialog::reloadTable()
 {
+    reloadSchemeCombo();
     const QString filter = m_filterEdit->text().trimmed();
     const QString keepId = m_currentId;
     commands::CommandRegistry *registry = m_controller ? m_controller->registry() : nullptr;
