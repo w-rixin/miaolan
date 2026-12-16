@@ -1,12 +1,12 @@
 #include "ui/mainwindow/TitleBar.h"
 
 #include "ui/UiMetrics.h"
+#include "ui/mainwindow/FlatMenuBar.h"
 
 #include <QEvent>
 #include <QHBoxLayout>
 #include <QIcon>
 #include <QLabel>
-#include <QMenuBar>
 #include <QMouseEvent>
 #include <QPalette>
 #include <QToolButton>
@@ -19,14 +19,15 @@ TitleBar::TitleBar(QWidget *parent) : QWidget(parent)
     setObjectName(QStringLiteral("titleBar"));
     setAttribute(Qt::WA_StyledBackground, true);
     setFixedHeight(kBarHeight);
-    const QString border = palette().color(QPalette::Mid).name();
+    const QString border = separatorColorName(palette());
     const QString bg = palette().color(QPalette::Window).name();
+    const QString hover = palette().color(QPalette::Window).darker(106).name();
     setStyleSheet(QStringLiteral("QWidget#titleBar { background-color: %1; border-bottom: 1px solid %2; }"
                                  "QToolButton#titleBarButton, QToolButton#titleBarClose { background: transparent;"
                                  " border: none; border-radius: 0px; padding: 0px; }"
                                  "QToolButton#titleBarButton:hover { background-color: %3; }"
                                  "QToolButton#titleBarClose:hover { background-color: #d64545; }")
-                      .arg(bg, border, palette().color(QPalette::Midlight).name()));
+                      .arg(bg, border, hover));
 
     auto *layout = new QHBoxLayout(this);
     layout->setContentsMargins(6, 0, 0, 0);
@@ -38,8 +39,7 @@ TitleBar::TitleBar(QWidget *parent) : QWidget(parent)
     m_iconLabel->setAlignment(Qt::AlignCenter);
     layout->addWidget(m_iconLabel);
 
-    m_menuBar = new QMenuBar(this);
-    m_menuBar->setNativeMenuBar(false);
+    m_menuBar = new FlatMenuBar(this);
     m_menuBar->setFixedHeight(kBarHeight);
     layout->addWidget(m_menuBar, 0);
     layout->addStretch(1);

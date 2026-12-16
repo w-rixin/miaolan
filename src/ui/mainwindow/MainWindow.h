@@ -13,7 +13,6 @@ class QActionGroup;
 class QDialog;
 class QResizeEvent;
 class QLabel;
-class QMenuBar;
 class QShortcut;
 class QSizeGrip;
 class QMenu;
@@ -45,6 +44,7 @@ class WorkspaceController;
 
 namespace ui {
 
+class FlatMenuBar;
 class FolderTreeWidget;
 class PaneWidget;
 class QuickSearchPanel;
@@ -98,7 +98,8 @@ private:
     QAction *bindCheckableCommand(const QString &id);
     void buildUi();
     void buildTitleBar();
-    QWidget *createNavigationPanel(QSplitter *parent);
+    SidebarWidget *createSidebar(QSplitter *parent);
+    FolderTreeWidget *createSharedTree(QSplitter *parent);
     void syncSharedTree();
     void buildMenus();
     void buildToolBar();
@@ -189,13 +190,14 @@ private:
     QAction *m_defaultManagerAction = nullptr;
     QStackedWidget *m_stack = nullptr;
     QWidget *m_browsePage = nullptr;
+    QSplitter *m_outerSplitter = nullptr;
     QSplitter *m_paneSplitter = nullptr;
     PaneWidget *m_leftPane = nullptr;
     PaneWidget *m_rightPane = nullptr;
     SidebarWidget *m_sidebar = nullptr;
     FolderTreeWidget *m_sharedTree = nullptr;
     TitleBar *m_titleBar = nullptr;
-    QMenuBar *m_menuBar = nullptr;
+    FlatMenuBar *m_menuBar = nullptr;
     QSizeGrip *m_sizeGrip = nullptr;
     QuickSearchPanel *m_searchPage = nullptr;
     QLabel *m_statusLabel = nullptr;

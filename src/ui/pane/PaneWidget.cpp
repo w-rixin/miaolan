@@ -38,7 +38,7 @@ PaneWidget::PaneWidget(commands::WorkspaceController *workspace, int paneIndex, 
       m_paneIndex(paneIndex)
 {
     setObjectName(QStringLiteral("paneWidget"));
-    setStyleSheet(QStringLiteral("QWidget#paneWidget { border: 1px solid %1; } QWidget#paneWidget[active=\"true\"] { border: 1px solid %2; }").arg(palette().color(QPalette::Mid).name(), palette().color(QPalette::Highlight).name()));
+    setStyleSheet(QStringLiteral("QWidget#paneWidget { border: 1px solid %1; } QWidget#paneWidget[active=\"true\"] { border: 1px solid %2; }").arg(separatorColorName(palette()), palette().color(QPalette::Highlight).name()));
     buildUi();
     m_fileView->setDragSourceId(QString::number(m_paneIndex));
     connectSignals();
@@ -56,7 +56,7 @@ QFrame *makeSeparatorLine(QWidget *parent)
     line->setFrameShape(QFrame::NoFrame);
     line->setFixedHeight(1);
     line->setStyleSheet(QStringLiteral("background-color: %1;")
-                            .arg(parent->palette().color(QPalette::Mid).name()));
+                            .arg(separatorColorName(parent->palette())));
     return line;
 }
 
@@ -106,7 +106,7 @@ void PaneWidget::buildUi()
     m_splitter->setChildrenCollapsible(false);
     m_splitter->setHandleWidth(2);
     m_splitter->setStyleSheet(QStringLiteral("QSplitter::handle { background-color: %1; }")
-                                  .arg(palette().color(QPalette::Mid).name()));
+                                  .arg(separatorColorName(palette())));
 
     auto *content = new QWidget(m_splitter);
     auto *contentLayout = new QVBoxLayout(content);

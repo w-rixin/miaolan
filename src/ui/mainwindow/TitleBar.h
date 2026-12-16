@@ -5,7 +5,7 @@
 
 class QHBoxLayout;
 class QLabel;
-class QMenuBar;
+class FlatMenuBar;
 class QMouseEvent;
 class QToolButton;
 
@@ -20,7 +20,7 @@ class TitleBar : public QWidget
 public:
     explicit TitleBar(QWidget *parent = nullptr);
 
-    QMenuBar *menuBar() const { return m_menuBar; }
+    FlatMenuBar *menuBar() const { return m_menuBar; }
     void addRightWidget(QWidget *widget);
 
 protected:
@@ -39,7 +39,7 @@ private:
                                     const QString &objectName);
 
     QLabel *m_iconLabel = nullptr;
-    QMenuBar *m_menuBar = nullptr;
+    FlatMenuBar *m_menuBar = nullptr;
     QHBoxLayout *m_rightLayout = nullptr;
     QToolButton *m_minButton = nullptr;
     QToolButton *m_maxButton = nullptr;

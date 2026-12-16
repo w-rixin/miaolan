@@ -1,5 +1,6 @@
 #include "ui/mainwindow/MainWindow.h"
 
+#include "ui/mainwindow/FlatMenuBar.h"
 #include "commands/CommandRegistry.h"
 #include "commands/QuickSearchController.h"
 #include "commands/RemoteController.h"
@@ -8,6 +9,7 @@
 #include "ui/UiMetrics.h"
 #include "ui/pane/PaneWidget.h"
 #include "ui/quicksearch/QuickSearchPanel.h"
+#include "ui/tree/FolderTreeWidget.h"
 #include "ui/sidebar/SidebarWidget.h"
 
 #include <QAction>
@@ -17,7 +19,6 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QMenu>
-#include <QMenuBar>
 #include <QSplitter>
 #include <QStackedWidget>
 #include <QToolBar>
@@ -93,8 +94,7 @@ void MainWindow::buildUi()
 void MainWindow::buildMenus()
 {
     m_menuBar->setFixedHeight(kBarHeight);
-    QMenu *fileMenu = m_menuBar->addMenu(QIcon(QStringLiteral(":/icons/miaolan.svg")),
-                                         tr("文件(&F)"));
+    QMenu *fileMenu = m_menuBar->addMenu(tr("文件(&F)"));
     fileMenu->addAction(bindCommand(QStringLiteral("file.open")));
     fileMenu->addAction(bindCommand(QStringLiteral("file.open_with")));
     fileMenu->addAction(bindCommand(QStringLiteral("file.view_image")));
@@ -190,7 +190,9 @@ void MainWindow::buildCentral()
 
     auto *outerSplitter = new QSplitter(Qt::Horizontal, central);
     outerSplitter->setChildrenCollapsible(false);
-    outerSplitter->addWidget(createNavigationPanel(outerSplitter));
+    outerSplitter->addWidget(createSidebar(outerSplitter));
+    outerSplitter->addWidget(createSharedTree(outerSplitter));
+    m_outerSplitter = outerSplitter;
 
     m_stack = new QStackedWidget(outerSplitter);
 
@@ -217,10 +219,11 @@ void MainWindow::buildCentral()
     m_stack->addWidget(m_searchPage);
 
     outerSplitter->addWidget(m_stack);
-    outerSplitter->setStretchFactor(1, 1);
+    outerSplitter->setStretchFactor(2, 1);
     outerSplitter->setHandleWidth(1);
-    outerSplitter->setStyleSheet(QStringLiteral("QSplitter::handle { background-color: %1; }").arg(palette().color(QPalette::Mid).name()));
-    outerSplitter->setSizes(QList<int>{190, 1010});
+    outerSplitter->setStyleSheet(QStringLiteral("QSplitter::handle { background-color: %1; }")
+                                     .arg(separatorColorName(palette())));
+    outerSplitter->setSizes(QList<int>{180, 0, 1020});
     centralLayout->addWidget(outerSplitter);
     setCentralWidget(central);
 }

@@ -6,7 +6,7 @@
 #include "ui/sidebar/SidebarWidget.h"
 #include "ui/tree/FolderTreeWidget.h"
 
-#include <QMenuBar>
+#include <QList>
 #include <QResizeEvent>
 #include <QSizeGrip>
 #include <QSplitter>
@@ -35,26 +35,21 @@ void MainWindow::resizeEvent(QResizeEvent *event)
     }
 }
 
-QWidget *MainWindow::createNavigationPanel(QSplitter *parent)
+SidebarWidget *MainWindow::createSidebar(QSplitter *parent)
 {
-    auto *panel = new QWidget(parent);
-    panel->setObjectName(QStringLiteral("navigationPanel"));
-    panel->setMinimumWidth(150);
-    auto *layout = new QVBoxLayout(panel);
-    layout->setContentsMargins(0, 0, 0, 0);
-    layout->setSpacing(0);
-
-    m_sidebar = new SidebarWidget(panel);
+    m_sidebar = new SidebarWidget(parent);
     m_sidebar->setPlaces(m_workspace->places());
     m_sidebar->setMinimumWidth(150);
-    m_sidebar->setMaximumHeight(230);
-    layout->addWidget(m_sidebar, 0);
+    return m_sidebar;
+}
 
-    m_sharedTree = new FolderTreeWidget(m_workspace->treeController(), panel);
+FolderTreeWidget *MainWindow::createSharedTree(QSplitter *parent)
+{
+    m_sharedTree = new FolderTreeWidget(m_workspace->treeController(), parent);
     m_sharedTree->setObjectName(QStringLiteral("sharedFolderTree"));
+    m_sharedTree->setMinimumWidth(150);
     m_sharedTree->setVisible(false);
-    layout->addWidget(m_sharedTree, 1);
-    return panel;
+    return m_sharedTree;
 }
 
 void MainWindow::syncSharedTree()
@@ -67,10 +62,22 @@ void MainWindow::syncSharedTree()
         return;
     }
     const bool visible = active->state().treeVisible && !active->isRemoteTab();
+    const bool wasVisible = m_sharedTree->isVisible();
     m_sharedTree->setVisible(visible);
-    if (visible) {
-        m_sharedTree->setCurrentPath(active->currentTab().path);
+    if (!visible) {
+        return;
     }
+    if (!wasVisible && m_outerSplitter) {
+        const QList<int> sizes = m_outerSplitter->sizes();
+        const int sidebar = sizes.size() > 0 && sizes.at(0) > 100 ? sizes.at(0) : 180;
+        const int treeWidth = sizes.size() > 1 ? sizes.at(1) : 0;
+        if (treeWidth < 100) {
+            const int total = qMax(520, m_outerSplitter->width());
+            const int tree = 220;
+            m_outerSplitter->setSizes(QList<int>{sidebar, tree, qMax(220, total - sidebar - tree)});
+        }
+    }
+    m_sharedTree->setCurrentPath(active->currentTab().path);
 }
 
 } // namespace ui

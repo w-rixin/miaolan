@@ -205,6 +205,7 @@ add_library(miaolan_core STATIC
     src/ui/fileview/IconProvider.cpp
     src/ui/fileview/MetadataVisuals.cpp
     src/ui/mainwindow/MainWindow.cpp
+    src/ui/mainwindow/FlatMenuBar.cpp
     src/ui/mainwindow/MainWindowTitle.cpp
     src/ui/mainwindow/MainWindowAppearance.cpp
     src/ui/mainwindow/MainWindowArchive.cpp

@@ -72,6 +72,8 @@ QString ThemeManager::buildStyleSheet(const domain::ThemeTokens &tokens)
         "QMainWindow, QDialog { background-color: {bgWindow}; color: {fgPrimary}; }\n"
         "QMenuBar, QMenu, QToolBar, QStatusBar { background-color: {bgWindow}; color: {fgPrimary}; }\n"
         "QMenuBar::item { padding: 0px 8px; background: transparent; }\n"
+        "QToolButton#flatMenuButton { background: transparent; border: none; padding: 0px 9px; color: {fgPrimary}; }\n"
+        "QToolButton#flatMenuButton:hover, QToolButton#flatMenuButton:pressed, QToolButton#flatMenuButton:open { background-color: {bgSelected}; }\n"
         "QToolButton#menuBarCornerButton { background: transparent; border: 1px solid transparent; border-radius: 3px; padding: 2px 8px; color: {fgPrimary}; }\n"
         "QToolButton#menuBarCornerButton:hover { background-color: {bgSelected}; }\n"
         "QToolButton#menuBarCornerButton:checked { background-color: {bgSelected}; border-color: {accent}; }\n"
