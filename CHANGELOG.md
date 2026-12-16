@@ -1,5 +1,9 @@
 # 变更记录
 
+## 1.7.0 — 2026-12-16
+
+- 修复 `RemoteIndexer::apply` 调用了不存在的 `IndexStore::deleteEntryPath`，改为 `deleteEntryByPath`
+
 ## 1.6.9 — 2026-12-16
 
 - 修复 `QuickSearchControllerRemote.cpp` 未限定 `services::RemoteIndexer` 命名空间导致的编译错误

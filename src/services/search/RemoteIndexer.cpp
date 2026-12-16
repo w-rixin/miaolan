@@ -200,7 +200,7 @@ bool RemoteIndexer::apply(IndexStore *store, const domain::RemoteConnection &con
     }
     if (writeError.isEmpty()) {
         for (const QString &gone : stale) {
-            if (!store->deleteEntryPath(sourceId, gone)) {
+            if (!store->deleteEntryByPath(sourceId, gone)) {
                 writeError = QStringLiteral("删除过期索引失败：%1").arg(gone);
                 break;
             }
