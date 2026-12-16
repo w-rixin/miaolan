@@ -1,14 +1,17 @@
 #pragma once
 
+#include "domain/FileEntry.h"
 #include "domain/PreviewData.h"
 
 #include <QPoint>
+#include <QSet>
 #include <QStringList>
 #include <QWidget>
 
 class QComboBox;
 class QLabel;
 class QLineEdit;
+class QMenu;
 class QSplitter;
 class QTabBar;
 class QTimer;
@@ -41,6 +44,13 @@ public:
     void setPreviewVisible(bool visible);
     void openMetadataDialog();
 
+    // 远程面板操作（主窗口命令与右键菜单共用）：打开/下载、上传、新建/重命名/删除、粘贴上传。
+    void openRemoteSelection();
+    void newRemoteFolder();
+    void renameRemoteSelection();
+    void deleteRemoteSelection();
+    void pasteIntoRemote();
+
 private slots:
     void refreshTabs();
     void refreshCurrentTab();
@@ -55,6 +65,8 @@ private slots:
     void onViewSelectionChanged();
     void onContextMenuRequested(const QPoint &globalPos, int entryIndex);
     void onFilesDropped(const QStringList &paths, const QString &targetDir, bool copy);
+    void onRemoteTransferFinished(quint64 requestId, const QString &connectionId,
+                                  const QString &message, bool ok, const QString &error);
     void onPreviewTimerTimeout();
     void onPreviewUpdated(quint64 sequence, const miaolan::domain::PreviewData &preview);
 
@@ -87,6 +99,15 @@ private:
     QTimer *m_previewTimer = nullptr;
     bool m_syncingSelection = false;
     bool m_previewVisible = false;
+    QSet<quint64> m_pendingRemote;
+
+    void showRemoteContextMenu(const QPoint &globalPos, int entryIndex);
+    void appendUploadToRemoteAction(QMenu *menu);
+    void uploadSelectedToRemotePane();
+    void uploadFilesToCurrentRemote();
+    void downloadRemoteNames(const QStringList &names, const QString &localDir);
+    bool handleRemoteDrop(const QStringList &paths, const QString &targetDir);
+    void activateRemoteEntry(const domain::FileEntry &entry);
 };
 
 } // namespace ui

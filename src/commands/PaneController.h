@@ -2,6 +2,7 @@
 
 #include "domain/FileEntry.h"
 #include "domain/PaneState.h"
+#include "domain/RemoteModels.h"
 #include "domain/ViewOrder.h"
 
 #include <QList>
@@ -20,6 +21,8 @@ class DirectoryLoader;
 
 namespace commands {
 
+class RemoteController;
+
 // 单侧面板控制器：标签页、导航历史、异步目录加载、后台排序/过滤、inotify 自动刷新。
 // 持有面板状态（PaneState），向 UI 发出状态变化信号；UI 只读查询数据。
 class PaneController : public QObject
@@ -29,6 +32,8 @@ class PaneController : public QObject
 public:
     PaneController(services::DirectoryLoader *loader, const domain::PaneState &initial,
                    QObject *parent = nullptr);
+    PaneController(services::DirectoryLoader *loader, RemoteController *remote,
+                   const domain::PaneState &initial, QObject *parent = nullptr);
     ~PaneController() override;
 
     const domain::PaneState &state() const { return m_state; }
@@ -37,6 +42,13 @@ public:
     const domain::ViewOrder &viewOrder() const { return m_order; }
     bool isLoading() const { return m_loading; }
     QString loadError() const { return m_error; }
+
+    // 远程目录标签：remote://<连接 ID><远程路径>。浏览、排序与筛选复用本地面板管线。
+    bool isRemoteTab() const;
+    QString remoteConnectionId() const;
+    QString remoteCurrentPath() const;
+    void openRemote(const QString &connectionId, const QString &remotePath = QString());
+    void openRemoteInNewTab(const QString &connectionId, const QString &remotePath = QString());
 
     bool canGoBack() const;
     bool canGoForward() const;
@@ -93,16 +105,24 @@ signals:
 private slots:
     void onLoadFinished(quint64 requestId, const QString &path,
                         const QList<miaolan::domain::FileEntry> &entries, const QString &error);
+    void onRemoteListFinished(quint64 requestId, const QString &connectionId,
+                              const QString &remotePath,
+                              const QVector<miaolan::domain::RemoteEntry> &entries, bool ok,
+                              const QString &error);
 
 private:
     static QString parentDirectory(const QString &absPath);
     void setupWatcher();
     void reload(bool keepContent);
+    void startRemoteLoad(const QString &tabPath, bool keepContent);
+    void finishLoad(const QString &path, const QList<domain::FileEntry> &entries,
+                    const QString &error);
     void scheduleOrder();
     QStringList visibleNames() const;
     domain::TabState &activeTabState();
 
     services::DirectoryLoader *m_loader = nullptr;
+    RemoteController *m_remote = nullptr;
     platform::InotifyWatcher *m_watcher = nullptr;
     domain::PaneState m_state;
     QList<domain::FileEntry> m_entries;
@@ -113,6 +133,9 @@ private:
     quint64 m_orderSeq = 0;
     QStringList m_selectedNames;
     QString m_pendingSelection; // 等待目录加载完成后选中的绝对路径
+    QString m_remoteConnectionId;
+    QString m_remotePath;
+    quint64 m_remoteRequest = 0;
     std::shared_ptr<std::atomic_bool> m_alive;
 };
 

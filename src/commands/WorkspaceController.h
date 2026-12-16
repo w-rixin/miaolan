@@ -22,6 +22,7 @@ class FileActions;
 class MetadataController;
 class PaneController;
 class PreviewController;
+class RemoteController;
 class TreeController;
 
 // 工作区控制器：双面板、活动面板、收藏与侧栏位置、会话布局、内置命令注册。
@@ -32,7 +33,8 @@ class WorkspaceController : public QObject
 public:
     WorkspaceController(services::DirectoryLoader *loader, services::Favorites *favorites,
                         services::OperationEngine *engine, services::PreviewService *preview,
-                        const domain::LayoutConfig &restored, QObject *parent = nullptr);
+                        const domain::LayoutConfig &restored, RemoteController *remote = nullptr,
+                        QObject *parent = nullptr);
     ~WorkspaceController() override;
 
     PaneController *pane(int index) const;
@@ -60,6 +62,7 @@ public:
     TreeController *treeController() const { return m_tree; }
     PreviewController *previewController(int index) const;
     MetadataController *metadataController() const { return m_metadata; }
+    RemoteController *remoteController() const { return m_remote; }
     void setMetadataController(MetadataController *metadata) { m_metadata = metadata; }
 
     bool previewVisible() const { return m_previewVisible; }
@@ -83,6 +86,7 @@ private:
     TreeController *m_tree = nullptr;
     FileActions *m_fileActions = nullptr;
     MetadataController *m_metadata = nullptr;
+    RemoteController *m_remote = nullptr;
     PreviewController *m_previewControllers[2] = {nullptr, nullptr};
     QList<int> m_splitterSizes;
     int m_activePane = 0;

@@ -21,6 +21,8 @@ public:
     void setPath(const QString &path);
     void setNavigationState(bool canBack, bool canForward, bool canUp);
     void setFavorite(bool favorite);
+    // 远程目录不提供本地收藏，隐藏星标。
+    void setFavoriteVisible(bool visible);
 
 signals:
     void backRequested();

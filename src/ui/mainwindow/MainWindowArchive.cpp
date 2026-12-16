@@ -6,6 +6,7 @@
 #include "commands/WorkspaceController.h"
 #include "domain/FileEntry.h"
 #include "infra/PathUtils.h"
+#include "ui/pane/PaneWidget.h"
 
 #include <QMessageBox>
 #include <QStringList>
@@ -15,11 +16,17 @@ namespace ui {
 
 void MainWindow::openSelection()
 {
+    commands::PaneController *pane = activePane();
+    if (pane && pane->isRemoteTab()) {
+        if (PaneWidget *widget = activePaneWidget()) {
+            widget->openRemoteSelection();
+        }
+        return;
+    }
     const QStringList paths = selectedPathsOrWarn();
     if (paths.isEmpty() || !fileActions()) {
         return;
     }
-    commands::PaneController *pane = activePane();
     if (paths.size() == 1) {
         const QString &first = paths.first();
         if (commands::FileActions::isArchivePseudoPath(first)) {

@@ -3,6 +3,12 @@
 #include <QStringList>
 #include <QUrl>
 
+namespace {
+
+const char *const kRemoteTabScheme = "remote://";
+
+} // namespace
+
 namespace miaolan {
 namespace domain {
 namespace {
@@ -122,6 +128,52 @@ QString joinRemotePath(const QString &base, const QString &name)
         return QLatin1Char('/') + name;
     }
     return normalized + QLatin1Char('/') + name;
+}
+
+QString makeRemoteTabPath(const QString &connectionId, const QString &remotePath)
+{
+    const QString id = connectionId.trimmed();
+    if (id.isEmpty() || id.size() > 128 || hasControlChar(id) || id.contains(QLatin1Char('/'))
+        || id.contains(QLatin1Char(':')) || id.contains(QLatin1Char('?'))
+        || id.contains(QLatin1Char('#'))) {
+        return QString();
+    }
+    QString normalized;
+    if (!normalizeRemotePath(remotePath, &normalized, nullptr)) {
+        return QString();
+    }
+    return QString::fromLatin1(kRemoteTabScheme) + id + normalized;
+}
+
+bool isRemoteTabPath(const QString &path)
+{
+    return path.startsWith(QLatin1String(kRemoteTabScheme));
+}
+
+bool parseRemoteTabPath(const QString &path, QString *connectionId, QString *remotePath)
+{
+    if (!isRemoteTabPath(path)) {
+        return false;
+    }
+    const QString rest = path.mid(static_cast<int>(qstrlen(kRemoteTabScheme)));
+    const int slash = rest.indexOf(QLatin1Char('/'));
+    const QString id = slash < 0 ? rest : rest.left(slash);
+    if (id.isEmpty() || id.size() > 128 || hasControlChar(id) || id.contains(QLatin1Char(':'))
+        || id.contains(QLatin1Char('?')) || id.contains(QLatin1Char('#'))) {
+        return false;
+    }
+    const QString rawRemote = slash < 0 ? QStringLiteral("/") : rest.mid(slash);
+    QString normalized;
+    if (!normalizeRemotePath(rawRemote, &normalized, nullptr)) {
+        return false;
+    }
+    if (connectionId) {
+        *connectionId = id;
+    }
+    if (remotePath) {
+        *remotePath = normalized;
+    }
+    return true;
 }
 
 QString parentRemotePath(const QString &path)

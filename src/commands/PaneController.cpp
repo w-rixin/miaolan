@@ -1,6 +1,8 @@
 #include "commands/PaneController.h"
 
+#include "commands/RemoteController.h"
 #include "domain/NavigationHistory.h"
+#include "domain/RemoteModels.h"
 #include "domain/Selection.h"
 #include "infra/PathUtils.h"
 #include "infra/Runnable.h"
@@ -30,6 +32,28 @@ QString normalizePath(const QString &rawPath, const QString &baseDir)
         }
         return services::ArchiveNavigator::makePath(archiveFile, inner);
     }
+    if (domain::isRemoteTabPath(trimmed)) {
+        QString connectionId;
+        QString remotePath;
+        if (!domain::parseRemoteTabPath(trimmed, &connectionId, &remotePath)) {
+            return QString();
+        }
+        return domain::makeRemoteTabPath(connectionId, remotePath);
+    }
+    // 远程面板内输入相对路径：相对当前远程目录解析。
+    if (domain::isRemoteTabPath(baseDir) && !trimmed.startsWith(QLatin1Char('/'))
+        && !trimmed.startsWith(QLatin1Char('~'))) {
+        QString connectionId;
+        QString remotePath;
+        if (domain::parseRemoteTabPath(baseDir, &connectionId, &remotePath)) {
+            QString combined;
+            if (domain::normalizeRemotePath(remotePath + QLatin1Char('/') + trimmed, &combined,
+                                            nullptr)) {
+                return domain::makeRemoteTabPath(connectionId, combined);
+            }
+        }
+        return QString();
+    }
     QString cleaned = path::clean(path::expandHome(trimmed, home));
     if (cleaned.isEmpty()) {
         return QString();
@@ -51,8 +75,15 @@ QString normalizePath(const QString &rawPath, const QString &baseDir)
 
 PaneController::PaneController(services::DirectoryLoader *loader,
                                const domain::PaneState &initial, QObject *parent)
+    : PaneController(loader, nullptr, initial, parent)
+{
+}
+
+PaneController::PaneController(services::DirectoryLoader *loader, RemoteController *remote,
+                               const domain::PaneState &initial, QObject *parent)
     : QObject(parent),
       m_loader(loader),
+      m_remote(remote),
       m_state(initial),
       m_alive(std::make_shared<std::atomic_bool>(true))
 {
@@ -65,6 +96,10 @@ PaneController::PaneController(services::DirectoryLoader *loader,
     if (m_loader) {
         connect(m_loader, &services::DirectoryLoader::loadFinished, this,
                 &PaneController::onLoadFinished);
+    }
+    if (m_remote) {
+        connect(m_remote, &RemoteController::listFinished, this,
+                &PaneController::onRemoteListFinished);
     }
     if (!currentTab().path.isEmpty()) {
         reload(false);
@@ -253,12 +288,23 @@ void PaneController::reload(bool keepContent)
     ++m_orderSeq;
     m_error.clear();
     if (tab.path.isEmpty()) {
+        m_loadSeq = 0;
+        m_remoteRequest = 0;
+        m_remoteConnectionId.clear();
+        m_remotePath.clear();
         m_loading = false;
         m_entries.clear();
         m_order = domain::ViewOrder();
         emit viewChanged();
         return;
     }
+    if (domain::isRemoteTabPath(tab.path)) {
+        startRemoteLoad(tab.path, keepContent);
+        return;
+    }
+    m_remoteRequest = 0;
+    m_remoteConnectionId.clear();
+    m_remotePath.clear();
     if (!keepContent) {
         m_entries.clear();
         m_order = domain::ViewOrder();
@@ -281,48 +327,10 @@ void PaneController::reload(bool keepContent)
 void PaneController::onLoadFinished(quint64 requestId, const QString &path,
                                     const QList<domain::FileEntry> &entries, const QString &error)
 {
-    if (requestId != m_loadSeq || path != currentTab().path) {
+    if (requestId == 0 || requestId != m_loadSeq || path != currentTab().path) {
         return;
     }
-    m_error = error;
-    m_entries = entries;
-    if (!m_pendingSelection.isEmpty()) {
-        if (parentDirectory(m_pendingSelection) == path) {
-            const QString pendingName = path::displayName(m_pendingSelection);
-            m_pendingSelection.clear();
-            bool found = false;
-            for (const domain::FileEntry &entry : entries) {
-                if (entry.name == pendingName) {
-                    found = true;
-                    break;
-                }
-            }
-            if (found && m_selectedNames != QStringList{pendingName}) {
-                m_selectedNames = QStringList{pendingName};
-                emit selectionChanged();
-            }
-        } else {
-            m_pendingSelection.clear();
-        }
-    }
-    QStringList existingNames;
-    existingNames.reserve(entries.size());
-    for (const domain::FileEntry &entry : entries) {
-        existingNames.append(entry.name);
-    }
-    const QStringList pruned = domain::intersectExisting(m_selectedNames, existingNames);
-    if (pruned != m_selectedNames) {
-        m_selectedNames = pruned;
-        emit selectionChanged();
-    }
-    if (!error.isEmpty()) {
-        m_loading = false;
-        m_order = domain::ViewOrder();
-        emit viewChanged();
-        return;
-    }
-    m_loading = false;
-    scheduleOrder();
+    finishLoad(path, entries, error);
 }
 
 void PaneController::scheduleOrder()

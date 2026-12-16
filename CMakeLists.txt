@@ -52,6 +52,7 @@ add_library(miaolan_core STATIC
     src/commands/LayoutController.cpp
     src/commands/MetadataController.cpp
     src/commands/PaneController.cpp
+    src/commands/PaneControllerRemote.cpp
     src/commands/PaneControllerSelection.cpp
     src/commands/PaneControllerSettings.cpp
     src/commands/PaneControllerState.cpp
@@ -180,8 +181,10 @@ add_library(miaolan_core STATIC
     src/ui/mainwindow/MainWindowCommands.cpp
     src/ui/mainwindow/MainWindowCustomize.cpp
     src/ui/mainwindow/MainWindowFileActions.cpp
+    src/ui/mainwindow/MainWindowFileOps.cpp
     src/ui/mainwindow/MainWindowImage.cpp
     src/ui/mainwindow/MainWindowLayout.cpp
+    src/ui/mainwindow/MainWindowRemote.cpp
     src/ui/mainwindow/MainWindowSearch.cpp
     src/ui/mainwindow/MainWindowTools.cpp
     src/ui/operations/OperationUi.cpp
@@ -189,6 +192,8 @@ add_library(miaolan_core STATIC
     src/ui/pane/PaneWidget.cpp
     src/ui/pane/PaneWidgetActions.cpp
     src/ui/pane/PaneWidgetPreview.cpp
+    src/ui/pane/PaneWidgetRemote.cpp
+    src/ui/pane/PaneWidgetRemoteActions.cpp
     src/ui/pane/PaneWidgetState.cpp
     src/ui/preview/PreviewPanel.cpp
     src/ui/quicksearch/QuickSearchPanel.cpp
@@ -314,6 +319,10 @@ if(BUILD_TESTING)
     add_executable(test_imageconvert tests/unit/test_imageconvert.cpp)
     target_link_libraries(test_imageconvert PRIVATE miaolan_core Qt5::Test)
     add_test(NAME imageconvert COMMAND test_imageconvert)
+
+    add_executable(test_remotepane tests/unit/test_remotepane.cpp)
+    target_link_libraries(test_remotepane PRIVATE miaolan_core Qt5::Test)
+    add_test(NAME remotepane COMMAND test_remotepane)
 endif()
 
 include(cmake/MiaolanPackaging.cmake)

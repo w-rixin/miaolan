@@ -99,6 +99,7 @@ private:
     void connectSignals();
 
     commands::PaneController *activePane() const;
+    PaneWidget *activePaneWidget() const;
     commands::FileActions *fileActions() const;
     QStringList selectedPathsOrWarn();
     bool ensureWritableLocation();
@@ -122,6 +123,7 @@ private:
     void openScriptDialog();
     void openSyncDialog();
     void openRemoteDialog();
+    void openRemoteInPane();
     void refreshPanesForFileTypes();
     void searchInCurrentFolder();
     void showRecursiveFind();

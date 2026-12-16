@@ -113,8 +113,11 @@ int Application::run()
     m_engine = std::make_unique<services::OperationEngine>();
     m_preview = std::make_unique<services::PreviewService>();
     m_commands = std::make_unique<commands::CommandRegistry>();
+    m_remote = std::make_unique<commands::RemoteController>(m_settings.get());
+    m_remote->load();
     m_workspace = std::make_unique<commands::WorkspaceController>(
-        m_loader.get(), m_favorites.get(), m_engine.get(), m_preview.get(), restored);
+        m_loader.get(), m_favorites.get(), m_engine.get(), m_preview.get(), restored,
+        m_remote.get());
     m_workspace->registerCommands(m_commands.get());
     m_shortcuts = std::make_unique<commands::ShortcutController>(m_commands.get(), m_settings.get());
     m_toolbarCustom =
@@ -131,8 +134,6 @@ int Application::run()
     m_script =
         std::make_unique<commands::ScriptController>(m_commands.get(), m_workspace.get());
     m_sync = std::make_unique<commands::SyncController>(m_engine.get());
-    m_remote = std::make_unique<commands::RemoteController>(m_settings.get());
-    m_remote->load();
 
     QString dataBase = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
     if (dataBase.isEmpty()) {

@@ -2,6 +2,7 @@
 
 #include "domain/FileTypeRule.h"
 #include "domain/FileTypes.h"
+#include "domain/RemoteModels.h"
 #include "domain/ViewTypes.h"
 #include "ui/fileview/MetadataVisuals.h"
 #include "infra/FormatUtils.h"
@@ -135,9 +136,14 @@ QMimeData *FileListModel::mimeData(const QModelIndexList &indexes) const
     auto *mime = new QMimeData();
     QList<QUrl> urls;
     for (const QString &item : paths) {
-        urls.append(QUrl::fromLocalFile(item));
+        // 远程伪路径不是本地文件，仅通过内部负载传递，避免外部程序收到无效 URL。
+        if (!domain::isRemoteTabPath(item)) {
+            urls.append(QUrl::fromLocalFile(item));
+        }
     }
-    mime->setUrls(urls);
+    if (!urls.isEmpty()) {
+        mime->setUrls(urls);
+    }
     mime->setText(paths.join(QLatin1Char('\n')));
     QByteArray payload;
     QDataStream stream(&payload, QIODevice::WriteOnly);

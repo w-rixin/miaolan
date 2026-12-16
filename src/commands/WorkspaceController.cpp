@@ -37,15 +37,17 @@ WorkspaceController::WorkspaceController(services::DirectoryLoader *loader,
                                          services::Favorites *favorites,
                                          services::OperationEngine *engine,
                                          services::PreviewService *preview,
-                                         const domain::LayoutConfig &restored, QObject *parent)
+                                         const domain::LayoutConfig &restored,
+                                         RemoteController *remote, QObject *parent)
     : QObject(parent),
       m_favorites(favorites),
+      m_remote(remote),
       m_activePane(qBound(0, restored.activePane, 1)),
       m_dualPane(restored.dualPane),
       m_previewVisible(restored.previewVisible)
 {
-    m_panes[0] = new PaneController(loader, initialPaneState(restored.panes[0]), this);
-    m_panes[1] = new PaneController(loader, initialPaneState(restored.panes[1]), this);
+    m_panes[0] = new PaneController(loader, m_remote, initialPaneState(restored.panes[0]), this);
+    m_panes[1] = new PaneController(loader, m_remote, initialPaneState(restored.panes[1]), this);
     m_tree = new TreeController(loader, this);
     m_fileActions = new FileActions(engine, this, this);
     m_previewControllers[0] = new PreviewController(preview, this);

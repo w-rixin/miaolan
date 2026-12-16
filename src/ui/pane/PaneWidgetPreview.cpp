@@ -37,6 +37,10 @@ void PaneWidget::onPreviewTimerTimeout()
     if (!preview || !ctrl) {
         return;
     }
+    if (ctrl->isRemoteTab()) {
+        preview->clear();
+        return;
+    }
     const QStringList paths = ctrl->selectedPaths();
     if (paths.size() != 1) {
         preview->clear();

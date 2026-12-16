@@ -1,5 +1,7 @@
 #include "domain/NavigationHistory.h"
 
+#include "domain/RemoteModels.h"
+
 namespace miaolan {
 namespace domain {
 namespace {
@@ -74,6 +76,17 @@ bool NavigationHistory::goUp(TabState &tab)
 
 QString NavigationHistory::parentPath(const QString &path)
 {
+    if (domain::isRemoteTabPath(path)) {
+        QString connectionId;
+        QString remotePath;
+        if (domain::parseRemoteTabPath(path, &connectionId, &remotePath)) {
+            if (remotePath == QStringLiteral("/")) {
+                return QString();
+            }
+            return domain::makeRemoteTabPath(connectionId, domain::parentRemotePath(remotePath));
+        }
+        return QString();
+    }
     if (path.startsWith(QStringLiteral("archive:"))) {
         const int separator = path.indexOf(QStringLiteral("!/"), 8);
         if (separator > 8) {

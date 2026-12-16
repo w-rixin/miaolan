@@ -3,6 +3,7 @@
 #include "commands/MetadataController.h"
 #include "commands/PaneController.h"
 #include "commands/PreviewController.h"
+#include "commands/RemoteController.h"
 #include "commands/WorkspaceController.h"
 #include "ui/fileview/FileView.h"
 #include "ui/pane/AddressBar.h"
@@ -199,6 +200,11 @@ void PaneWidget::connectSignals()
     connect(m_fileView, &FileView::contextMenuRequested, this,
             &PaneWidget::onContextMenuRequested);
     connect(m_fileView, &FileView::filesDropped, this, &PaneWidget::onFilesDropped);
+    if (commands::RemoteController *remote =
+            m_workspace ? m_workspace->remoteController() : nullptr) {
+        connect(remote, &commands::RemoteController::transferFinished, this,
+                &PaneWidget::onRemoteTransferFinished);
+    }
     if (commands::MetadataController *metadata =
             m_workspace ? m_workspace->metadataController() : nullptr) {
         connect(metadata, &commands::MetadataController::metadataChanged, this,
@@ -233,7 +239,8 @@ void PaneWidget::connectSignals()
     connect(ctrl, &commands::PaneController::historyChanged, this,
             &PaneWidget::refreshHistoryState);
     connect(m_workspace, &commands::WorkspaceController::placesChanged, this, [this, ctrl]() {
-        m_addressBar->setFavorite(m_workspace->isFavorite(ctrl->currentTab().path));
+        const bool remote = ctrl->isRemoteTab();
+        m_addressBar->setFavorite(!remote && m_workspace->isFavorite(ctrl->currentTab().path));
     });
     connect(ctrl, &commands::PaneController::selectionChanged, this, [this]() {
         if (!m_syncingSelection) {

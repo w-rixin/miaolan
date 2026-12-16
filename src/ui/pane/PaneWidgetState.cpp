@@ -2,8 +2,10 @@
 
 #include "commands/FileActions.h"
 #include "commands/PaneController.h"
+#include "commands/RemoteController.h"
 #include "commands/WorkspaceController.h"
 #include "domain/FileEntry.h"
+#include "domain/RemoteModels.h"
 #include "domain/TabState.h"
 #include "infra/PathUtils.h"
 #include "ui/fileview/FileListModel.h"
@@ -53,7 +55,24 @@ void PaneWidget::refreshTabs()
         m_tabBar->removeTab(0);
     }
     for (const domain::TabState &tab : state.tabs) {
-        const int index = m_tabBar->addTab(path::displayName(tab.path));
+        QString title = path::displayName(tab.path);
+        QString connectionId;
+        QString remotePath;
+        if (domain::parseRemoteTabPath(tab.path, &connectionId, &remotePath)) {
+            QString connectionName = connectionId;
+            if (commands::RemoteController *remote =
+                    m_workspace ? m_workspace->remoteController() : nullptr) {
+                if (const domain::RemoteConnection *connection =
+                        remote->findConnection(connectionId)) {
+                    connectionName = connection->name;
+                }
+            }
+            const QString leaf = remotePath == QStringLiteral("/")
+                                     ? QStringLiteral("/")
+                                     : path::displayName(remotePath);
+            title = QStringLiteral("%1 · %2").arg(connectionName, leaf);
+        }
+        const int index = m_tabBar->addTab(title);
         m_tabBar->setTabToolTip(index, tab.path);
     }
     m_tabBar->setCurrentIndex(state.activeTab);
@@ -78,8 +97,10 @@ void PaneWidget::refreshAddress()
         return;
     }
     const domain::TabState &tab = ctrl->currentTab();
+    const bool remote = ctrl->isRemoteTab();
     m_addressBar->setPath(tab.path);
-    m_addressBar->setFavorite(m_workspace->isFavorite(tab.path));
+    m_addressBar->setFavorite(!remote && m_workspace->isFavorite(tab.path));
+    m_addressBar->setFavoriteVisible(!remote);
     refreshHistoryState();
 }
 
@@ -134,7 +155,9 @@ void PaneWidget::refreshViewState()
         QSignalBlocker blocker(m_treeButton);
         m_treeButton->setChecked(ctrl->state().treeVisible);
     }
-    m_tree->setVisible(ctrl->state().treeVisible);
+    const bool remoteTab = ctrl->isRemoteTab();
+    m_treeButton->setEnabled(!remoteTab);
+    m_tree->setVisible(ctrl->state().treeVisible && !remoteTab);
 
     if (m_filterEdit->text() != tab.quickFilter && !m_filterTimer->isActive()) {
         QSignalBlocker blocker(m_filterEdit);
@@ -168,6 +191,9 @@ void PaneWidget::refreshStatus()
             text = tr("共 %1 项，已选 %2 项").arg(total).arg(selected);
         }
     }
+    if (ctrl->isRemoteTab()) {
+        text = tr("远程 · %1").arg(text);
+    }
     m_statusLabel->setText(text);
 }
 
@@ -186,6 +212,10 @@ void PaneWidget::onEntryActivated(int entryIndex)
         return;
     }
     const domain::FileEntry &entry = ctrl->entries().at(entryIndex);
+    if (ctrl->isRemoteTab()) {
+        activateRemoteEntry(entry);
+        return;
+    }
     const QString fullPath = path::child(ctrl->currentTab().path, entry.name);
     if (entry.isDir || commands::FileActions::isArchiveFilePath(fullPath)) {
         // 目录进入；本地压缩包进入内置只读浏览（伪路径）。

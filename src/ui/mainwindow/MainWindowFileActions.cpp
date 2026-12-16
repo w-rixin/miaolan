@@ -8,6 +8,7 @@
 #include "ui/dialogs/OpenWithDialog.h"
 #include "ui/dialogs/PropertiesDialog.h"
 #include "ui/operations/OperationUi.h"
+#include "ui/pane/PaneWidget.h"
 
 #include <QInputDialog>
 #include <QKeySequence>
@@ -22,6 +23,14 @@ namespace ui {
 commands::PaneController *MainWindow::activePane() const
 {
     return m_workspace ? m_workspace->pane(m_workspace->activePane()) : nullptr;
+}
+
+PaneWidget *MainWindow::activePaneWidget() const
+{
+    if (!m_workspace) {
+        return nullptr;
+    }
+    return m_workspace->activePane() == 0 ? m_leftPane : m_rightPane;
 }
 
 commands::FileActions *MainWindow::fileActions() const
@@ -42,6 +51,12 @@ QStringList MainWindow::selectedPathsOrWarn()
 bool MainWindow::ensureWritableLocation()
 {
     commands::PaneController *pane = activePane();
+    if (pane && pane->isRemoteTab()) {
+        QMessageBox::information(
+            this, tr("远程目录"),
+            tr("当前面板是远程目录，请使用右键菜单或工具栏的远程操作（上传、下载、新建文件夹、重命名、删除）。"));
+        return false;
+    }
     if (pane && commands::FileActions::isArchivePseudoPath(pane->currentTab().path)) {
         QMessageBox::information(this, tr("只读浏览"),
                                  tr("压缩包内为只读浏览，请先解压后再操作。"));
@@ -99,6 +114,11 @@ void MainWindow::openSelectionWith()
     if (paths.isEmpty() || !fileActions()) {
         return;
     }
+    if (activePane() && activePane()->isRemoteTab()) {
+        QMessageBox::information(this, tr("打开方式"),
+                                 tr("远程文件请先下载到本地后再选择打开方式。"));
+        return;
+    }
     if (paths.size() != 1) {
         QMessageBox::information(this, tr("打开方式"), tr("请选择单个文件。"));
         return;
@@ -133,82 +153,14 @@ void MainWindow::openSelectionWith()
     }
 }
 
-void MainWindow::copySelectionAction()
-{
-    const QStringList paths = selectedPathsOrWarn();
-    if (paths.isEmpty() || !fileActions() || !ensureWritableLocation()) {
-        return;
-    }
-    fileActions()->copyPaths(paths);
-}
-
-void MainWindow::cutSelectionAction()
-{
-    const QStringList paths = selectedPathsOrWarn();
-    if (paths.isEmpty() || !fileActions() || !ensureWritableLocation()) {
-        return;
-    }
-    fileActions()->cutPaths(paths);
-}
-
-void MainWindow::pasteSelectionAction()
-{
-    commands::PaneController *pane = activePane();
-    if (pane && fileActions() && ensureWritableLocation()) {
-        fileActions()->pasteInto(pane->currentTab().path);
-    }
-}
-
-void MainWindow::renameSelectionAction()
-{
-    const QStringList paths = selectedPathsOrWarn();
-    if (paths.isEmpty() || !fileActions() || !ensureWritableLocation()) {
-        return;
-    }
-    if (paths.size() != 1) {
-        QMessageBox::information(this, tr("重命名"), tr("一次只能重命名一个项目。"));
-        return;
-    }
-    const QString oldName = path::displayName(paths.first());
-    bool accepted = false;
-    const QString newName = QInputDialog::getText(this, tr("重命名"), tr("新名称："),
-                                                  QLineEdit::Normal, oldName, &accepted);
-    if (!accepted) {
-        return;
-    }
-    const QString cleaned = newName.trimmed();
-    if (cleaned.isEmpty() || cleaned == oldName) {
-        return;
-    }
-    fileActions()->renamePath(paths.first(), cleaned);
-}
-
-void MainWindow::trashSelectionAction()
-{
-    const QStringList paths = selectedPathsOrWarn();
-    if (paths.isEmpty() || !fileActions() || !ensureWritableLocation()) {
-        return;
-    }
-    fileActions()->trashPaths(paths);
-}
-
-void MainWindow::deleteSelectionAction()
-{
-    const QStringList paths = selectedPathsOrWarn();
-    if (paths.isEmpty() || !fileActions() || !ensureWritableLocation()) {
-        return;
-    }
-    const QMessageBox::StandardButton answer = QMessageBox::warning(
-        this, tr("永久删除"),
-        tr("确定永久删除选中的 %1 个项目吗？\n此操作无法撤销。").arg(paths.size()),
-        QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
-    if (answer == QMessageBox::Yes) {
-        fileActions()->deletePaths(paths);
-    }
-}
-
 void MainWindow::showPropertiesAction()
 {
+    commands::PaneController *pane = activePane();
+    if (pane && pane->isRemoteTab()) {
+        QMessageBox::information(this, tr("属性"),
+                                 tr("远程文件暂不支持查看与修改本地属性，请先下载到本地。"));
+        return;
+    }
     const QStringList paths = selectedPathsOrWarn();
     if (paths.isEmpty()) {
         return;
@@ -226,6 +178,12 @@ void MainWindow::showPropertiesAction()
 void MainWindow::newFolderAction()
 {
     commands::PaneController *pane = activePane();
+    if (pane && pane->isRemoteTab()) {
+        if (PaneWidget *widget = activePaneWidget()) {
+            widget->newRemoteFolder();
+        }
+        return;
+    }
     if (!pane || !fileActions() || !ensureWritableLocation()) {
         return;
     }

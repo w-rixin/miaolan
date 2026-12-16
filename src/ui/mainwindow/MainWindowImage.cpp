@@ -20,6 +20,10 @@ void MainWindow::viewImagesAction()
     if (!pane) {
         return;
     }
+    if (pane->isRemoteTab()) {
+        QMessageBox::information(this, tr("查看图片"), tr("远程图片请先下载到本地后再查看。"));
+        return;
+    }
     const QStringList selected = pane->selectedPaths();
     if (selected.isEmpty()) {
         QMessageBox::information(this, tr("查看图片"), tr("请先选择要查看的图片。"));
@@ -45,6 +49,10 @@ void MainWindow::convertImagesAction()
 {
     commands::PaneController *pane = activePane();
     if (!pane) {
+        return;
+    }
+    if (pane->isRemoteTab()) {
+        QMessageBox::information(this, tr("图片格式转换"), tr("远程图片请先下载到本地后再转换。"));
         return;
     }
     const QStringList selected = pane->selectedPaths();

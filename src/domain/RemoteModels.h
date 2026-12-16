@@ -46,6 +46,12 @@ bool normalizeRemotePath(const QString &raw, QString *normalized, QString *error
 // 生成可直接交给 libcurl 的远程地址（默认端口省略、路径按百分号编码）。
 QString makeRemoteUrl(const RemoteConnection &connection, const QString &remotePath);
 QString joinRemotePath(const QString &base, const QString &name);
+
+// 面板远程标签的伪路径：remote://<连接 ID><远程绝对路径>，例如 remote://<uuid>/home/user。
+QString makeRemoteTabPath(const QString &connectionId, const QString &remotePath);
+bool isRemoteTabPath(const QString &path);
+// 解析伪路径；连接 ID 缺失或远程路径不合法时返回 false。
+bool parseRemoteTabPath(const QString &path, QString *connectionId, QString *remotePath);
 QString parentRemotePath(const QString &path);
 bool isSafeRemoteName(const QString &name);
 

@@ -1,5 +1,7 @@
 #include "infra/PathUtils.h"
 
+#include "domain/RemoteModels.h"
+
 #include <QDir>
 #include <QStringList>
 
@@ -49,6 +51,17 @@ bool splitArchivePath(const QString &raw, QString *filePath, QString *innerDir)
 QString clean(const QString &raw)
 {
     if (raw.isEmpty()) {
+        return raw;
+    }
+    if (domain::isRemoteTabPath(raw)) {
+        QString connectionId;
+        QString remotePath;
+        if (domain::parseRemoteTabPath(raw, &connectionId, &remotePath)) {
+            const QString canonical = domain::makeRemoteTabPath(connectionId, remotePath);
+            if (!canonical.isEmpty()) {
+                return canonical;
+            }
+        }
         return raw;
     }
     QString archiveFile;
@@ -106,6 +119,18 @@ QString child(const QString &dir, const QString &name)
 
 QString displayName(const QString &path)
 {
+    if (domain::isRemoteTabPath(path)) {
+        QString connectionId;
+        QString remotePath;
+        if (domain::parseRemoteTabPath(path, &connectionId, &remotePath)) {
+            if (remotePath == QStringLiteral("/")) {
+                return connectionId;
+            }
+            const int slash = remotePath.lastIndexOf(QLatin1Char('/'));
+            return slash < 0 ? remotePath : remotePath.mid(slash + 1);
+        }
+        return path;
+    }
     QString archiveFile;
     QString inner;
     if (splitArchivePath(path, &archiveFile, &inner)) {

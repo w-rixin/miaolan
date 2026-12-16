@@ -44,6 +44,11 @@ void PaneWidget::onViewSelectionChanged()
 
 void PaneWidget::onContextMenuRequested(const QPoint &globalPos, int entryIndex)
 {
+    commands::PaneController *ctrl = controller();
+    if (ctrl && ctrl->isRemoteTab()) {
+        showRemoteContextMenu(globalPos, entryIndex);
+        return;
+    }
     QMenu menu(this);
     auto add = [this, &menu](const QString &id, const QString &text) {
         QAction *action = menu.addAction(text);
@@ -61,6 +66,7 @@ void PaneWidget::onContextMenuRequested(const QPoint &globalPos, int entryIndex)
         add(QStringLiteral("file.copy"), tr("复制"));
         add(QStringLiteral("file.rename"), tr("重命名"));
         add(QStringLiteral("file.batch_rename"), tr("批量重命名…"));
+        appendUploadToRemoteAction(&menu);
         add(QStringLiteral("file.extract_here"), tr("解压到此处"));
         add(QStringLiteral("file.extract_to_folder"), tr("解压到文件夹"));
         menu.addSeparator();
@@ -90,7 +96,7 @@ void PaneWidget::openMetadataDialog()
         return;
     }
     commands::PaneController *ctrl = controller();
-    if (!ctrl) {
+    if (!ctrl || ctrl->isRemoteTab()) {
         return;
     }
     const QStringList paths = ctrl->selectedPaths();
@@ -103,6 +109,9 @@ void PaneWidget::openMetadataDialog()
 
 void PaneWidget::onFilesDropped(const QStringList &paths, const QString &targetDir, bool copy)
 {
+    if (handleRemoteDrop(paths, targetDir)) {
+        return;
+    }
     if (commands::FileActions::isArchivePseudoPath(targetDir)) {
         return; // 压缩包内为只读浏览
     }

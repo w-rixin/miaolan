@@ -54,6 +54,10 @@ void MainWindow::registerToolsMenu()
     QAction *remoteAction = toolsMenu->addAction(tr("远程连接…"));
     remoteAction->setToolTip(tr("通过 FTP / FTPS / SFTP 浏览远程目录并下载或上传文件"));
     connect(remoteAction, &QAction::triggered, this, &MainWindow::openRemoteDialog);
+    QAction *remotePaneAction = toolsMenu->addAction(tr("在面板中打开远程…"));
+    remotePaneAction->setToolTip(
+        tr("把当前面板切换到远程目录，可与另一面板本地目录对照并拖拽上传下载"));
+    connect(remotePaneAction, &QAction::triggered, this, &MainWindow::openRemoteInPane);
     toolsMenu->addSeparator();
 
     m_sendToMenu = toolsMenu->addMenu(tr("发送到(&D)"));
@@ -158,6 +162,11 @@ void MainWindow::sendSelectionTo(const QString &id)
     QString workingDir;
     commands::PaneController *pane = activePane();
     if (pane) {
+        if (pane->isRemoteTab()) {
+            QMessageBox::information(this, tr("发送失败"),
+                                     tr("远程目录中的项目请先下载到本地后再发送。"));
+            return;
+        }
         paths = pane->selectedPaths();
         workingDir = pane->currentTab().path;
     }
@@ -239,6 +248,10 @@ void MainWindow::openSyncDialog()
         || right->currentTab().path.isEmpty()) {
         QMessageBox::information(this, tr("双栏同步"),
                                  tr("请先切换到双栏模式，并在左右面板各打开一个目录。"));
+        return;
+    }
+    if (left->isRemoteTab() || right->isRemoteTab()) {
+        QMessageBox::information(this, tr("双栏同步"), tr("双栏同步目前仅支持本地目录。"));
         return;
     }
     SyncDialog dialog(m_sync, left->currentTab().path, right->currentTab().path, this);

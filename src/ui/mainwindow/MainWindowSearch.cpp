@@ -30,7 +30,8 @@ void MainWindow::registerFindToolsMenu(QMenu *searchMenu)
 void MainWindow::searchInCurrentFolder()
 {
     commands::PaneController *pane = activePane();
-    const QString path = pane ? pane->currentTab().path : QString();
+    const QString path =
+        (pane && !pane->isRemoteTab()) ? pane->currentTab().path : QString();
     enterSearchPage();
     if (m_searchPage) {
         m_searchPage->setScopePrefix(path);
@@ -41,6 +42,10 @@ void MainWindow::showRecursiveFind()
 {
     commands::PaneController *pane = activePane();
     if (!pane || !m_findTools) {
+        return;
+    }
+    if (pane->isRemoteTab()) {
+        QMessageBox::information(this, tr("递归查找"), tr("远程目录暂不支持递归查找。"));
         return;
     }
     RecursiveFindDialog dialog(m_findTools, pane->currentTab().path, this);
@@ -57,6 +62,10 @@ void MainWindow::showDuplicateFind()
 {
     commands::PaneController *pane = activePane();
     if (!pane || !m_findTools) {
+        return;
+    }
+    if (pane->isRemoteTab()) {
+        QMessageBox::information(this, tr("重复文件"), tr("远程目录暂不支持重复文件查找。"));
         return;
     }
     DuplicateFilesDialog dialog(m_findTools, pane->currentTab().path, this);

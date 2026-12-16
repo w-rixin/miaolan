@@ -1,5 +1,18 @@
 # 变更记录
 
+## 1.6.6 — 2026-12-16
+
+- M6 批次 7：远程面板集成（远程目录作为双栏标签页，与本地面板对照、拖拽传输）
+  - 远程伪路径 `remote://<连接 ID><远程路径>`：新增 `makeRemoteTabPath` / `isRemoteTabPath` / `parseRemoteTabPath`；`PathUtils` 的 `clean` / `child` / `displayName` 与 `NavigationHistory::parentPath` 识别远程路径，标签标题显示「连接名 · 目录名」
+  - `PaneController` 新增远程标签支持：`isRemoteTab` / `remoteConnectionId` / `remoteCurrentPath` / `openRemote` / `openRemoteInNewTab`；`reload` 对远程路径改走 `RemoteController::listRemote`（不经本地加载器与 inotify），`listFinished` 回填为文件条目并复用排序/筛选/选择管线；`goUp`、地址栏输入相对路径均按远程目录解析；本地加载与远程加载结果按请求号隔离
+  - `WorkspaceController` 接收并暴露 `RemoteController`，`Application` 提前创建远程控制器并注入
+  - 地址栏：远程路径显示「远程 › 目录 › …」面包屑（可点击跳转），隐藏收藏星标；远程标签禁用目录树与本地预览
+  - 面板远程操作：右键菜单（打开/下载到本地、下载所选、上传文件到此目录、新建文件夹、重命名、删除、全选、刷新）；本地右键菜单在对面为远程面板时增加「上传所选到远程面板」；右键/工具栏命令在远程面板自动分流（打开/下载、新建文件夹、重命名、删除、粘贴上传）
+  - 双栏拖拽传输：本地 → 远程上传，远程 → 本地下载（跳过目录，提示不支持整目录下载与远程间直传）；`FileListModel` 不再把远程路径写入外部 URL 列表
+  - 本地专属命令在远程面板给出提示而非误操作：属性、打开方式、查看/转换图片、发送到、双栏同步、递归查找、重复文件、同步/远端本地文件剪贴板等；压缩包内只读限制保持
+  - 新增「工具 → 在面板中打开远程…」：选择已配置连接后把当前面板切到该远程目录
+  - 新增 `tests/unit/test_remotepane`（第 23 套）：远程伪路径生成/解析/非法拦截、导航历史上溯、路径工具保持远程路径、面板进入远程标签与失败回显、上级/返回/相对路径解析、切回本地清除远程状态、新标签打开远程
+
 ## 1.6.5 — 2026-12-16
 
 - M6 批次 6：图片格式转换

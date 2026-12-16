@@ -1,5 +1,7 @@
 #include "ui/pane/AddressBar.h"
 
+#include "domain/RemoteModels.h"
+
 #include <QEvent>
 #include <QKeySequence>
 #include <QHBoxLayout>
@@ -97,6 +99,11 @@ void AddressBar::setFavorite(bool favorite)
     m_favoriteButton->setChecked(favorite);
 }
 
+void AddressBar::setFavoriteVisible(bool visible)
+{
+    m_favoriteButton->setVisible(visible);
+}
+
 void AddressBar::rebuildCrumbs()
 {
     while (QLayoutItem *item = m_crumbLayout->takeAt(0)) {
@@ -130,6 +137,26 @@ void AddressBar::rebuildCrumbs()
         separator->setEnabled(false);
         m_crumbLayout->addWidget(separator);
     };
+
+    QString remoteConnectionId;
+    QString remotePath;
+    if (domain::parseRemoteTabPath(m_path, &remoteConnectionId, &remotePath)) {
+        const QString rootPath = domain::makeRemoteTabPath(remoteConnectionId, QStringLiteral("/"));
+        addCrumb(tr("远程"), m_path, rootPath);
+        const QStringList remoteSegments =
+            remotePath.split(QLatin1Char('/'), QString::SkipEmptyParts);
+        QString remoteCumulative = QStringLiteral("/");
+        for (const QString &segment : remoteSegments) {
+            addSeparator();
+            remoteCumulative = remoteCumulative == QStringLiteral("/")
+                                   ? QStringLiteral("/") + segment
+                                   : remoteCumulative + QLatin1Char('/') + segment;
+            addCrumb(segment, remoteCumulative,
+                     domain::makeRemoteTabPath(remoteConnectionId, remoteCumulative));
+        }
+        m_crumbLayout->addStretch(1);
+        return;
+    }
 
     if (m_path == QStringLiteral("/")) {
         addCrumb(QStringLiteral("/"), m_path, m_path);
