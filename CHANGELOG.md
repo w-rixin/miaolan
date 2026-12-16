@@ -1,5 +1,9 @@
 # 变更记录
 
+## 1.6.7 — 2026-12-16
+
+- 修复 `test_remotepane.cpp` 缺少 `using namespace miaolan::services;` 导致 `DirectoryLoader` 未声明的编译错误
+
 ## 1.6.6 — 2026-12-16
 
 - M6 批次 7：远程面板集成（远程目录作为双栏标签页，与本地面板对照、拖拽传输）
