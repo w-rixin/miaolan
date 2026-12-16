@@ -1,5 +1,9 @@
 # 变更记录
 
+## 1.8.1 — 2026-12-16
+
+- 修复 1.8.0 CI 单测失败（`TestSearch::contentIndexingAndSearch`）：`IndexStore::deleteEntryByPath` / `deleteEntryTree` 在删除条目之后才清理内容行，导致按路径子查询已为空、`content` 残留；改为先清理内容行再删除条目
+
 ## 1.8.0 — 2026-12-16
 
 - 修复 1.7.9 CI 编译失败：`SearchServiceLifecycle.cpp` 缺少 `InotifyTreeWatcher` 头文件（补 `#include "platform/linux/InotifyTreeWatcher.h"`）；1.7.8 因新提交取消未完成验证，与 1.7.9 一并在此版本通过

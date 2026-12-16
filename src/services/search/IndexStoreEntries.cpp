@@ -189,14 +189,13 @@ bool IndexStore::deleteEntryByPath(qint64 sourceId, const QString &absPath)
     }
     sqlite3_bind_int64(stmt, 1, sourceId);
     bindText(stmt, 2, absPath);
+    // 内容行通过 entries 子查询定位，须先于条目删除清理，否则子查询已为空。
+    deleteContentForPathsLocked(sourceId, absPath, false);
     const bool ok = sqlite3_step(stmt) == SQLITE_DONE;
     const int changed = sqlite3_changes(m_db);
     sqlite3_finalize(stmt);
     if (ok && changed > 0) {
         appendChangeLocked(domain::ChangeOp::RemovePath, sourceId, absPath);
-    }
-    if (changed > 0) {
-        deleteContentForPathsLocked(sourceId, absPath, false);
     }
     return ok;
 }
@@ -220,12 +219,11 @@ bool IndexStore::deleteEntryTree(qint64 sourceId, const QString &absPath)
     bindText(stmt, 2, absPath);
     bindText(stmt, 3, prefix);
     bindText(stmt, 4, upper);
+    // 同上：先按路径树清理内容行，再删除条目。
+    deleteContentForPathsLocked(sourceId, absPath, true);
     const bool ok = sqlite3_step(stmt) == SQLITE_DONE;
     const int changed = sqlite3_changes(m_db);
     sqlite3_finalize(stmt);
-    if (changed > 0) {
-        deleteContentForPathsLocked(sourceId, absPath, true);
-    }
     if (ok && changed > 0) {
         appendChangeLocked(domain::ChangeOp::RemovePath, sourceId, absPath);
     }
