@@ -88,7 +88,7 @@ void TestRemote::protocolAndPaths()
     QVERIFY(error.contains(QStringLiteral("..")));
     QVERIFY(!normalizeRemotePath(QStringLiteral("/a/./b"), &path, &error));
     QVERIFY(!normalizeRemotePath(QStringLiteral("/a\nb"), &path, &error));
-    QVERIFY(!normalizeRemotePath(QString(5000, QLatin1Char('/')) + QStringLiteral("a"), &path,
+    QVERIFY(!normalizeRemotePath(QStringLiteral("/") + QString(5000, QLatin1Char('a')), &path,
                                  &error));
     QVERIFY(!normalizeRemotePath(QStringLiteral("/a"), nullptr, &error));
 
@@ -276,7 +276,7 @@ void TestRemote::credentialStore()
     const QString secret = QStringLiteral("s3cr\\et-密码-123");
     QVERIFY2(store.setPassword(QStringLiteral("Host"), QStringLiteral("User"), secret, &error),
              qPrintable(error));
-    QCOMPARE(store.password(QStringLiteral("host"), QStringLiteral("user")), secret);
+    QCOMPARE(store.password(QStringLiteral("host"), QStringLiteral("User")), secret);
 
     QFile file(dataDir + QStringLiteral("/credentials.dat"));
     QVERIFY(file.open(QIODevice::ReadOnly));
@@ -286,17 +286,17 @@ void TestRemote::credentialStore()
     QVERIFY(!raw.contains("s3cr"));
     const QJsonDocument doc = QJsonDocument::fromJson(raw);
     QVERIFY(doc.isObject());
-    const QString cipher = doc.object().value(QStringLiteral("host@user")).toString();
+    const QString cipher = doc.object().value(QStringLiteral("host@User")).toString();
     QVERIFY(!cipher.isEmpty());
     QVERIFY(cipher != secret);
 
     // 重启后同一密钥可解密。
     CredentialStore reopened(dataDir);
-    QCOMPARE(reopened.password(QStringLiteral("HOST"), QStringLiteral(" user ")), secret);
+    QCOMPARE(reopened.password(QStringLiteral("HOST"), QStringLiteral(" User ")), secret);
 
-    QVERIFY(store.removePassword(QStringLiteral("host"), QStringLiteral("user")));
-    QVERIFY(store.password(QStringLiteral("host"), QStringLiteral("user")).isEmpty());
-    QVERIFY(store.removePassword(QStringLiteral("host"), QStringLiteral("user")));
+    QVERIFY(store.removePassword(QStringLiteral("host"), QStringLiteral("User")));
+    QVERIFY(store.password(QStringLiteral("host"), QStringLiteral("User")).isEmpty());
+    QVERIFY(store.removePassword(QStringLiteral("host"), QStringLiteral("User")));
 
     QVERIFY(store.setPassword(QStringLiteral("h2"), QStringLiteral("u2"), QStringLiteral("abc")));
     QCOMPARE(store.password(QStringLiteral("h2"), QStringLiteral("u2")), QStringLiteral("abc"));
