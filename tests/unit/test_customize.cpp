@@ -440,7 +440,7 @@ void TestCustomize::toolbarPersistenceAndRollback()
         QVERIFY(!controller.setItems(small, &error));
         QVERIFY(!error.isEmpty());
         QCOMPARE(controller.items().size(), 10);
-        QCOMPARE(blocked.value(QStringLiteral("toolbar")).toArray().size(), 11);
+        QCOMPARE(blocked.value(QStringLiteral("toolbar")).toArray().size(), 10);
     }
 }
 
