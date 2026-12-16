@@ -5,12 +5,13 @@
 
 class QHBoxLayout;
 class QLabel;
-class FlatMenuBar;
 class QMouseEvent;
 class QToolButton;
 
 namespace miaolan {
 namespace ui {
+
+class FlatMenuBar;
 
 // 自绘标题栏：菜单栏在左、快捷按钮与窗口控制按钮在右，同一行显示；支持拖动与双击最大化。
 class TitleBar : public QWidget

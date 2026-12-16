@@ -1,5 +1,9 @@
 # 变更记录
 
+## 2.2.2 — 2026-12-16
+
+- 构建修复：`TitleBar.h` 将 `FlatMenuBar` 前向声明移入 `miaolan::ui` 命名空间
+
 ## 2.2.1 — 2026-12-16
 
 - 构建修复：`MainWindowTools.cpp` 补 `ui/mainwindow/FlatMenuBar.h`（调用 `FlatMenuBar::addMenu` 需完整类型）
