@@ -10,10 +10,14 @@
 class QTimer;
 
 namespace miaolan {
+namespace platform {
+class GlobalHotkey;
+}
 namespace commands {
 class AppearanceController;
 class CommandRegistry;
 class FindToolsController;
+class GlobalHotkeyController;
 class IntegrationController;
 class LayoutController;
 class MetadataController;
@@ -69,6 +73,8 @@ private:
     std::unique_ptr<commands::ToolbarController> m_toolbarCustom;
     std::unique_ptr<commands::LayoutController> m_layouts;
     std::unique_ptr<commands::SendToController> m_sendTo;
+    std::unique_ptr<platform::GlobalHotkey> m_hotkeyGrabber;
+    std::unique_ptr<commands::GlobalHotkeyController> m_globalHotkey;
     std::unique_ptr<services::Favorites> m_favorites;
     std::unique_ptr<commands::CommandRegistry> m_commands;
     std::unique_ptr<commands::WorkspaceController> m_workspace;

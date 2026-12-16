@@ -65,7 +65,7 @@ jobs:
           for attempt in 1 2; do
             if apt-get install -y --no-install-recommends \
               build-essential cmake pkg-config git ca-certificates file binutils python3 xz-utils \
-              qtbase5-dev libarchive-dev libsqlite3-dev; then apt_install_ok=1; break; fi
+              qtbase5-dev libarchive-dev libsqlite3-dev libxcb1-dev libxcb-keysyms1-dev; then apt_install_ok=1; break; fi
             echo "::warning::[apt] install 第 ${attempt} 次失败，5s 后重试"
             sleep 5
           done
@@ -132,7 +132,7 @@ jobs:
           for attempt in 1 2; do
             if apt-get install -y --no-install-recommends \
               build-essential cmake pkg-config git ca-certificates file binutils python3 xz-utils \
-              qtbase5-dev libarchive-dev libsqlite3-dev; then apt_install_ok=1; break; fi
+              qtbase5-dev libarchive-dev libsqlite3-dev libxcb1-dev libxcb-keysyms1-dev; then apt_install_ok=1; break; fi
             echo "::warning::[apt] install 第 ${attempt} 次失败，5s 后重试"
             sleep 5
           done

@@ -18,6 +18,9 @@ endif()
 find_package(Qt5 5.12 REQUIRED COMPONENTS Core Gui Widgets Network)
 find_package(LibArchive REQUIRED)
 find_package(SQLite3 REQUIRED)
+# 全局热键抓取（X11 xcb grab_key）依赖
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(XCB REQUIRED xcb xcb-keysyms)
 
 # VERSION → 生成版本头（main.cpp 与测试使用，禁止手写版本号）
 configure_file(
@@ -34,6 +37,7 @@ add_library(miaolan_core STATIC
     src/commands/FileActions.cpp
     src/commands/FileActionsArchive.cpp
     src/commands/FindToolsController.cpp
+    src/commands/GlobalHotkeyController.cpp
     src/commands/IntegrationController.cpp
     src/commands/LayoutController.cpp
     src/commands/MetadataController.cpp
@@ -50,6 +54,7 @@ add_library(miaolan_core STATIC
     src/commands/WorkspaceController.cpp
     src/commands/WorkspaceControllerLayout.cpp
     src/domain/FileTypes.cpp
+    src/domain/GlobalShortcut.cpp
     src/domain/LayoutConfig.cpp
     src/domain/MimeApps.cpp
     src/domain/NavigationHistory.cpp
@@ -67,6 +72,7 @@ add_library(miaolan_core STATIC
     src/infra/WildcardMatcher.cpp
     src/platform/linux/DefaultFileManager.cpp
     src/platform/linux/DesktopLauncher.cpp
+    src/platform/linux/GlobalHotkey.cpp
     src/platform/linux/InotifyTreeWatcher.cpp
     src/platform/linux/InotifyWatcher.cpp
     src/platform/linux/SingleInstance.cpp
@@ -108,6 +114,7 @@ add_library(miaolan_core STATIC
     src/ui/dialogs/BatchRenameDialog.cpp
     src/ui/dialogs/ConflictDialog.cpp
     src/ui/dialogs/DuplicateFilesDialog.cpp
+    src/ui/dialogs/GlobalHotkeyDialog.cpp
     src/ui/dialogs/ImageViewerDialog.cpp
     src/ui/dialogs/IndexSettingsDialog.cpp
     src/ui/dialogs/LayoutManagerDialog.cpp
@@ -160,9 +167,11 @@ target_include_directories(miaolan_core PUBLIC
     ${LibArchive_INCLUDE_DIRS}
     ${SQLite3_INCLUDE_DIRS}
 )
-target_compile_options(miaolan_core PRIVATE -Wall -Wextra -Wpedantic -Wshadow -Werror)
+target_include_directories(miaolan_core PRIVATE ${XCB_INCLUDE_DIRS})
+target_compile_options(miaolan_core PRIVATE -Wall -Wextra -Wpedantic -Wshadow -Werror ${XCB_CFLAGS_OTHER})
 target_link_libraries(miaolan_core PUBLIC Qt5::Core Qt5::Gui Qt5::Widgets Qt5::Network
                       ${LibArchive_LIBRARIES} ${SQLite3_LIBRARIES})
+target_link_libraries(miaolan_core PRIVATE ${XCB_LIBRARIES})
 
 add_executable(miaolan src/main.cpp)
 target_link_libraries(miaolan PRIVATE miaolan_core)
@@ -226,6 +235,10 @@ if(BUILD_TESTING)
     add_executable(test_sendto tests/unit/test_sendto.cpp)
     target_link_libraries(test_sendto PRIVATE miaolan_core Qt5::Test)
     add_test(NAME sendto COMMAND test_sendto)
+
+    add_executable(test_globalhotkey tests/unit/test_globalhotkey.cpp)
+    target_link_libraries(test_globalhotkey PRIVATE miaolan_core Qt5::Test)
+    add_test(NAME globalhotkey COMMAND test_globalhotkey)
 endif()
 
 include(cmake/MiaolanPackaging.cmake)

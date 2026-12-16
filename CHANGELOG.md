@@ -1,5 +1,14 @@
 # 变更记录
 
+## 1.4.7 — 2026-12-16
+
+- M5 批次 6：全局热键唤起（X11）——新增 `domain::GlobalShortcut` 解析单个组合键为 X11 keysym 与修饰位（支持字母 A–Z、数字 0–9、F1–F24、Space/Tab/Backspace/Return/Enter/Escape/Insert/Delete/Home/End/PageUp/PageDown/方向键/Print/Pause；字母数字等须搭配 Ctrl/Alt/Super，仅 F1–F24 可无修饰；忽略小键盘等非全局修饰位），非法输入区分空序列、多组合键、不支持主键、缺修饰键并给出中文说明
+- 新增 `platform::GlobalHotkey`：经 xcb 连接 X11 显示服务器，按锁定键（CapsLock/NumLock）共 4 种修饰组合抓取 root 窗口按键，任一被抓取即判定被其他程序占用并回滚；通过 `QSocketNotifier` 监听按键事件发出 `activated()`；析构/重注册时释放抓取
+- 新增 `commands::GlobalHotkeyController`：读写 `settings.json` 的 `globalHotkey` 键（PortableText，空串 = 禁用）；设置/清除前校验并尝试注册，注册失败或写盘失败时恢复原热键与原配置；启动载入时注册失败仅保留配置文本不激活
+- 「工具 → 全局热键…」对话框（录制组合键、应用、清除、当前生效状态提示）；按下全局热键时主窗口还原/显示并置前（`MainWindow::bringToFront`）
+- 构建与打包：CMake 通过 pkg-config 引入 `xcb` 与 `xcb-keysyms`，CI 安装 `libxcb1-dev libxcb-keysyms1-dev`，deb 依赖增加 `libxcb1, libxcb-keysyms1`
+- 新增 `test_globalhotkey` 单测（各主键与修饰符解析、错误分类与错误文案、控制器校验/拒绝不落盘、跨重启载入、非法与非字符串配置忽略；无 X11 显示环境验证注册失败不写配置）
+
 ## 1.4.6 — 2026-12-16
 
 - 修复 `test_sendto` 两处用例预期：含 `%n` 但不含 `%f` 的模板按规则会在末尾追加选中路径（根目录用例改为 `%n=%f`）；成功添加前清空上次失败遗留的错误文本

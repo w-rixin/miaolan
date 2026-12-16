@@ -3,6 +3,7 @@
 #include "commands/AppearanceController.h"
 #include "commands/CommandRegistry.h"
 #include "commands/FindToolsController.h"
+#include "commands/GlobalHotkeyController.h"
 #include "commands/IntegrationController.h"
 #include "commands/LayoutController.h"
 #include "commands/MetadataController.h"
@@ -13,6 +14,7 @@
 #include "commands/WorkspaceController.h"
 #include "domain/LayoutConfig.h"
 #include "infra/Logger.h"
+#include "platform/linux/GlobalHotkey.h"
 #include "services/browse/Favorites.h"
 #include "services/filesystem/ArchiveReader.h"
 #include "services/filesystem/DirectoryLoader.h"
@@ -115,6 +117,9 @@ int Application::run()
     m_layouts = std::make_unique<commands::LayoutController>(m_workspace.get(), m_settings.get());
     m_sendTo = std::make_unique<commands::SendToController>(m_settings.get());
     m_sendTo->load();
+    m_hotkeyGrabber = std::make_unique<platform::GlobalHotkey>();
+    m_globalHotkey = std::make_unique<commands::GlobalHotkeyController>(m_hotkeyGrabber.get(),
+                                                                        m_settings.get());
 
     QString dataBase = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
     if (dataBase.isEmpty()) {
@@ -141,11 +146,17 @@ int Application::run()
     m_window = new ui::MainWindow(m_workspace.get(), m_commands.get(), m_quickSearch.get(),
                                   m_findTools.get(), m_appearance.get(), m_integration.get(),
                                   m_shortcuts.get(), m_toolbarCustom.get(), m_layouts.get(),
-                                  m_sendTo.get());
+                                  m_sendTo.get(), m_globalHotkey.get());
     // 快捷键/工具栏覆盖须在主窗口注册完全部命令后载入：命令表补齐后校验才完整。
     m_toolbarCustom->load();
     m_shortcuts->load();
     m_layouts->load();
+    m_globalHotkey->load();
+    connect(m_globalHotkey.get(), &commands::GlobalHotkeyController::activated, this, [this]() {
+        if (m_window) {
+            m_window->bringToFront();
+        }
+    });
     if (!restored.windowGeometry.isEmpty()) {
         m_window->restoreWindowState(
             QByteArray::fromBase64(restored.windowGeometry.toLatin1()));

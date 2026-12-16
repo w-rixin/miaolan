@@ -1,10 +1,12 @@
 #include "ui/mainwindow/MainWindow.h"
 
+#include "commands/GlobalHotkeyController.h"
 #include "commands/IntegrationController.h"
 #include "commands/PaneController.h"
 #include "commands/SendToController.h"
 #include "domain/SendToTarget.h"
 #include "domain/TabState.h"
+#include "ui/dialogs/GlobalHotkeyDialog.h"
 #include "ui/dialogs/SendTargetsDialog.h"
 
 #include <QAction>
@@ -25,6 +27,9 @@ void MainWindow::registerToolsMenu()
     connect(shortcutAction, &QAction::triggered, this, &MainWindow::openShortcutSettings);
     QAction *toolbarAction = toolsMenu->addAction(tr("工具栏设置…"));
     connect(toolbarAction, &QAction::triggered, this, &MainWindow::openToolbarSettings);
+    QAction *hotkeyAction = toolsMenu->addAction(tr("全局热键…"));
+    hotkeyAction->setToolTip(tr("设置全局快捷键，在任意应用下按下即可唤起秒览"));
+    connect(hotkeyAction, &QAction::triggered, this, &MainWindow::openGlobalHotkeyDialog);
     toolsMenu->addSeparator();
 
     m_sendToMenu = toolsMenu->addMenu(tr("发送到(&D)"));
@@ -146,6 +151,26 @@ void MainWindow::openSendTargetsDialog()
     }
     SendTargetsDialog dialog(m_sendTo, this);
     dialog.exec();
+}
+
+void MainWindow::openGlobalHotkeyDialog()
+{
+    if (!m_globalHotkey) {
+        return;
+    }
+    GlobalHotkeyDialog dialog(m_globalHotkey, this);
+    dialog.exec();
+}
+
+void MainWindow::bringToFront()
+{
+    if (isMinimized()) {
+        showNormal();
+    } else {
+        show();
+    }
+    raise();
+    activateWindow();
 }
 
 } // namespace ui
