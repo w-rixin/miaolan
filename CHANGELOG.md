@@ -1,5 +1,9 @@
 # 变更记录
 
+## 1.5.3 — 2026-12-16
+
+- 修复 `test_scripting.cpp` 缺少 `using namespace miaolan::services;` 导致 `DirectoryLoader` 未声明
+
 ## 1.5.2 — 2026-12-16
 
 - M5 批次 8（收尾）：脚本扩展评估——可选编译开关 `MIAOLAN_ENABLE_SCRIPTING`（默认 `OFF`）
