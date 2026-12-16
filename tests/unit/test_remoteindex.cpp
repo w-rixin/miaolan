@@ -392,7 +392,8 @@ void TestRemoteIndex::controllerValidatesRemoteSources()
 
     source.connectionId = connId;
     source.remotePath = QStringLiteral("/a/../b");
-    sources = {source};
+    sources.clear();
+    sources.append(source);
     QVERIFY(!controller.saveRemoteSources(sources, &error));
 
     RemoteIndexSource first;
@@ -401,18 +402,30 @@ void TestRemoteIndex::controllerValidatesRemoteSources()
     RemoteIndexSource nested;
     nested.connectionId = connId;
     nested.remotePath = QStringLiteral("/pub/docs");
-    QVERIFY(!controller.saveRemoteSources({first, nested}, &error));
+    QVector<RemoteIndexSource> pair;
+    pair.append(first);
+    pair.append(nested);
+    QVERIFY(!controller.saveRemoteSources(pair, &error));
     QVERIFY(error.contains(QStringLiteral("包含")));
     RemoteIndexSource root;
     root.connectionId = connId;
     root.remotePath = QStringLiteral("/");
-    QVERIFY(!controller.saveRemoteSources({root, first}, &error));
-    QVERIFY(!controller.saveRemoteSources({first, first}, &error));
+    pair.clear();
+    pair.append(root);
+    pair.append(first);
+    QVERIFY(!controller.saveRemoteSources(pair, &error));
+    pair.clear();
+    pair.append(first);
+    pair.append(first);
+    QVERIFY(!controller.saveRemoteSources(pair, &error));
 
     RemoteIndexSource second;
     second.connectionId = connId;
     second.remotePath = QStringLiteral("/pub2/");
-    QVERIFY2(controller.saveRemoteSources({first, second}, &error), qPrintable(error));
+    pair.clear();
+    pair.append(first);
+    pair.append(second);
+    QVERIFY2(controller.saveRemoteSources(pair, &error), qPrintable(error));
     QCOMPARE(controller.remoteSources().size(), 2);
     QCOMPARE(controller.remoteSources().at(1).remotePath, QStringLiteral("/pub2"));
     const QJsonValue saved = settings.value(QStringLiteral("search/remoteSources"));

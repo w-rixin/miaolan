@@ -19,7 +19,7 @@ constexpr int kMaxRemoteSources = 50;
 
 QString uriOf(const domain::RemoteIndexSource &source)
 {
-    return RemoteIndexer::sourceUri(source.connectionId, source.remotePath);
+    return services::RemoteIndexer::sourceUri(source.connectionId, source.remotePath);
 }
 
 bool sameSource(const domain::RemoteIndexSource &a, const domain::RemoteIndexSource &b)

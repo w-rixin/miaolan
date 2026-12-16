@@ -1,5 +1,10 @@
 # 变更记录
 
+## 1.6.9 — 2026-12-16
+
+- 修复 `QuickSearchControllerRemote.cpp` 未限定 `services::RemoteIndexer` 命名空间导致的编译错误
+- `test_remoteindex.cpp` 改用显式构造 `QVector` 传入远程索引源列表，避免依赖初始化列表隐式转换
+
 ## 1.6.8 — 2026-12-16
 
 - M6 批次 8：远程索引源纳入快速检索（FTP / FTPS / SFTP）
