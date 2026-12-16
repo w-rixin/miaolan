@@ -1,5 +1,14 @@
 # 变更记录
 
+## 1.6.2 — 2026-12-16
+
+- M6 批次 4：远程目录基本操作（新建文件夹、重命名、删除）
+  - `services::RemoteClient` 新增 `makeDirectory` / `renameEntry` / `removeEntry`：经 libcurl QUOTE 命令执行（FTP/FTPS 用 MKD、RNFR+RNTO、DELE、RMD；SFTP 用 mkdir、rename、rm、rmdir），禁止操作远程根目录，路径先规范化并校验
+  - `commands::RemoteController` 新增 `makeRemoteDirectory` / `renameRemoteEntry` / `deleteRemoteEntries`：参数校验失败经 `transferFinished` 异步返回中文错误，实际执行在后台线程，结果汇总成功/失败数量；删除时文件夹只允许空文件夹
+  - `RemoteDialog` 新增「新建文件夹」「重命名」「删除」按钮（重命名限单选、删除支持多选并二次确认），操作完成后刷新当前目录
+  - 新增 `tests/unit/test_remote` 用例 `actionsValidateAndFailFast`：客户端参数校验快速失败、控制器参数校验与错误信号
+  - 代码整理：`RemoteDialogForm.cpp` 承接连接管理槽函数，控制单文件行数
+
 ## 1.6.1 — 2026-12-16
 
 - 修复 `test_remote` 两处断言：超长路径用例改由长段触发（纯 `/` 会先折叠为根路径）；凭据存储按用户名大小写敏感匹配（`Host@User`）

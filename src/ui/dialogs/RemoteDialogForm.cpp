@@ -20,6 +20,96 @@
 namespace miaolan {
 namespace ui {
 
+void RemoteDialog::onConnectionSelected(int row)
+{
+    if (!m_controller || row < 0) {
+        fillForm(nullptr);
+    } else {
+        fillForm(m_controller->findConnection(selectedConnectionId()));
+    }
+    updateActions();
+}
+
+void RemoteDialog::onNewConnection()
+{
+    if (m_connectionList) {
+        m_connectionList->setCurrentRow(-1);
+        m_connectionList->clearSelection();
+    }
+    fillForm(nullptr);
+    if (m_nameEdit) {
+        m_nameEdit->setFocus();
+    }
+    updateActions();
+}
+
+void RemoteDialog::onSaveConnection()
+{
+    if (!m_controller) {
+        return;
+    }
+    const QString editingId = selectedConnectionId();
+    const domain::RemoteConnection connection = formConnection();
+    const bool remember = m_rememberCheck->isChecked();
+    const QString password = m_passwordEdit->text();
+    QString error;
+    const bool ok = editingId.isEmpty()
+                        ? m_controller->addConnection(connection,
+                                                      remember ? password : QString(), &error)
+                        : m_controller->updateConnection(connection, password, remember, &error);
+    if (!ok) {
+        QMessageBox::warning(this, tr("保存连接失败"),
+                             error.isEmpty() ? tr("无法保存远程连接") : error);
+        return;
+    }
+    const QString wantedName = connection.name.trimmed();
+    QString selectId = editingId;
+    if (selectId.isEmpty()) {
+        const QList<domain::RemoteConnection> &connections = m_controller->connections();
+        for (const domain::RemoteConnection &item : connections) {
+            if (item.name == wantedName) {
+                selectId = item.id;
+            }
+        }
+    }
+    reloadConnections(selectId);
+    fillForm(m_controller->findConnection(selectId));
+    setStatus(tr("已保存连接：%1").arg(wantedName));
+}
+
+void RemoteDialog::onDeleteConnection()
+{
+    if (!m_controller) {
+        return;
+    }
+    const QString id = selectedConnectionId();
+    if (id.isEmpty()) {
+        return;
+    }
+    const domain::RemoteConnection *connection = m_controller->findConnection(id);
+    const QString name = connection ? connection->name : id;
+    if (QMessageBox::question(this, tr("删除连接"),
+                              tr("确定删除远程连接「%1」及其保存的密码？").arg(name))
+        != QMessageBox::Yes) {
+        return;
+    }
+    QString error;
+    if (!m_controller->removeConnection(id, &error)) {
+        QMessageBox::warning(this, tr("删除连接失败"),
+                             error.isEmpty() ? tr("无法删除远程连接") : error);
+        return;
+    }
+    if (m_activeConnectionId == id) {
+        m_activeConnectionId.clear();
+        m_currentPath.clear();
+        m_tree->clear();
+        m_pathEdit->setText(QStringLiteral("/"));
+    }
+    reloadConnections();
+    fillForm(nullptr);
+    setStatus(tr("已删除连接：%1").arg(name));
+}
+
 void RemoteDialog::reloadConnections(const QString &selectId)
 {
     if (!m_connectionList) {
@@ -161,6 +251,17 @@ void RemoteDialog::updateActions()
     }
     if (m_uploadButton) {
         m_uploadButton->setEnabled(hasController && browsing && !m_busy);
+    }
+    const int selectedCount = m_tree ? m_tree->selectedItems().size() : 0;
+    const bool canOperate = hasController && browsing && !m_busy;
+    if (m_makeDirButton) {
+        m_makeDirButton->setEnabled(canOperate);
+    }
+    if (m_renameButton) {
+        m_renameButton->setEnabled(canOperate && selectedCount == 1);
+    }
+    if (m_deleteButton) {
+        m_deleteButton->setEnabled(canOperate && selectedCount > 0);
     }
 }
 

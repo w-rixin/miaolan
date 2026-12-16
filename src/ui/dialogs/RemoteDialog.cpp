@@ -124,6 +124,16 @@ void RemoteDialog::buildUi()
     pathRow->addWidget(m_refreshButton);
     rightLayout->addLayout(pathRow);
 
+    auto *opRow = new QHBoxLayout();
+    m_makeDirButton = new QPushButton(tr("新建文件夹"), right);
+    m_renameButton = new QPushButton(tr("重命名"), right);
+    m_deleteButton = new QPushButton(tr("删除"), right);
+    opRow->addWidget(m_makeDirButton);
+    opRow->addWidget(m_renameButton);
+    opRow->addWidget(m_deleteButton);
+    opRow->addStretch(1);
+    rightLayout->addLayout(opRow);
+
     m_tree = new QTreeWidget(right);
     m_tree->setColumnCount(4);
     m_tree->setHeaderLabels(QStringList{tr("名称"), tr("大小"), tr("修改时间"), tr("类型")});
@@ -178,6 +188,9 @@ void RemoteDialog::connectSignals()
     connect(m_tree, &QTreeWidget::itemDoubleClicked, this, &RemoteDialog::onEntryActivated);
     connect(m_downloadButton, &QPushButton::clicked, this, &RemoteDialog::onDownload);
     connect(m_uploadButton, &QPushButton::clicked, this, &RemoteDialog::onUpload);
+    connect(m_makeDirButton, &QPushButton::clicked, this, &RemoteDialog::onMakeDirectory);
+    connect(m_renameButton, &QPushButton::clicked, this, &RemoteDialog::onRename);
+    connect(m_deleteButton, &QPushButton::clicked, this, &RemoteDialog::onDelete);
     connect(m_connectionList, &QListWidget::itemSelectionChanged, this,
             [this]() { updateActions(); });
     connect(m_tree, &QTreeWidget::itemSelectionChanged, this,

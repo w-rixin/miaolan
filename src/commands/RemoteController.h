@@ -48,6 +48,13 @@ public:
                            const QString &localDir);
     quint64 uploadRemote(const QString &connectionId, const QStringList &localPaths,
                          const QString &remoteDir);
+    // 远程目录操作：在 parentDir 下新建文件夹、重命名单个项目、删除文件与（空）文件夹。
+    quint64 makeRemoteDirectory(const QString &connectionId, const QString &parentDir,
+                                const QString &name);
+    quint64 renameRemoteEntry(const QString &connectionId, const QString &remotePath,
+                              const QString &newName);
+    quint64 deleteRemoteEntries(const QString &connectionId, const QStringList &filePaths,
+                                const QStringList &dirPaths);
     bool isBusy() const { return m_pending > 0; }
 
 signals:
@@ -65,6 +72,7 @@ private:
                        QString *error);
     void beginRequest();
     void endRequest();
+    quint64 rejectTransfer(const QString &connectionId, const QString &message);
 
     services::SettingsStore *m_settings = nullptr;
     services::CredentialStore *m_credentials = nullptr;

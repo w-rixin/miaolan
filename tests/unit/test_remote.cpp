@@ -55,6 +55,7 @@ private slots:
     void controllerRollbackOnPersistFailure();
     void parseListing();
     void controllerRequestsFailFast();
+    void actionsValidateAndFailFast();
 };
 
 void TestRemote::protocolAndPaths()
@@ -573,6 +574,106 @@ void TestRemote::controllerRequestsFailFast()
     QCOMPARE(transferSpy.at(0).at(0).toULongLong(), uploadId);
     QCOMPARE(transferSpy.at(0).at(3).toBool(), false);
     QVERIFY(transferSpy.at(0).at(4).toString().contains(QStringLiteral("本地文件不存在")));
+
+    QVERIFY(!controller.isBusy());
+}
+
+void TestRemote::actionsValidateAndFailFast()
+{
+    // 客户端参数校验：不触网即返回中文错误。
+    RemoteConnection broken = makeConnection(QStringLiteral("broken"));
+    broken.host.clear();
+    QString error;
+    QVERIFY(!RemoteClient::makeDirectory(broken, QStringLiteral("/a"), QString(), &error));
+    QVERIFY(error.contains(QStringLiteral("主机")));
+    error.clear();
+    QVERIFY(!RemoteClient::renameEntry(broken, QStringLiteral("/a"), QStringLiteral("/b"), QString(),
+                                       &error));
+    QVERIFY(error.contains(QStringLiteral("主机")));
+    error.clear();
+    QVERIFY(!RemoteClient::removeEntry(broken, QStringLiteral("/a"), false, QString(), &error));
+    QVERIFY(error.contains(QStringLiteral("主机")));
+
+    RemoteConnection ftp = makeConnection(QStringLiteral("ftp"));
+    error.clear();
+    QVERIFY(!RemoteClient::makeDirectory(ftp, QStringLiteral("/"), QString(), &error));
+    QVERIFY(error.contains(QStringLiteral("根目录")));
+    error.clear();
+    QVERIFY(!RemoteClient::makeDirectory(ftp, QStringLiteral("/a/../b"), QString(), &error));
+    QVERIFY(error.contains(QStringLiteral("..")));
+    error.clear();
+    QVERIFY(!RemoteClient::renameEntry(ftp, QStringLiteral("/"), QStringLiteral("/b"), QString(),
+                                       &error));
+    QVERIFY(error.contains(QStringLiteral("根目录")));
+    error.clear();
+    QVERIFY(!RemoteClient::renameEntry(ftp, QStringLiteral("/a"), QStringLiteral("/a"), QString(),
+                                       &error));
+    QVERIFY(error.contains(QStringLiteral("相同")));
+    error.clear();
+    QVERIFY(!RemoteClient::removeEntry(ftp, QStringLiteral("/"), true, QString(), &error));
+    QVERIFY(error.contains(QStringLiteral("根目录")));
+
+    RemoteConnection sftp = makeConnection(QStringLiteral("sftp"));
+    sftp.protocol = RemoteProtocol::Sftp;
+    sftp.username.clear();
+    error.clear();
+    QVERIFY(!RemoteClient::makeDirectory(sftp, QStringLiteral("/a"), QString(), &error));
+    QVERIFY(error.contains(QStringLiteral("用户名")));
+
+    // 控制器参数校验：经 transferFinished 异步报告错误。
+    QTemporaryDir temp;
+    QVERIFY(temp.isValid());
+    SettingsStore settings(temp.path() + QStringLiteral("/cfg"));
+    QVERIFY(settings.open(&error));
+    RemoteController controller(&settings);
+    controller.load();
+    QVERIFY(controller.addConnection(makeConnection(QStringLiteral("站点")), QString(), &error));
+    const QString id = controller.connections().at(0).id;
+    QSignalSpy spy(&controller, &RemoteController::transferFinished);
+
+    const quint64 missingId = controller.makeRemoteDirectory(QStringLiteral("missing"),
+                                                             QStringLiteral("/pub"),
+                                                             QStringLiteral("newdir"));
+    QTRY_COMPARE(spy.count(), 1);
+    QCOMPARE(spy.at(0).at(0).toULongLong(), missingId);
+    QCOMPARE(spy.at(0).at(3).toBool(), false);
+    QVERIFY(spy.at(0).at(4).toString().contains(QStringLiteral("未找到")));
+
+    spy.clear();
+    controller.makeRemoteDirectory(id, QStringLiteral("/pub"), QStringLiteral("../evil"));
+    QTRY_COMPARE(spy.count(), 1);
+    QVERIFY(spy.at(0).at(4).toString().contains(QStringLiteral("文件夹名称无效")));
+
+    spy.clear();
+    controller.makeRemoteDirectory(id, QStringLiteral("/a/../b"), QStringLiteral("ok"));
+    QTRY_COMPARE(spy.count(), 1);
+    QVERIFY(spy.at(0).at(4).toString().contains(QStringLiteral("..")));
+
+    spy.clear();
+    controller.renameRemoteEntry(id, QStringLiteral("/"), QStringLiteral("x"));
+    QTRY_COMPARE(spy.count(), 1);
+    QVERIFY(spy.at(0).at(4).toString().contains(QStringLiteral("根目录")));
+
+    spy.clear();
+    controller.renameRemoteEntry(id, QStringLiteral("/pub/a.txt"), QStringLiteral("a.txt"));
+    QTRY_COMPARE(spy.count(), 1);
+    QVERIFY(spy.at(0).at(4).toString().contains(QStringLiteral("相同")));
+
+    spy.clear();
+    controller.renameRemoteEntry(id, QStringLiteral("/pub/a.txt"), QStringLiteral("bad/name"));
+    QTRY_COMPARE(spy.count(), 1);
+    QVERIFY(spy.at(0).at(4).toString().contains(QStringLiteral("名称无效")));
+
+    spy.clear();
+    controller.deleteRemoteEntries(id, QStringList(), QStringList());
+    QTRY_COMPARE(spy.count(), 1);
+    QVERIFY(spy.at(0).at(4).toString().contains(QStringLiteral("未选择")));
+
+    spy.clear();
+    controller.deleteRemoteEntries(id, QStringList{QStringLiteral("/a.txt")},
+                                   QStringList{QStringLiteral("/")});
+    QTRY_COMPARE(spy.count(), 1);
+    QVERIFY(spy.at(0).at(4).toString().contains(QStringLiteral("根目录")));
 
     QVERIFY(!controller.isBusy());
 }

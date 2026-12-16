@@ -42,6 +42,9 @@ private slots:
     void onEntryActivated(QTreeWidgetItem *item, int column);
     void onDownload();
     void onUpload();
+    void onMakeDirectory();
+    void onRename();
+    void onDelete();
     void onListFinished(quint64 requestId, const QString &connectionId, const QString &remotePath,
                         const QVector<miaolan::domain::RemoteEntry> &entries, bool ok,
                         const QString &error);
@@ -81,6 +84,9 @@ private:
     QPushButton *m_refreshButton = nullptr;
     QPushButton *m_downloadButton = nullptr;
     QPushButton *m_uploadButton = nullptr;
+    QPushButton *m_makeDirButton = nullptr;
+    QPushButton *m_renameButton = nullptr;
+    QPushButton *m_deleteButton = nullptr;
     QPushButton *m_saveButton = nullptr;
     QPushButton *m_deleteButton = nullptr;
     QLabel *m_statusLabel = nullptr;

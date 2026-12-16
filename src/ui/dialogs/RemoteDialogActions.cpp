@@ -5,6 +5,7 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QFileDialog>
+#include <QInputDialog>
 #include <QLineEdit>
 #include <QListWidget>
 #include <QMessageBox>
@@ -14,96 +15,6 @@
 
 namespace miaolan {
 namespace ui {
-
-void RemoteDialog::onConnectionSelected(int row)
-{
-    if (!m_controller || row < 0) {
-        fillForm(nullptr);
-    } else {
-        fillForm(m_controller->findConnection(selectedConnectionId()));
-    }
-    updateActions();
-}
-
-void RemoteDialog::onNewConnection()
-{
-    if (m_connectionList) {
-        m_connectionList->setCurrentRow(-1);
-        m_connectionList->clearSelection();
-    }
-    fillForm(nullptr);
-    if (m_nameEdit) {
-        m_nameEdit->setFocus();
-    }
-    updateActions();
-}
-
-void RemoteDialog::onSaveConnection()
-{
-    if (!m_controller) {
-        return;
-    }
-    const QString editingId = selectedConnectionId();
-    const domain::RemoteConnection connection = formConnection();
-    const bool remember = m_rememberCheck->isChecked();
-    const QString password = m_passwordEdit->text();
-    QString error;
-    const bool ok = editingId.isEmpty()
-                        ? m_controller->addConnection(connection,
-                                                      remember ? password : QString(), &error)
-                        : m_controller->updateConnection(connection, password, remember, &error);
-    if (!ok) {
-        QMessageBox::warning(this, tr("保存连接失败"),
-                             error.isEmpty() ? tr("无法保存远程连接") : error);
-        return;
-    }
-    const QString wantedName = connection.name.trimmed();
-    QString selectId = editingId;
-    if (selectId.isEmpty()) {
-        const QList<domain::RemoteConnection> &connections = m_controller->connections();
-        for (const domain::RemoteConnection &item : connections) {
-            if (item.name == wantedName) {
-                selectId = item.id;
-            }
-        }
-    }
-    reloadConnections(selectId);
-    fillForm(m_controller->findConnection(selectId));
-    setStatus(tr("已保存连接：%1").arg(wantedName));
-}
-
-void RemoteDialog::onDeleteConnection()
-{
-    if (!m_controller) {
-        return;
-    }
-    const QString id = selectedConnectionId();
-    if (id.isEmpty()) {
-        return;
-    }
-    const domain::RemoteConnection *connection = m_controller->findConnection(id);
-    const QString name = connection ? connection->name : id;
-    if (QMessageBox::question(this, tr("删除连接"),
-                              tr("确定删除远程连接「%1」及其保存的密码？").arg(name))
-        != QMessageBox::Yes) {
-        return;
-    }
-    QString error;
-    if (!m_controller->removeConnection(id, &error)) {
-        QMessageBox::warning(this, tr("删除连接失败"),
-                             error.isEmpty() ? tr("无法删除远程连接") : error);
-        return;
-    }
-    if (m_activeConnectionId == id) {
-        m_activeConnectionId.clear();
-        m_currentPath.clear();
-        m_tree->clear();
-        m_pathEdit->setText(QStringLiteral("/"));
-    }
-    reloadConnections();
-    fillForm(nullptr);
-    setStatus(tr("已删除连接：%1").arg(name));
-}
 
 void RemoteDialog::startList(const QString &connectionId, const QString &path)
 {
@@ -215,6 +126,101 @@ void RemoteDialog::onUpload()
     updateActions();
 }
 
+void RemoteDialog::onMakeDirectory()
+{
+    if (!m_controller) {
+        return;
+    }
+    if (m_activeConnectionId.isEmpty() || m_currentPath.isEmpty()) {
+        QMessageBox::information(this, tr("新建文件夹"), tr("请先连接并打开一个远程目录。"));
+        return;
+    }
+    bool ok = false;
+    const QString name =
+        QInputDialog::getText(this, tr("新建远程文件夹"), tr("文件夹名称："), QLineEdit::Normal,
+                              QString(), &ok)
+            .trimmed();
+    if (!ok || name.isEmpty()) {
+        return;
+    }
+    m_pendingTransferId = m_controller->makeRemoteDirectory(m_activeConnectionId, m_currentPath, name);
+    setStatus(tr("正在新建文件夹…"));
+    updateActions();
+}
+
+void RemoteDialog::onRename()
+{
+    if (!m_controller) {
+        return;
+    }
+    if (m_activeConnectionId.isEmpty() || m_currentPath.isEmpty()) {
+        QMessageBox::information(this, tr("重命名"), tr("请先连接并打开一个远程目录。"));
+        return;
+    }
+    const QList<QTreeWidgetItem *> selected = m_tree->selectedItems();
+    if (selected.size() != 1) {
+        QMessageBox::information(this, tr("重命名"), tr("请选择一个要重命名的项目。"));
+        return;
+    }
+    const QString oldName = selected.at(0)->text(0);
+    const QString path = domain::joinRemotePath(m_currentPath, oldName);
+    if (path.isEmpty()) {
+        return;
+    }
+    bool ok = false;
+    const QString newName =
+        QInputDialog::getText(this, tr("重命名远程项目"), tr("新名称："), QLineEdit::Normal,
+                              oldName, &ok)
+            .trimmed();
+    if (!ok || newName.isEmpty() || newName == oldName) {
+        return;
+    }
+    m_pendingTransferId = m_controller->renameRemoteEntry(m_activeConnectionId, path, newName);
+    setStatus(tr("正在重命名…"));
+    updateActions();
+}
+
+void RemoteDialog::onDelete()
+{
+    if (!m_controller) {
+        return;
+    }
+    if (m_activeConnectionId.isEmpty() || m_currentPath.isEmpty()) {
+        QMessageBox::information(this, tr("删除"), tr("请先连接并打开一个远程目录。"));
+        return;
+    }
+    QStringList files;
+    QStringList dirs;
+    const QList<QTreeWidgetItem *> selected = m_tree->selectedItems();
+    for (QTreeWidgetItem *item : selected) {
+        const QString path = domain::joinRemotePath(m_currentPath, item->text(0));
+        if (path.isEmpty()) {
+            continue;
+        }
+        if (item->data(0, Qt::UserRole).toBool()) {
+            dirs.append(path);
+        } else {
+            files.append(path);
+        }
+    }
+    if (files.isEmpty() && dirs.isEmpty()) {
+        QMessageBox::information(this, tr("删除"), tr("请选择要删除的远程项目。"));
+        return;
+    }
+    QString question = tr("确定删除选中的 %1 个远程项目？此操作不可撤销。")
+                           .arg(files.size() + dirs.size());
+    if (!dirs.isEmpty()) {
+        question += tr("\n其中文件夹只能删除空文件夹。");
+    }
+    if (QMessageBox::question(this, tr("删除远程项目"), question) != QMessageBox::Yes) {
+        return;
+    }
+    m_pendingTransferId =
+        m_controller->deleteRemoteEntries(m_activeConnectionId, files, dirs);
+    setStatus(tr("正在删除 %1 项…").arg(files.size() + dirs.size()));
+    updateActions();
+}
+
 void RemoteDialog::onListFinished(quint64 requestId, const QString &connectionId,
                                   const QString &remotePath,
                                   const QVector<domain::RemoteEntry> &entries, bool ok,
@@ -246,9 +252,9 @@ void RemoteDialog::onTransferFinished(quint64 requestId, const QString &connecti
     }
     setStatus(message);
     if (ok) {
-        QMessageBox::information(this, tr("传输完成"), message);
+        QMessageBox::information(this, tr("操作完成"), message);
     } else {
-        QMessageBox::warning(this, tr("传输失败"), error.isEmpty() ? message : error);
+        QMessageBox::warning(this, tr("操作失败"), error.isEmpty() ? message : error);
     }
     if (ok && !m_activeConnectionId.isEmpty() && connectionId == m_activeConnectionId) {
         onRefresh();

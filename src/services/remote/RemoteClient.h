@@ -23,6 +23,16 @@ public:
     static bool upload(const domain::RemoteConnection &connection, const QString &localFilePath,
                        const QString &remotePath, const QString &password,
                        QString *error = nullptr);
+    static bool makeDirectory(const domain::RemoteConnection &connection,
+                              const QString &remotePath, const QString &password,
+                              QString *error = nullptr);
+    static bool renameEntry(const domain::RemoteConnection &connection, const QString &fromPath,
+                            const QString &toPath, const QString &password,
+                            QString *error = nullptr);
+    // 删除单个文件或空目录（目录非空时由服务器拒绝）。
+    static bool removeEntry(const domain::RemoteConnection &connection,
+                            const QString &remotePath, bool isDirectory, const QString &password,
+                            QString *error = nullptr);
 
     // 解析目录列表输出（支持 MLSD 事实行、Unix ls -l、DOS 风格），按 encoding 解码，忽略 . 与 ..。
     static QVector<domain::RemoteEntry> parseListing(const QByteArray &data,
