@@ -708,9 +708,12 @@ void TestRemote::transferRecursion()
         *out = it.value();
         return true;
     };
-    ops.download = [](const RemoteConnection &, const QString &remotePath, const QString &localPath,
-                      const QString &, bool, const RemoteProgressFn &progress, QString *error) {
-        if (remotePath.endsWith(QStringLiteral("b.txt")) || remotePath.endsWith(QStringLiteral("ghost"))) {
+    bool failB = false;
+    ops.download = [&failB](const RemoteConnection &, const QString &remotePath,
+                            const QString &localPath, const QString &, bool,
+                            const RemoteProgressFn &progress, QString *error) {
+        if ((failB && remotePath.endsWith(QStringLiteral("b.txt")))
+            || remotePath.endsWith(QStringLiteral("ghost"))) {
             if (error) {
                 *error = QStringLiteral("下载失败项：%1").arg(remotePath);
             }
@@ -815,8 +818,10 @@ void TestRemote::transferRecursion()
     RemoteTransferReport failReport;
     const QString outDir2 = temp.path() + QStringLiteral("/out2");
     QVERIFY(QDir().mkpath(outDir2));
+    failB = true;
     QVERIFY(!RemoteTransfer::download(conn, QString(), QStringLiteral("/docs"), outDir2, true,
                                       progress, &failReport, ops));
+    failB = false;
     QCOMPARE(failReport.files, 1);
     QCOMPARE(failReport.failed, 1);
     QVERIFY(failReport.firstError.contains(QStringLiteral("b.txt")));
