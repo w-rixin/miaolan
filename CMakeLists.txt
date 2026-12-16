@@ -143,6 +143,7 @@ add_library(miaolan_core STATIC
     src/services/search/SearchService.cpp
     src/services/search/SearchServiceRemote.cpp
     src/services/search/SearchServiceContent.cpp
+    src/services/search/SearchServiceLifecycle.cpp
     src/services/remote/CredentialStore.cpp
     src/services/remote/RemoteClient.cpp
     src/services/remote/RemoteClientOps.cpp
