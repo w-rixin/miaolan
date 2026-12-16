@@ -12,6 +12,7 @@ namespace preview {
 domain::PreviewData makeTextPreview(const QString &path);
 domain::PreviewData makeImagePreview(const QString &path);
 domain::PreviewData makeDocumentPreview(const QString &path, const QString &suffix);
+domain::PreviewData makePdfPreview(const QString &path);
 domain::PreviewData makeArchivePreview(const QString &path);
 // 压缩包伪路径 archive:<包>!/<条目> 的只读预览（包内文本/图片，或子目录提示）。
 domain::PreviewData makeArchiveEntryPreview(const QString &pseudoPath);

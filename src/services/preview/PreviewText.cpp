@@ -3,6 +3,7 @@
 #include "infra/PathUtils.h"
 #include "infra/TextCodec.h"
 #include "services/filesystem/ArchiveReader.h"
+#include "services/preview/WordDocText.h"
 
 #include <QFile>
 #include <QProcess>
@@ -59,7 +60,7 @@ QString xmlToText(const QByteArray &xml)
 }
 
 bool runTool(const QString &program, const QStringList &arguments, QString *output,
-             QString *error)
+             QString *error, int timeoutMs = 6000)
 {
     QProcess process;
     process.start(program, arguments);
@@ -67,7 +68,7 @@ bool runTool(const QString &program, const QStringList &arguments, QString *outp
         *error = QStringLiteral("无法启动 %1").arg(program);
         return false;
     }
-    if (!process.waitForFinished(6000)) {
+    if (!process.waitForFinished(timeoutMs)) {
         process.kill();
         process.waitForFinished(500);
         *error = QStringLiteral("%1 处理超时").arg(program);
@@ -155,9 +156,33 @@ domain::PreviewData officePreview(const QString &path, const QString &suffix)
     return data;
 }
 
+bool readFileLimited(const QString &path, qint64 limit, QByteArray *data)
+{
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly) || file.size() > limit) {
+        return false;
+    }
+    *data = file.readAll();
+    return true;
+}
+
 domain::PreviewData legacyOfficePreview(const QString &path, const QString &suffix)
 {
     const QString title = path::displayName(path);
+    // 旧版 Word（.doc）优先使用内置解析，无需安装 antiword。
+    if (suffix == QStringLiteral("doc")) {
+        QByteArray data;
+        QString text;
+        QString error;
+        if (readFileLimited(path, 64 * 1024 * 1024, &data)
+            && extractLegacyDocText(data, &text, &error)) {
+            domain::PreviewData parsed;
+            parsed.kind = domain::PreviewKind::Text;
+            parsed.title = title;
+            parsed.text = truncateText(text);
+            return parsed;
+        }
+    }
     QString tool;
     if (suffix == QStringLiteral("doc")) {
         tool = QStringLiteral("antiword");
@@ -171,6 +196,10 @@ domain::PreviewData legacyOfficePreview(const QString &path, const QString &suff
         program = QStandardPaths::findExecutable(QStringLiteral("catdoc"));
     }
     if (program.isEmpty()) {
+        if (suffix == QStringLiteral("doc")) {
+            return unsupported(
+                title, QStringLiteral("无法解析该旧版 Word 文档（安装 antiword 可增强兼容性）"));
+        }
         return unsupported(title, QStringLiteral("预览旧版 Office 文件需安装 %1（可选组件）")
                                       .arg(tool));
     }
@@ -224,27 +253,7 @@ domain::PreviewData makeDocumentPreview(const QString &path, const QString &suff
 {
     const QString title = path::displayName(path);
     if (suffix == QStringLiteral("pdf")) {
-        const QString program = QStandardPaths::findExecutable(QStringLiteral("pdftotext"));
-        if (program.isEmpty()) {
-            return unsupported(title, QStringLiteral("未安装 pdftotext（poppler-utils），无法预览 PDF"));
-        }
-        QString output;
-        QString error;
-        if (!runTool(program,
-                     QStringList{QStringLiteral("-f"), QStringLiteral("1"), QStringLiteral("-l"),
-                                 QStringLiteral("5"), QStringLiteral("-layout"), path,
-                                 QStringLiteral("-")},
-                     &output, &error)) {
-            return unsupported(title, QStringLiteral("PDF 文本提取失败：%1").arg(error));
-        }
-        domain::PreviewData data;
-        data.kind = domain::PreviewKind::Text;
-        data.title = title;
-        data.text = truncateText(output);
-        if (data.text.trimmed().isEmpty()) {
-            data.message = QStringLiteral("未提取到文本（可能是扫描件）");
-        }
-        return data;
+        return makePdfPreview(path);
     }
     if (suffix == QStringLiteral("docx") || suffix == QStringLiteral("xlsx")
         || suffix == QStringLiteral("pptx") || suffix == QStringLiteral("odt")

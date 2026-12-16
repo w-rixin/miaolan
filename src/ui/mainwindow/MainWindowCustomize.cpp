@@ -8,7 +8,9 @@
 
 #include <QAction>
 #include <QHBoxLayout>
+#include <QIcon>
 #include <QMenuBar>
+#include <QStyle>
 #include <QToolButton>
 #include <QToolBar>
 #include <QtAlgorithms>
@@ -37,6 +39,21 @@ void MainWindow::registerMenuBarCorner()
     addButton(m_dualAction);
     addButton(m_treeAction);
     addButton(m_hiddenAction);
+    if (m_previewAction) {
+        auto *previewButton = new QToolButton(corner);
+        QIcon icon = QIcon::fromTheme(QStringLiteral("document-preview"));
+        if (icon.isNull()) {
+            icon = style()->standardIcon(QStyle::SP_FileDialogContentsView);
+        }
+        m_previewAction->setIcon(icon);
+        previewButton->setDefaultAction(m_previewAction);
+        previewButton->setObjectName(QStringLiteral("menuBarCornerButton"));
+        previewButton->setAutoRaise(true);
+        previewButton->setToolButtonStyle(Qt::ToolButtonIconOnly);
+        previewButton->setFixedHeight(kBarHeight);
+        previewButton->setFocusPolicy(Qt::NoFocus);
+        layout->addWidget(previewButton);
+    }
     menuBar()->setCornerWidget(corner, Qt::TopRightCorner);
 }
 

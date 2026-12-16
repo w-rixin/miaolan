@@ -1,5 +1,15 @@
 # 变更记录
 
+## 2.0.2 — 2026-12-16
+
+- 旧版 Word（.doc）内置预览，无需安装 antiword
+  - 新增 `services/preview/CompoundFile`（OLE2 复合文档只读解析：FAT/DIFAT/迷你流/目录流）
+  - 新增 `services/preview/WordDocText`（解析 FIB/CLX 文本分片，支持 UTF-16 与压缩 cp1252 文本、过滤域代码、控制符转换行）
+  - `legacyOfficePreview` 对 `.doc` 优先走内置解析，失败时再回退 antiword/catdoc
+  - `test_preview` 新增 `legacyDocPreview`（合成复合文档 + WordDocument/1Table 流验证正文提取）
+- PDF 预览增强：优先渲染首页为图片（依次尝试 `pdftoppm` / `mutool` / `gs`，显示「仅预览第 1 页（共 N 页）」），无渲染器时回退 `pdftotext` / `mutool draw -F txt` 文本预览；新增 `services/preview/PreviewPdf.cpp`
+- 顶部菜单栏右侧按钮组增加「预览面板」图标按钮（主题图标 `document-preview`，缺失回退标准图标），与视图菜单中的开关状态同步
+
 ## 1.9.9 — 2026-12-16
 
 - 构建修复：`DirectoryLoader.cpp` 补 `<unistd.h>`（`::close` 声明），恢复 x86_64 与 arm64 编译

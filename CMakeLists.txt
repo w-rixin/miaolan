@@ -125,11 +125,14 @@ add_library(miaolan_core STATIC
     src/services/operations/OperationWorkerAux.cpp
     src/services/operations/OperationWorkerExtract.cpp
     src/services/operations/OperationWorkerRename.cpp
+    src/services/preview/CompoundFile.cpp
     src/services/preview/PreviewArchive.cpp
     src/services/preview/PreviewMedia.cpp
+    src/services/preview/PreviewPdf.cpp
     src/services/preview/PreviewService.cpp
     src/services/preview/PreviewText.cpp
     src/services/preview/ThumbnailCache.cpp
+    src/services/preview/WordDocText.cpp
     src/services/rename/RenamePlan.cpp
     src/services/search/DuplicateFinder.cpp
     src/services/search/ContentIndexer.cpp

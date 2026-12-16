@@ -4,6 +4,7 @@
 #include "services/filesystem/ArchiveReader.h"
 #include "services/preview/PreviewService.h"
 #include "services/preview/ThumbnailCache.h"
+#include "services/preview/WordDocText.h"
 
 #include <QColor>
 #include <functional>
@@ -105,6 +106,102 @@ bool writeBytes(const QString &filePath, const QByteArray &content)
     return file.write(content) == content.size();
 }
 
+void putLE16(QByteArray &out, int offset, quint16 value)
+{
+    out[offset] = static_cast<char>(value & 0xFF);
+    out[offset + 1] = static_cast<char>((value >> 8) & 0xFF);
+}
+
+void putLE32(QByteArray &out, int offset, quint32 value)
+{
+    for (int index = 0; index < 4; ++index) {
+        out[offset + index] = static_cast<char>((value >> (index * 8)) & 0xFF);
+    }
+}
+
+void putDirEntry(QByteArray &dir, int index, const QString &name, int type, quint32 start,
+                 quint32 size)
+{
+    const int base = index * 128;
+    const int chars = name.size();
+    for (int pos = 0; pos < chars; ++pos) {
+        putLE16(dir, base + pos * 2, name.at(pos).unicode());
+    }
+    putLE16(dir, base + 0x40, static_cast<quint16>((chars + 1) * 2));
+    dir[base + 0x42] = static_cast<char>(type);
+    putLE32(dir, base + 0x74, start);
+    putLE32(dir, base + 0x78, size);
+}
+
+// 构造最小 OLE2 复合文档（major 3、512 字节扇区、miniCutoff=0 全部走 FAT），
+// WordDocument 流含两段正文：「中文\r」（UTF-16）与「Hi」（压缩 ASCII）。
+QByteArray makeLegacyDocBytes()
+{
+    QByteArray word(0x320, '\0');
+    putLE16(word, 0x00, 0xA5EC);
+    putLE16(word, 0x02, 0x00C1);
+    putLE16(word, 0x0A, 0x0200); // fWhichTblStm=1 → 1Table
+    putLE32(word, 0x4C, 5);      // ccpText
+    putLE16(word, 0x300, 0x4E2D);
+    putLE16(word, 0x302, 0x6587);
+    putLE16(word, 0x304, 0x000D);
+    word[0x310] = 'H';
+    word[0x311] = 'i';
+
+    QByteArray table;
+    table.append(static_cast<char>(0x02));
+    appendLE32(table, 28);
+    appendLE32(table, 0);
+    appendLE32(table, 3);
+    appendLE32(table, 5);
+    appendLE16(table, 0);
+    appendLE32(table, 0x300);
+    appendLE16(table, 0);
+    appendLE16(table, 0);
+    appendLE32(table, 0x40000000u | (0x310u * 2));
+    appendLE16(table, 0);
+    putLE32(word, 0x1A2, 0);
+    putLE32(word, 0x1A6, static_cast<quint32>(table.size()));
+
+    QByteArray fat(512, static_cast<char>(0xFF));
+    putLE32(fat, 0, 0xFFFFFFFDu);
+    putLE32(fat, 4, 0xFFFFFFFEu);
+    putLE32(fat, 8, 3);
+    putLE32(fat, 12, 0xFFFFFFFEu);
+    putLE32(fat, 16, 0xFFFFFFFEu);
+
+    QByteArray dir(512, '\0');
+    putDirEntry(dir, 0, QStringLiteral("Root Entry"), 5, 0xFFFFFFFEu, 0);
+    putDirEntry(dir, 1, QStringLiteral("WordDocument"), 2, 2, static_cast<quint32>(word.size()));
+    putDirEntry(dir, 2, QStringLiteral("1Table"), 2, 4, static_cast<quint32>(table.size()));
+
+    QByteArray header(512, '\0');
+    const unsigned char magic[8] = {0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1};
+    for (int index = 0; index < 8; ++index) {
+        header[index] = static_cast<char>(magic[index]);
+    }
+    putLE16(header, 0x18, 0x003E);
+    putLE16(header, 0x1A, 3);
+    putLE16(header, 0x1C, 0xFFFE);
+    putLE16(header, 0x1E, 9);
+    putLE16(header, 0x20, 6);
+    putLE32(header, 0x2C, 1);
+    putLE32(header, 0x30, 1);
+    putLE32(header, 0x38, 0);
+    putLE32(header, 0x3C, 0xFFFFFFFEu);
+    putLE32(header, 0x44, 0xFFFFFFFEu);
+    putLE32(header, 0x4C, 0);
+    for (int index = 1; index < 109; ++index) {
+        putLE32(header, 0x4C + index * 4, 0xFFFFFFFFu);
+    }
+
+    QByteArray file = header + fat + dir;
+    QByteArray wordPadded = word.left(512) + word.mid(512).left(512).leftJustified(512, '\0');
+    QByteArray tablePadded = table.leftJustified(512, '\0');
+    file += wordPadded + tablePadded;
+    return file;
+}
+
 } // namespace
 
 class TestPreview : public QObject
@@ -119,6 +216,7 @@ private slots:
     void archiveRejectsTraversal();
     void thumbnailCacheHitAndEvict();
     void previewBuilders();
+    void legacyDocPreview();
     void previewControllerKeepsLatest();
 
 private:
@@ -267,6 +365,21 @@ void TestPreview::previewBuilders()
     QVERIFY(writeBytes(binaryPath, binary));
     PreviewData binaryData = PreviewService::buildPreview(binaryPath);
     QCOMPARE(static_cast<int>(binaryData.kind), static_cast<int>(PreviewKind::Unsupported));
+}
+
+void TestPreview::legacyDocPreview()
+{
+    const QByteArray docBytes = makeLegacyDocBytes();
+    QString text;
+    QString error;
+    QVERIFY2(extractLegacyDocText(docBytes, &text, &error), qPrintable(error));
+    QCOMPARE(text, QStringLiteral("中文\nHi"));
+
+    const QString docPath = m_root + QStringLiteral("/legacy.doc");
+    QVERIFY(writeBytes(docPath, docBytes));
+    const PreviewData data = PreviewService::buildPreview(docPath);
+    QCOMPARE(static_cast<int>(data.kind), static_cast<int>(PreviewKind::Text));
+    QCOMPARE(data.text, QStringLiteral("中文\nHi"));
 }
 
 void TestPreview::previewControllerKeepsLatest()
