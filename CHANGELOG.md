@@ -1,5 +1,9 @@
 # 变更记录
 
+## 2.2.1 — 2026-12-16
+
+- 构建修复：`MainWindowTools.cpp` 补 `ui/mainwindow/FlatMenuBar.h`（调用 `FlatMenuBar::addMenu` 需完整类型）
+
 ## 2.2.0 — 2026-12-16
 
 - 真机反馈修正（侧栏布局、边界线颜色、菜单平铺）

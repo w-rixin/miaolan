@@ -1,4 +1,5 @@
 #include "ui/mainwindow/MainWindow.h"
+#include "ui/mainwindow/FlatMenuBar.h"
 
 #include "commands/FileTypeController.h"
 #include "commands/GlobalHotkeyController.h"
@@ -22,7 +23,6 @@
 #include <QAction>
 #include <QFileDialog>
 #include <QMenu>
-#include <QMenuBar>
 #include <QMessageBox>
 #include <QSignalBlocker>
 
