@@ -1,6 +1,7 @@
 #include "ui/fileview/FileView.h"
 
 #include "ui/fileview/FileItemDelegate.h"
+#include "ui/fileview/IconGridDelegate.h"
 
 #include <QAbstractItemView>
 #include <QAction>
@@ -60,15 +61,16 @@ FileView::FileView(QWidget *parent)
     m_icons->setModel(m_model);
     m_icons->setViewMode(QListView::IconMode);
     m_icons->setIconSize(QSize(48, 48));
-    m_icons->setGridSize(QSize(96, 86));
+    // 大图标固定网格 + 自绘委托（最多两行居中文件名），不再依赖 QListView 图标模式的默认文字排版。
+    m_icons->setGridSize(IconGridDelegate::cellSize());
+    m_icons->setItemDelegate(new IconGridDelegate(m_icons));
     m_icons->setResizeMode(QListView::Adjust);
     m_icons->setMovement(QListView::Static);
     m_icons->setUniformItemSizes(true);
-    m_icons->setWordWrap(true);
-    m_icons->setSpacing(4);
+    m_icons->setSpacing(0);
+    m_icons->viewport()->setAttribute(Qt::WA_Hover, true);
     m_icons->setEditTriggers(QAbstractItemView::NoEditTriggers);
     m_icons->setSelectionMode(QAbstractItemView::ExtendedSelection);
-    m_icons->setTextElideMode(Qt::ElideMiddle);
     connect(m_icons, &QListView::doubleClicked, this, &FileView::onIconsDoubleClicked);
     m_icons->setDragEnabled(true);
     m_icons->setDragDropMode(QAbstractItemView::DragDrop);

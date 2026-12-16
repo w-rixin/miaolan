@@ -202,6 +202,7 @@ add_library(miaolan_core STATIC
     src/ui/fileview/FileListModelMeta.cpp
     src/ui/fileview/FileView.cpp
     src/ui/fileview/FileViewInteraction.cpp
+    src/ui/fileview/IconGridDelegate.cpp
     src/ui/fileview/IconProvider.cpp
     src/ui/fileview/MetadataVisuals.cpp
     src/ui/mainwindow/MainWindow.cpp
