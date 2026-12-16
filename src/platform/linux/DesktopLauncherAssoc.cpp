@@ -140,10 +140,11 @@ QStringList mimeNamesFor(const QString &path)
         return names;
     }
     names.append(type.name());
-    const QList<QMimeType> ancestors = type.allAncestors();
-    for (const QMimeType &ancestor : ancestors) {
-        if (ancestor.isValid() && !names.contains(ancestor.name())) {
-            names.append(ancestor.name());
+    // Qt 5.12 的 allAncestors() 返回字符串列表（Qt 6 才改为 QMimeType 列表）。
+    const QStringList ancestors = type.allAncestors();
+    for (const QString &ancestor : ancestors) {
+        if (!ancestor.isEmpty() && !names.contains(ancestor)) {
+            names.append(ancestor);
         }
     }
     return names;

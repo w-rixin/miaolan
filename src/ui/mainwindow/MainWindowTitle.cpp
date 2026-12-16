@@ -31,6 +31,7 @@ void MainWindow::resizeEvent(QResizeEvent *event)
     QMainWindow::resizeEvent(event);
     if (m_sizeGrip) {
         m_sizeGrip->move(width() - m_sizeGrip->width(), height() - m_sizeGrip->height());
+        m_sizeGrip->raise();
     }
 }
 
