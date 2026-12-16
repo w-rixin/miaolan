@@ -1,5 +1,6 @@
 #pragma once
 
+#include "domain/AttributeChanges.h"
 #include "domain/EntryProperties.h"
 #include "domain/FileOperation.h"
 #include "domain/Rename.h"
@@ -74,6 +75,10 @@ public:
     QList<AppChoice> applications() const;
     bool openWith(const QString &path, const QString &exec, QString *error) const;
     static domain::EntryProperties inspect(const QString &path);
+    // 批量修改本地项目属性（权限/所有者/属组/修改时间）；压缩包内项目只读拒绝。
+    static bool applyAttributes(const QStringList &paths, const domain::AttributeChanges &changes,
+                                int *succeeded, int *failed, QString *firstError,
+                                QString *error = nullptr);
 
     // 操作队列（进度/冲突/撤销）
     bool isBusy() const;

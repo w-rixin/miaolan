@@ -42,6 +42,7 @@ add_library(miaolan_core STATIC
     src/commands/AppearanceController.cpp
     src/commands/CommandRegistry.cpp
     src/commands/FileActions.cpp
+    src/commands/FileActionsAttributes.cpp
     src/commands/FileActionsArchive.cpp
     src/commands/FileTypeController.cpp
     src/commands/FindToolsController.cpp
@@ -67,6 +68,7 @@ add_library(miaolan_core STATIC
     src/commands/ToolbarController.cpp
     src/commands/WorkspaceController.cpp
     src/commands/WorkspaceControllerLayout.cpp
+    src/domain/AttributeChanges.cpp
     src/domain/FileTypeRule.cpp
     src/domain/FileTypes.cpp
     src/domain/GlobalShortcut.cpp
@@ -104,6 +106,7 @@ add_library(miaolan_core STATIC
     src/services/filesystem/ArchiveReader.cpp
     src/services/filesystem/ArchiveReaderExtract.cpp
     src/services/filesystem/ArchiveReaderSupport.cpp
+    src/services/filesystem/AttributeEditor.cpp
     src/services/filesystem/DirectoryLoader.cpp
     src/services/filesystem/EntryInspector.cpp
     src/services/metadata/MetadataStore.cpp
@@ -148,6 +151,7 @@ add_library(miaolan_core STATIC
     src/ui/dialogs/MetadataDialog.cpp
     src/ui/dialogs/OpenWithDialog.cpp
     src/ui/dialogs/PropertiesDialog.cpp
+    src/ui/dialogs/PropertiesDialogEdit.cpp
     src/ui/dialogs/RemoteDialog.cpp
     src/ui/dialogs/RemoteDialogForm.cpp
     src/ui/dialogs/RemoteDialogActions.cpp
@@ -298,6 +302,10 @@ if(BUILD_TESTING)
     add_executable(test_remote tests/unit/test_remote.cpp)
     target_link_libraries(test_remote PRIVATE miaolan_core Qt5::Test)
     add_test(NAME remote COMMAND test_remote)
+
+    add_executable(test_attributes tests/unit/test_attributes.cpp)
+    target_link_libraries(test_attributes PRIVATE miaolan_core Qt5::Test)
+    add_test(NAME attributes COMMAND test_attributes)
 endif()
 
 include(cmake/MiaolanPackaging.cmake)

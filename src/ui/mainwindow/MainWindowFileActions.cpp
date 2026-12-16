@@ -216,7 +216,9 @@ void MainWindow::showPropertiesAction()
         items.append(commands::FileActions::inspect(item));
     }
     PropertiesDialog dialog(items, this);
-    dialog.exec();
+    if (dialog.exec() == QDialog::Accepted) {
+        refreshPanesForFileTypes();
+    }
 }
 
 void MainWindow::newFolderAction()

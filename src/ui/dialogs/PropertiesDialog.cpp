@@ -4,6 +4,7 @@
 #include "infra/PathUtils.h"
 
 #include <QDialogButtonBox>
+#include <QPushButton>
 #include <QFormLayout>
 #include <QLabel>
 #include <QStringList>
@@ -42,8 +43,9 @@ PropertiesDialog::PropertiesDialog(const QList<domain::EntryProperties> &items, 
     : QDialog(parent)
 {
     setWindowTitle(items.size() == 1 ? tr("属性") : tr("属性（%1 个项目）").arg(items.size()));
+    m_items = items;
     setModal(true);
-    resize(460, 320);
+    resize(560, 520);
 
     auto *root = new QVBoxLayout(this);
     auto *form = new QFormLayout();
@@ -93,8 +95,23 @@ PropertiesDialog::PropertiesDialog(const QList<domain::EntryProperties> &items, 
         addRow(tr("包含："), names.join(QStringLiteral("、")));
     }
 
+    bool anyExists = false;
+    for (const domain::EntryProperties &item : items) {
+        if (item.exists) {
+            anyExists = true;
+            break;
+        }
+    }
+    if (anyExists) {
+        buildEditor(root);
+    }
+
     root->addStretch();
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close, this);
+    if (anyExists) {
+        QPushButton *applyButton = buttons->addButton(tr("应用"), QDialogButtonBox::ApplyRole);
+        connect(applyButton, &QPushButton::clicked, this, &PropertiesDialog::applyChanges);
+    }
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
     root->addWidget(buttons);
 }
