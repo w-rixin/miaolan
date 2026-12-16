@@ -1,5 +1,9 @@
 # 变更记录
 
+## 1.7.1 — 2026-12-16
+
+- 修正 `test_remoteindex.cpp` 子目录读取失败用例：传入默认排除规则，使期望条目与非排除场景一致
+
 ## 1.7.0 — 2026-12-16
 
 - 修复 `RemoteIndexer::apply` 调用了不存在的 `IndexStore::deleteEntryPath`，改为 `deleteEntryByPath`

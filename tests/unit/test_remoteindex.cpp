@@ -214,7 +214,8 @@ void TestRemoteIndex::scanReportsFailuresAndCancel()
     FakeServer partial = fullServer();
     partial.failPath = QStringLiteral("/docs");
     const RemoteScanReport report = RemoteIndexer::scan(
-        connection, QString(), QStringLiteral("/"), QStringList(), &cancel, partial.lister());
+        connection, QString(), QStringLiteral("/"), LocalScanner::defaultExcludes(), &cancel,
+        partial.lister());
     QVERIFY(report.error.isEmpty());
     QCOMPARE(report.failedDirs, 1);
     QCOMPARE(entryNames(report.entries),
