@@ -53,10 +53,18 @@ quint64 OperationEngine::enqueue(const OperationTask &rawTask)
 
 quint64 OperationEngine::copy(const QStringList &sources, const QString &destDir)
 {
+    return copy(sources, destDir, domain::ConflictChoice::Ask);
+}
+
+quint64 OperationEngine::copy(const QStringList &sources, const QString &destDir,
+                              domain::ConflictChoice conflictPolicy)
+{
     OperationTask task;
     task.kind = domain::OpKind::Copy;
     task.sources = cleanedPaths(sources);
     task.destination = path::clean(destDir);
+    task.conflictPolicy =
+        domain::isResolvedChoice(conflictPolicy) ? conflictPolicy : domain::ConflictChoice::Ask;
     return enqueue(task);
 }
 

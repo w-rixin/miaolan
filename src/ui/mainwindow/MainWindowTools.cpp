@@ -6,6 +6,7 @@
 #include "commands/PaneController.h"
 #include "commands/ScriptController.h"
 #include "commands/SendToController.h"
+#include "commands/SyncController.h"
 #include "commands/WorkspaceController.h"
 #include "domain/SendToTarget.h"
 #include "domain/TabState.h"
@@ -13,6 +14,7 @@
 #include "ui/dialogs/GlobalHotkeyDialog.h"
 #include "ui/dialogs/ScriptDialog.h"
 #include "ui/dialogs/SendTargetsDialog.h"
+#include "ui/dialogs/SyncDialog.h"
 
 #include <QAction>
 #include <QFileDialog>
@@ -44,6 +46,9 @@ void MainWindow::registerToolsMenu()
     QAction *scriptAction = toolsMenu->addAction(tr("运行脚本…"));
     scriptAction->setToolTip(tr("用 JavaScript 脚本调用命令（需以 MIAOLAN_ENABLE_SCRIPTING 编译启用）"));
     connect(scriptAction, &QAction::triggered, this, &MainWindow::openScriptDialog);
+    QAction *syncAction = toolsMenu->addAction(tr("双栏同步…"));
+    syncAction->setToolTip(tr("比较左右面板当前目录的差异，勾选后同步复制"));
+    connect(syncAction, &QAction::triggered, this, &MainWindow::openSyncDialog);
     toolsMenu->addSeparator();
 
     m_sendToMenu = toolsMenu->addMenu(tr("发送到(&D)"));
@@ -215,6 +220,24 @@ void MainWindow::bringToFront()
     }
     raise();
     activateWindow();
+}
+
+
+void MainWindow::openSyncDialog()
+{
+    if (!m_sync || !m_workspace) {
+        return;
+    }
+    commands::PaneController *left = m_workspace->pane(0);
+    commands::PaneController *right = m_workspace->pane(1);
+    if (!m_workspace->dualPane() || !left || !right || left->currentTab().path.isEmpty()
+        || right->currentTab().path.isEmpty()) {
+        QMessageBox::information(this, tr("双栏同步"),
+                                 tr("请先切换到双栏模式，并在左右面板各打开一个目录。"));
+        return;
+    }
+    SyncDialog dialog(m_sync, left->currentTab().path, right->currentTab().path, this);
+    dialog.exec();
 }
 
 } // namespace ui

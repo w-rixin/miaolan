@@ -181,7 +181,10 @@ void OperationEngine::runTransfer(const OperationTask &task, EngineControl &cont
                 return;
             }
         } else if (fileops::pathExists(target)) {
-            const domain::ConflictChoice choice = askConflict(control, task.id, source, target);
+            const domain::ConflictChoice choice =
+                task.conflictPolicy == domain::ConflictChoice::Ask
+                    ? askConflict(control, task.id, source, target)
+                    : task.conflictPolicy;
             if (control.cancel.load()) {
                 outcome.cancelled = true;
                 outcome.error = QStringLiteral("已取消");

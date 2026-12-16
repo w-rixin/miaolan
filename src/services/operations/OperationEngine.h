@@ -37,6 +37,8 @@ struct OperationTask {
     QString newName;
     QStringList newNames; // BatchRename：与 sources 一一对应的新名称
     UndoRecord undoRecord;
+    // 目标已存在时的预设处理策略；Ask 表示交给 UI 弹窗决定（同步等批量场景可预设为 Overwrite）。
+    domain::ConflictChoice conflictPolicy = domain::ConflictChoice::Ask;
 };
 
 struct TaskOutcome {
@@ -71,6 +73,8 @@ public:
     ~OperationEngine() override;
 
     quint64 copy(const QStringList &sources, const QString &destDir);
+    quint64 copy(const QStringList &sources, const QString &destDir,
+                 domain::ConflictChoice conflictPolicy);
     quint64 move(const QStringList &sources, const QString &destDir);
     quint64 renameEntry(const QString &sourcePath, const QString &newName);
     quint64 trash(const QStringList &paths);

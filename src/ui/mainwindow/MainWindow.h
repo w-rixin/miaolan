@@ -31,6 +31,7 @@ class QuickSearchController;
 class ScriptController;
 class SendToController;
 class ShortcutController;
+class SyncController;
 class ToolbarController;
 class WorkspaceController;
 }
@@ -58,7 +59,7 @@ public:
                commands::LayoutController *layouts, commands::SendToController *sendTo,
                commands::GlobalHotkeyController *globalHotkey,
                commands::FileTypeController *fileTypes, commands::ScriptController *script,
-               QWidget *parent = nullptr);
+               commands::SyncController *sync, QWidget *parent = nullptr);
 
     // 唤起到前台：最小化则还原，隐藏则显示，并置前激活。
     void bringToFront();
@@ -115,6 +116,7 @@ private:
     void openGlobalHotkeyDialog();
     void openFileTypeSettings();
     void openScriptDialog();
+    void openSyncDialog();
     void refreshPanesForFileTypes();
     void showRecursiveFind();
     void showDuplicateFind();
@@ -150,6 +152,7 @@ private:
     commands::GlobalHotkeyController *m_globalHotkey = nullptr;
     commands::FileTypeController *m_fileTypes = nullptr;
     commands::ScriptController *m_script = nullptr;
+    commands::SyncController *m_sync = nullptr;
     QHash<QString, QAction *> m_commandActions;
     QList<QAction *> m_toolBarSeparators;
     QToolBar *m_toolBar = nullptr;

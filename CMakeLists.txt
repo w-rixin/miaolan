@@ -54,6 +54,7 @@ add_library(miaolan_core STATIC
     src/commands/PreviewController.cpp
     src/commands/QuickSearchController.cpp
     src/commands/ScriptController.cpp
+    src/commands/SyncController.cpp
     src/commands/SendToController.cpp
     src/commands/ShortcutController.cpp
     src/commands/TreeController.cpp
@@ -69,6 +70,8 @@ add_library(miaolan_core STATIC
     src/domain/PaneState.cpp
     src/domain/Rename.cpp
     src/domain/Selection.cpp
+    src/domain/SyncModels.cpp
+    src/domain/SyncPlan.cpp
     src/domain/SendToTarget.cpp
     src/domain/TabState.cpp
     src/domain/ThemeTokens.cpp
@@ -118,6 +121,7 @@ add_library(miaolan_core STATIC
     src/services/search/SearchService.cpp
     src/services/rename/RenameTemplate.cpp
     src/services/settings/ConfigTransfer.cpp
+    src/services/sync/DirectoryComparer.cpp
     src/services/settings/SettingsStore.cpp
     src/ui/dialogs/BatchRenameDialog.cpp
     src/ui/dialogs/ConflictDialog.cpp
@@ -135,6 +139,8 @@ add_library(miaolan_core STATIC
     src/ui/dialogs/ToolbarSettingsDialog.cpp
     src/ui/dialogs/RecursiveFindDialog.cpp
     src/ui/dialogs/ScriptDialog.cpp
+    src/ui/dialogs/SyncDialog.cpp
+    src/ui/dialogs/SyncDialogActions.cpp
     src/ui/dialogs/ShortcutSettingsDialog.cpp
     src/ui/fileview/FileItemDelegate.cpp
     src/ui/fileview/FileListModel.cpp
@@ -262,6 +268,10 @@ if(BUILD_TESTING)
     add_executable(test_scripting tests/unit/test_scripting.cpp)
     target_link_libraries(test_scripting PRIVATE miaolan_core Qt5::Test)
     add_test(NAME scripting COMMAND test_scripting)
+
+    add_executable(test_sync tests/unit/test_sync.cpp)
+    target_link_libraries(test_sync PRIVATE miaolan_core Qt5::Test)
+    add_test(NAME sync COMMAND test_sync)
 endif()
 
 include(cmake/MiaolanPackaging.cmake)
