@@ -1,5 +1,9 @@
 # 变更记录
 
+## 1.5.0 — 2026-12-16
+
+- 修复 `MainWindowTools.cpp` 缺少 `<WorkspaceController>` 头文件导致的编译失败
+
 ## 1.4.9 — 2026-12-16
 
 - 修复 `FileTypeSettingsDialogActions.cpp` 缺少 `<QComboBox>` 头文件导致的编译失败

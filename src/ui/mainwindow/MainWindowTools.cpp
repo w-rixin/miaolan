@@ -5,6 +5,7 @@
 #include "commands/IntegrationController.h"
 #include "commands/PaneController.h"
 #include "commands/SendToController.h"
+#include "commands/WorkspaceController.h"
 #include "domain/SendToTarget.h"
 #include "domain/TabState.h"
 #include "ui/dialogs/FileTypeSettingsDialog.h"
