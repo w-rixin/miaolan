@@ -4,12 +4,14 @@
 #include "commands/GlobalHotkeyController.h"
 #include "commands/IntegrationController.h"
 #include "commands/PaneController.h"
+#include "commands/ScriptController.h"
 #include "commands/SendToController.h"
 #include "commands/WorkspaceController.h"
 #include "domain/SendToTarget.h"
 #include "domain/TabState.h"
 #include "ui/dialogs/FileTypeSettingsDialog.h"
 #include "ui/dialogs/GlobalHotkeyDialog.h"
+#include "ui/dialogs/ScriptDialog.h"
 #include "ui/dialogs/SendTargetsDialog.h"
 
 #include <QAction>
@@ -39,6 +41,9 @@ void MainWindow::registerToolsMenu()
         connect(m_fileTypes, &commands::FileTypeController::rulesChanged, this,
                 &MainWindow::refreshPanesForFileTypes);
     }
+    QAction *scriptAction = toolsMenu->addAction(tr("运行脚本…"));
+    scriptAction->setToolTip(tr("用 JavaScript 脚本调用命令（需以 MIAOLAN_ENABLE_SCRIPTING 编译启用）"));
+    connect(scriptAction, &QAction::triggered, this, &MainWindow::openScriptDialog);
     toolsMenu->addSeparator();
 
     m_sendToMenu = toolsMenu->addMenu(tr("发送到(&D)"));
@@ -177,6 +182,15 @@ void MainWindow::openFileTypeSettings()
         return;
     }
     FileTypeSettingsDialog dialog(m_fileTypes, this);
+    dialog.exec();
+}
+
+void MainWindow::openScriptDialog()
+{
+    if (!m_script) {
+        return;
+    }
+    ScriptDialog dialog(m_script, this);
     dialog.exec();
 }
 

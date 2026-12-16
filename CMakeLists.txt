@@ -18,6 +18,11 @@ endif()
 find_package(Qt5 5.12 REQUIRED COMPONENTS Core Gui Widgets Network)
 find_package(LibArchive REQUIRED)
 find_package(SQLite3 REQUIRED)
+# 脚本扩展（M5 评估）：默认关闭；开启时依赖 Qt5Qml 的 QJSEngine（可选高级功能）。
+option(MIAOLAN_ENABLE_SCRIPTING "启用 QJSEngine 脚本扩展（需 Qt5Qml 开发包）" OFF)
+if(MIAOLAN_ENABLE_SCRIPTING)
+    find_package(Qt5 5.12 REQUIRED COMPONENTS Qml)
+endif()
 # 全局热键抓取（X11 xcb grab_key）依赖
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(XCB REQUIRED xcb xcb-keysyms)
@@ -48,6 +53,7 @@ add_library(miaolan_core STATIC
     src/commands/PaneControllerState.cpp
     src/commands/PreviewController.cpp
     src/commands/QuickSearchController.cpp
+    src/commands/ScriptController.cpp
     src/commands/SendToController.cpp
     src/commands/ShortcutController.cpp
     src/commands/TreeController.cpp
@@ -128,6 +134,7 @@ add_library(miaolan_core STATIC
     src/ui/dialogs/SendTargetsDialog.cpp
     src/ui/dialogs/ToolbarSettingsDialog.cpp
     src/ui/dialogs/RecursiveFindDialog.cpp
+    src/ui/dialogs/ScriptDialog.cpp
     src/ui/dialogs/ShortcutSettingsDialog.cpp
     src/ui/fileview/FileItemDelegate.cpp
     src/ui/fileview/FileListModel.cpp
@@ -176,6 +183,10 @@ target_compile_options(miaolan_core PRIVATE -Wall -Wextra -Wpedantic -Wshadow -W
 target_link_libraries(miaolan_core PUBLIC Qt5::Core Qt5::Gui Qt5::Widgets Qt5::Network
                       ${LibArchive_LIBRARIES} ${SQLite3_LIBRARIES})
 target_link_libraries(miaolan_core PRIVATE ${XCB_LIBRARIES})
+if(MIAOLAN_ENABLE_SCRIPTING)
+    target_compile_definitions(miaolan_core PRIVATE MIAOLAN_ENABLE_SCRIPTING=1)
+    target_link_libraries(miaolan_core PRIVATE Qt5::Qml)
+endif()
 
 add_executable(miaolan src/main.cpp)
 target_link_libraries(miaolan PRIVATE miaolan_core)
@@ -247,6 +258,10 @@ if(BUILD_TESTING)
     add_executable(test_filetypes tests/unit/test_filetypes.cpp)
     target_link_libraries(test_filetypes PRIVATE miaolan_core Qt5::Test)
     add_test(NAME filetypes COMMAND test_filetypes)
+
+    add_executable(test_scripting tests/unit/test_scripting.cpp)
+    target_link_libraries(test_scripting PRIVATE miaolan_core Qt5::Test)
+    add_test(NAME scripting COMMAND test_scripting)
 endif()
 
 include(cmake/MiaolanPackaging.cmake)

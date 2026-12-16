@@ -23,6 +23,7 @@ class IntegrationController;
 class LayoutController;
 class MetadataController;
 class QuickSearchController;
+class ScriptController;
 class SendToController;
 class ShortcutController;
 class ToolbarController;
@@ -77,6 +78,7 @@ private:
     std::unique_ptr<platform::GlobalHotkey> m_hotkeyGrabber;
     std::unique_ptr<commands::GlobalHotkeyController> m_globalHotkey;
     std::unique_ptr<commands::FileTypeController> m_fileTypes;
+    std::unique_ptr<commands::ScriptController> m_script;
     std::unique_ptr<services::Favorites> m_favorites;
     std::unique_ptr<commands::CommandRegistry> m_commands;
     std::unique_ptr<commands::WorkspaceController> m_workspace;

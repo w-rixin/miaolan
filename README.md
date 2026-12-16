@@ -40,6 +40,15 @@ sudo apt install -y build-essential cmake pkg-config qtbase5-dev python3
 bash scripts/build-kylin.sh        # 编译 + 测试 + CPack 产 deb
 ```
 
+可选：启用 `QJSEngine` 脚本扩展（默认关闭，需要 `qtdeclarative5-dev`）：
+
+```bash
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DMIAOLAN_ENABLE_SCRIPTING=ON
+cmake --build build -j"$(nproc)"
+```
+
+脚本扩展评估与 API 说明见 `docs/脚本扩展评估.md`。
+
 Windows 开发机只写代码：推送后由 GitHub Actions 在 focal 容器内完成编译、测试、ABI 校验与 deb 打包。
 
 ## 规范
@@ -51,3 +60,4 @@ Windows 开发机只写代码：推送后由 GitHub Actions 在 focal 容器内�
 ## 文档
 
 - `docs/设计方案.md`：完整设计方案（架构、模块、阶段计划、规范）
+- `docs/脚本扩展评估.md`：脚本扩展（QJSEngine）评估结论、API 与限制

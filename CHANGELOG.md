@@ -1,5 +1,15 @@
 # 变更记录
 
+## 1.5.2 — 2026-12-16
+
+- M5 批次 8（收尾）：脚本扩展评估——可选编译开关 `MIAOLAN_ENABLE_SCRIPTING`（默认 `OFF`）
+  - 新增 `commands::ScriptController` / `ScriptApi`：编译开启时用 `QJSEngine` 执行 JavaScript，仅暴露全局对象 `miaolan`（`execute(id)` 调用命令总线、`commands()`、`activePane()/pane(i)` 只读面板快照、`log()` 输出）；不提供文件/网络/进程接口；默认关闭构建保持同一接口并返回明确中文错误
+  - 新增「工具 → 运行脚本…」`ScriptDialog`：编辑或载入 `.js`（上限 1 MB）、手动运行、输出日志与返回值；未启用构建给出提示并禁用编辑与运行
+  - 构建/打包：`MIAOLAN_ENABLE_SCRIPTING=ON` 时查找 Qt5Qml 并私有链接 `Qt5::Qml`，deb 追加 `libqt5qml5` 依赖；默认 OFF 构建不引入 QtQml
+  - CI：`verify-x64` 安装 `qtdeclarative5-dev` 并以 `-DMIAOLAN_ENABLE_SCRIPTING=ON` 编译测试（覆盖开启路径）；`kylin-arm64-deb` 保持默认 OFF（覆盖关闭路径与默认 deb）
+  - 新增 `tests/unit/test_scripting`（第 17 套）：开启/关闭分支、命令执行、日志信号、语法与运行时错误、脚本文件读取与大小限制、面板快照
+  - 新增 `docs/脚本扩展评估.md`：评估结论、启用方式、脚本 API、安全边界与后续建议；README/设计方案同步
+
 ## 1.5.1 — 2026-12-16
 
 - 修复 `test_filetypes` 使用 `QTEST_MAIN` 在无显示服务器环境初始化 xcb 失败：改为 `QTEST_GUILESS_MAIN`

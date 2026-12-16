@@ -65,7 +65,8 @@ jobs:
           for attempt in 1 2; do
             if apt-get install -y --no-install-recommends \
               build-essential cmake pkg-config git ca-certificates file binutils python3 xz-utils \
-              qtbase5-dev libarchive-dev libsqlite3-dev libxcb1-dev libxcb-keysyms1-dev; then apt_install_ok=1; break; fi
+              qtbase5-dev libarchive-dev libsqlite3-dev libxcb1-dev libxcb-keysyms1-dev \
+              qtdeclarative5-dev; then apt_install_ok=1; break; fi
             echo "::warning::[apt] install 第 ${attempt} 次失败，5s 后重试"
             sleep 5
           done
@@ -87,7 +88,8 @@ jobs:
       - name: 配置与编译
         shell: bash
         run: |
-          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+          # x86 验证 job 打开脚本扩展开关（ON 路径编译与测试）；arm64 打包 job 保持默认 OFF。
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DMIAOLAN_ENABLE_SCRIPTING=ON
           cmake --build build -j"$(nproc)"
 
       - name: 单元测试
