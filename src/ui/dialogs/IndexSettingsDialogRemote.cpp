@@ -12,6 +12,7 @@
 #include <QListWidget>
 #include <QMessageBox>
 #include <QPushButton>
+#include <QSpinBox>
 #include <QVBoxLayout>
 
 namespace miaolan {
@@ -29,13 +30,27 @@ QString connectionLabel(const commands::RemoteController *remote, const QString 
 
 void IndexSettingsDialog::buildRemoteSection(QVBoxLayout *root)
 {
-    auto *group = new QGroupBox(tr("远程索引源（FTP / FTPS / SFTP）"), this);
+    auto *group = new QGroupBox(tr("远程索引源（FTP / FTPS / SFTP / WebDAV）"), this);
     auto *layout = new QVBoxLayout(group);
     auto *hint = new QLabel(
-        tr("远程目录不会自动监听变更，远程侧增删改后请点击「立即同步」，或在主检索页重新执行搜索。"),
+        tr("远程目录不会自动监听变更：按下方间隔在后台自动刷新，也可点击「立即同步」手动刷新；"
+           "保存配置或启动应用时也会同步一次。"),
         group);
     hint->setWordWrap(true);
     layout->addWidget(hint);
+
+    auto *refreshRow = new QHBoxLayout();
+    refreshRow->addWidget(new QLabel(tr("自动刷新间隔"), group));
+    m_remoteRefreshSpin = new QSpinBox(group);
+    m_remoteRefreshSpin->setRange(0, 1440);
+    m_remoteRefreshSpin->setSingleStep(5);
+    m_remoteRefreshSpin->setSuffix(tr(" 分钟"));
+    m_remoteRefreshSpin->setSpecialValueText(tr("关闭"));
+    m_remoteRefreshSpin->setToolTip(tr("0 表示关闭定时刷新；仅对已配置的远程索引源生效。"));
+    m_remoteRefreshSpin->setValue(m_controller ? m_controller->remoteAutoRefreshMinutes() : 30);
+    refreshRow->addWidget(m_remoteRefreshSpin);
+    refreshRow->addStretch(1);
+    layout->addLayout(refreshRow);
 
     auto *row = new QHBoxLayout();
     m_remoteList = new QListWidget(group);

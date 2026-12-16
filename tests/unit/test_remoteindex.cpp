@@ -441,6 +441,18 @@ void TestRemoteIndex::controllerValidatesRemoteSources()
     QVERIFY2(remote.removeConnection(connId, &error), qPrintable(error));
     QVERIFY(controller.remoteSources().isEmpty());
     QCOMPARE(settings.value(QStringLiteral("search/remoteSources")).toArray().size(), 0);
+
+    // 自动刷新间隔：范围校验、持久化与定时器启停。
+    QVERIFY(!controller.setRemoteAutoRefreshMinutes(-1, &error));
+    QVERIFY(!error.isEmpty());
+    QVERIFY(!controller.setRemoteAutoRefreshMinutes(1441, &error));
+    QVERIFY2(controller.setRemoteAutoRefreshMinutes(15, &error), qPrintable(error));
+    QCOMPARE(controller.remoteAutoRefreshMinutes(), 15);
+    QVERIFY(controller.isRemoteAutoRefreshActive());
+    QCOMPARE(settings.value(QStringLiteral("search/remoteAutoRefreshMinutes")).toInt(), 15);
+    QVERIFY2(controller.setRemoteAutoRefreshMinutes(0, &error), qPrintable(error));
+    QVERIFY(!controller.isRemoteAutoRefreshActive());
+    QCOMPARE(settings.value(QStringLiteral("search/remoteAutoRefreshMinutes")).toInt(), 0);
 }
 
 QTEST_GUILESS_MAIN(TestRemoteIndex)

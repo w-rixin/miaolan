@@ -98,6 +98,10 @@ QString remoteProtocolTitle(RemoteProtocol protocol)
         return QStringLiteral("FTPS");
     case RemoteProtocol::Sftp:
         return QStringLiteral("SFTP");
+    case RemoteProtocol::WebDav:
+        return QStringLiteral("WebDAV");
+    case RemoteProtocol::WebDavs:
+        return QStringLiteral("WebDAV (HTTPS)");
     case RemoteProtocol::Ftp:
     default:
         return QStringLiteral("FTP");
@@ -111,6 +115,10 @@ QString remoteProtocolKey(RemoteProtocol protocol)
         return QStringLiteral("ftps");
     case RemoteProtocol::Sftp:
         return QStringLiteral("sftp");
+    case RemoteProtocol::WebDav:
+        return QStringLiteral("webdav");
+    case RemoteProtocol::WebDavs:
+        return QStringLiteral("webdavs");
     case RemoteProtocol::Ftp:
     default:
         return QStringLiteral("ftp");
@@ -135,12 +143,34 @@ bool remoteProtocolFromKey(const QString &key, RemoteProtocol *protocol)
         *protocol = RemoteProtocol::Sftp;
         return true;
     }
+    if (lower == QLatin1String("webdav") || lower == QLatin1String("dav")) {
+        *protocol = RemoteProtocol::WebDav;
+        return true;
+    }
+    if (lower == QLatin1String("webdavs") || lower == QLatin1String("davs")) {
+        *protocol = RemoteProtocol::WebDavs;
+        return true;
+    }
     return false;
 }
 
 int defaultRemotePort(RemoteProtocol protocol)
 {
-    return protocol == RemoteProtocol::Sftp ? 22 : 21;
+    switch (protocol) {
+    case RemoteProtocol::Sftp:
+        return 22;
+    case RemoteProtocol::WebDav:
+        return 80;
+    case RemoteProtocol::WebDavs:
+        return 443;
+    default:
+        return 21;
+    }
+}
+
+bool isWebDavProtocol(RemoteProtocol protocol)
+{
+    return protocol == RemoteProtocol::WebDav || protocol == RemoteProtocol::WebDavs;
 }
 
 bool normalizeRemoteConnection(const RemoteConnection &raw, RemoteConnection *normalized,
@@ -163,17 +193,20 @@ bool normalizeRemoteConnection(const RemoteConnection &raw, RemoteConnection *no
     out.protocol = raw.protocol;
     QString host = raw.host.trimmed();
     const QString lower = host.toLower();
-    const QStringList schemes = {QStringLiteral("ftps://"), QStringLiteral("sftp://"),
-                                 QStringLiteral("ftp://")};
-    for (const QString &scheme : schemes) {
+    struct SchemeProtocol {
+        const char *scheme;
+        RemoteProtocol protocol;
+    };
+    const SchemeProtocol schemes[] = {
+        {"webdavs://", RemoteProtocol::WebDavs}, {"webdav://", RemoteProtocol::WebDav},
+        {"https://", RemoteProtocol::WebDavs},   {"http://", RemoteProtocol::WebDav},
+        {"ftps://", RemoteProtocol::Ftps},       {"sftp://", RemoteProtocol::Sftp},
+        {"ftp://", RemoteProtocol::Ftp},
+    };
+    for (const SchemeProtocol &item : schemes) {
+        const QString scheme = QString::fromLatin1(item.scheme);
         if (lower.startsWith(scheme)) {
-            if (scheme.startsWith(QLatin1String("ftps"))) {
-                out.protocol = RemoteProtocol::Ftps;
-            } else if (scheme.startsWith(QLatin1String("sftp"))) {
-                out.protocol = RemoteProtocol::Sftp;
-            } else {
-                out.protocol = RemoteProtocol::Ftp;
-            }
+            out.protocol = item.protocol;
             host = host.mid(scheme.size());
             break;
         }

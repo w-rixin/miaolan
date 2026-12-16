@@ -1,6 +1,7 @@
 #include "services/remote/RemoteClient.h"
 
 #include "services/remote/RemoteClientSupport.h"
+#include "services/remote/RemoteDav.h"
 
 #include <QByteArray>
 
@@ -75,6 +76,9 @@ bool RemoteClient::list(const domain::RemoteConnection &connection, const QStrin
     QString path;
     if (!domain::normalizeRemotePath(remotePath, &path, error)) {
         return false;
+    }
+    if (domain::isWebDavProtocol(connection.protocol)) {
+        return RemoteDav::list(connection, path, password, out, error);
     }
     const QString url = directoryUrl(connection, path);
     if (url.isEmpty()) {

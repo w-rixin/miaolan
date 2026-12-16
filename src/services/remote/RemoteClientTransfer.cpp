@@ -109,6 +109,9 @@ bool RemoteClient::download(const domain::RemoteConnection &connection, const QS
         const QByteArray passBytes = password.toUtf8();
         curl_easy_setopt(curl, CURLOPT_URL, urlBytes.constData());
         applyOptions(curl, connection, userBytes, passBytes);
+        if (domain::isWebDavProtocol(connection.protocol)) {
+            curl_easy_setopt(curl, CURLOPT_FAILONERROR, 1L);
+        }
         if (offset > 0) {
             curl_easy_setopt(curl, CURLOPT_RESUME_FROM_LARGE, static_cast<curl_off_t>(offset));
         }
@@ -182,7 +185,8 @@ bool RemoteClient::upload(const domain::RemoteConnection &connection, const QStr
 
     const qint64 localSize = sourceInfo.size();
     qint64 remoteSize = -1;
-    if (resume && localSize > 0) {
+    // HTTP(S) 的 PUT 不支持断点续传，WebDAV 始终整文件上传。
+    if (resume && localSize > 0 && !domain::isWebDavProtocol(connection.protocol)) {
         const QString parent = domain::parentRemotePath(path);
         QVector<domain::RemoteEntry> siblings;
         QString listError;
@@ -215,6 +219,9 @@ bool RemoteClient::upload(const domain::RemoteConnection &connection, const QStr
         curl_easy_setopt(curl, CURLOPT_URL, urlBytes.constData());
         applyOptions(curl, connection, userBytes, passBytes);
         curl_easy_setopt(curl, CURLOPT_UPLOAD, 1L);
+        if (domain::isWebDavProtocol(connection.protocol)) {
+            curl_easy_setopt(curl, CURLOPT_FAILONERROR, 1L);
+        }
         curl_easy_setopt(curl, CURLOPT_READFUNCTION, readFileCallback);
         curl_easy_setopt(curl, CURLOPT_READDATA, &file);
         curl_easy_setopt(curl, CURLOPT_INFILESIZE_LARGE, static_cast<curl_off_t>(localSize));

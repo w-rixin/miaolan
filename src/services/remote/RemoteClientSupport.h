@@ -52,7 +52,9 @@ inline void applyOptions(CURL *curl, const domain::RemoteConnection &connection,
     curl_easy_setopt(curl, CURLOPT_TIMEOUT, 120L);
     curl_easy_setopt(curl, CURLOPT_LOW_SPEED_LIMIT, 1L);
     curl_easy_setopt(curl, CURLOPT_LOW_SPEED_TIME, 30L);
-    if (connection.protocol != domain::RemoteProtocol::Sftp) {
+    if (domain::isWebDavProtocol(connection.protocol)) {
+        // WebDAV 走 HTTP(S)，不设置 FTP/SSH 专用选项。
+    } else if (connection.protocol != domain::RemoteProtocol::Sftp) {
         curl_easy_setopt(curl, CURLOPT_FTP_USE_EPSV, 1L);
         curl_easy_setopt(curl, CURLOPT_FTPSSLAUTH, CURLFTPAUTH_TLS);
         curl_easy_setopt(curl, CURLOPT_USE_SSL,

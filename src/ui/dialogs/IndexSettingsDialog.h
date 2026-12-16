@@ -8,6 +8,7 @@
 
 class QListWidget;
 class QPlainTextEdit;
+class QSpinBox;
 class QVBoxLayout;
 
 namespace miaolan {
@@ -49,6 +50,7 @@ private:
     QListWidget *m_rootsList = nullptr;
     QPlainTextEdit *m_excludesEdit = nullptr;
     QListWidget *m_remoteList = nullptr;
+    QSpinBox *m_remoteRefreshSpin = nullptr;
 };
 
 } // namespace ui

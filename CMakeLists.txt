@@ -145,6 +145,7 @@ add_library(miaolan_core STATIC
     src/services/remote/RemoteClientOps.cpp
     src/services/remote/RemoteClientTransfer.cpp
     src/services/remote/RemoteTransfer.cpp
+    src/services/remote/RemoteDav.cpp
     src/services/remote/RemoteListing.cpp
     src/services/rename/RenameTemplate.cpp
     src/services/settings/ConfigTransfer.cpp

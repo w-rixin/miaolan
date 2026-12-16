@@ -100,6 +100,10 @@ QString makeRemoteUrl(const RemoteConnection &connection, const QString &remoteP
         scheme = QStringLiteral("ftps");
     } else if (connection.protocol == RemoteProtocol::Sftp) {
         scheme = QStringLiteral("sftp");
+    } else if (connection.protocol == RemoteProtocol::WebDav) {
+        scheme = QStringLiteral("http");
+    } else if (connection.protocol == RemoteProtocol::WebDavs) {
+        scheme = QStringLiteral("https");
     }
     QUrl url;
     url.setScheme(scheme);

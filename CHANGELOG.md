@@ -1,5 +1,15 @@
 # 变更记录
 
+## 1.7.4 — 2026-12-16
+
+- 延续计划第 2 项：远程索引自动化与 WebDAV 支持
+  - 远程索引定时自动刷新：`QuickSearchController` 新增 `search/remoteAutoRefreshMinutes`（默认 30 分钟，0 关闭，范围 0–1440），启动与保存配置后启动定时器，到点后台同步全部远程索引源；新增 `setRemoteAutoRefreshMinutes` / `remoteAutoRefreshMinutes` / `isRemoteAutoRefreshActive`
+  - 索引设置对话框「远程索引源」新增「自动刷新间隔」数值框（0 显示为「关闭」），保存时校验并持久化
+  - 新增 WebDAV 远程协议（`RemoteProtocol::WebDav` / `WebDavs`，协议键 `webdav` / `webdavs`，默认端口 80 / 443）：支持 `webdav://`、`webdavs://`、`http://`、`https://` 主机前缀自动识别；`makeRemoteUrl` 生成 `http(s)` 地址
+  - 新增 `services::RemoteDav`：`PROPFIND Depth:1` 列表并解析 207 Multi-Status（collection / getcontentlength / getlastmodified、百分号编码与绝对 URL 的 href、忽略非 200 propstat、跳过请求目录自身）；`MKCOL` 新建目录、`MOVE`（Destination + Overwrite）重命名、`DELETE` 删除；上传/下载复用 PUT/GET 并开启 HTTP 错误即失败、关闭上传续传
+  - 远程连接对话框新增「WebDAV（HTTP）」「WebDAV（HTTPS）」协议选项；远程索引源分组标题与提示同步补充 WebDAV 与自动刷新说明
+  - 测试：`test_remote` 新增 WebDAV 协议键/标题/端口/URL/主机前缀识别与 Multi-Status 解析用例；`test_remoteindex` 新增自动刷新间隔校验、持久化与定时器启停用例
+
 ## 1.7.3 — 2026-12-16
 
 - 修正 `test_remote.cpp` 递归传输测试：下载桩在成功用例中误对 `b.txt` 返回失败，改为可通过开关控制失败项

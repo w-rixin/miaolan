@@ -1,4 +1,5 @@
 #include "services/remote/RemoteClient.h"
+#include "services/remote/RemoteDav.h"
 
 #include <QByteArray>
 #include <QStringList>
@@ -136,6 +137,9 @@ bool RemoteClient::makeDirectory(const domain::RemoteConnection &connection,
     if (!normalizeActionPath(remotePath, QStringLiteral("新建文件夹"), &path, error)) {
         return false;
     }
+    if (domain::isWebDavProtocol(connection.protocol)) {
+        return RemoteDav::makeDirectory(connection, path, password, error);
+    }
     const QString command = connection.protocol == domain::RemoteProtocol::Sftp
                                 ? QStringLiteral("mkdir %1").arg(path)
                                 : QStringLiteral("MKD %1").arg(path);
@@ -162,6 +166,9 @@ bool RemoteClient::renameEntry(const domain::RemoteConnection &connection, const
     if (from == to) {
         return fail(error, QStringLiteral("新路径与原路径相同"));
     }
+    if (domain::isWebDavProtocol(connection.protocol)) {
+        return RemoteDav::move(connection, from, to, password, error);
+    }
     QStringList commands;
     if (connection.protocol == domain::RemoteProtocol::Sftp) {
         commands << QStringLiteral("rename %1 %2").arg(from, to);
@@ -184,6 +191,9 @@ bool RemoteClient::removeEntry(const domain::RemoteConnection &connection,
     QString path;
     if (!normalizeActionPath(remotePath, QStringLiteral("删除"), &path, error)) {
         return false;
+    }
+    if (domain::isWebDavProtocol(connection.protocol)) {
+        return RemoteDav::remove(connection, path, password, error);
     }
     QString command;
     if (connection.protocol == domain::RemoteProtocol::Sftp) {

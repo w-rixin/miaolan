@@ -8,6 +8,8 @@
 #include <QStringList>
 #include <QVector>
 
+class QTimer;
+
 namespace miaolan {
 namespace services {
 class PreviewService;
@@ -74,8 +76,12 @@ public:
     // 校验并保存远程索引源：要求连接存在、目录不重复且互不包含；移除的源会清理索引。
     bool saveRemoteSources(const QVector<domain::RemoteIndexSource> &sources,
                            QString *error = nullptr);
-    // 重新同步所有已配置的远程索引源（远程目录无变更监听，需手动触发）。
+    // 重新同步所有已配置的远程索引源（远程目录无变更监听，定时/手动/保存后触发）。
     void syncRemoteSources();
+    // 远程索引源自动后台刷新间隔（分钟，0 表示关闭；默认 30，范围 0–1440）。
+    int remoteAutoRefreshMinutes() const { return m_remoteRefreshMinutes; }
+    bool setRemoteAutoRefreshMinutes(int minutes, QString *error = nullptr);
+    bool isRemoteAutoRefreshActive() const;
     bool syncRemoteSource(const QString &connectionId, const QString &remotePath,
                           QString *error = nullptr);
 
@@ -93,10 +99,12 @@ private slots:
                           const QVector<miaolan::domain::SearchResult> &results, bool truncated,
                           qint64 elapsedMs);
     void onRemoteConnectionsChanged();
+    void onRemoteAutoRefreshTimeout();
 
 private:
     void readRemoteSources();
     bool persistRemoteSources(QString *error);
+    void scheduleRemoteAutoRefresh();
 
     services::SearchService *m_search = nullptr;
     services::PreviewService *m_preview = nullptr;
@@ -104,6 +112,8 @@ private:
     RemoteController *m_remote = nullptr;
     PreviewController *m_previewController = nullptr;
     QVector<domain::RemoteIndexSource> m_remoteSources;
+    QTimer *m_remoteRefreshTimer = nullptr;
+    int m_remoteRefreshMinutes = 30;
     QString m_query;
     domain::FilterSpec m_filter;
     QVector<domain::SearchResult> m_results;

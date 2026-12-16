@@ -82,6 +82,10 @@ void RemoteDialog::buildUi()
                              static_cast<int>(domain::RemoteProtocol::Ftps));
     m_protocolCombo->addItem(QStringLiteral("SFTP（SSH）"),
                              static_cast<int>(domain::RemoteProtocol::Sftp));
+    m_protocolCombo->addItem(QStringLiteral("WebDAV（HTTP）"),
+                             static_cast<int>(domain::RemoteProtocol::WebDav));
+    m_protocolCombo->addItem(QStringLiteral("WebDAV（HTTPS）"),
+                             static_cast<int>(domain::RemoteProtocol::WebDavs));
     form->addRow(tr("协议"), m_protocolCombo);
     m_hostEdit = new QLineEdit(left);
     m_hostEdit->setPlaceholderText(tr("主机名或 IP，可带端口，如 sftp://host:2222"));

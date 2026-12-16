@@ -9,8 +9,8 @@
 namespace miaolan {
 namespace domain {
 
-// 远程协议：FTP（明文）、FTPS（显式 TLS）、SFTP（SSH）。
-enum class RemoteProtocol { Ftp = 0, Ftps = 1, Sftp = 2 };
+// 远程协议：FTP（明文）、FTPS（显式 TLS）、SFTP（SSH）、WebDAV（HTTP/HTTPS）。
+enum class RemoteProtocol { Ftp = 0, Ftps = 1, Sftp = 2, WebDav = 3, WebDavs = 4 };
 
 // 一条远程连接配置（密码不落配置，另行加密保存）。
 struct RemoteConnection {
@@ -35,6 +35,7 @@ QString remoteProtocolTitle(RemoteProtocol protocol);
 QString remoteProtocolKey(RemoteProtocol protocol);
 bool remoteProtocolFromKey(const QString &key, RemoteProtocol *protocol);
 int defaultRemotePort(RemoteProtocol protocol);
+bool isWebDavProtocol(RemoteProtocol protocol);
 
 // 规范化并校验连接配置：名称必填、主机去协议前缀与端口、远程路径绝对化、编码限 UTF-8/GB18030。
 bool normalizeRemoteConnection(const RemoteConnection &raw, RemoteConnection *normalized,

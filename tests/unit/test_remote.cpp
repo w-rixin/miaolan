@@ -2,9 +2,11 @@
 #include "domain/RemoteModels.h"
 #include "services/remote/CredentialStore.h"
 #include "services/remote/RemoteClient.h"
+#include "services/remote/RemoteDav.h"
 #include "services/remote/RemoteTransfer.h"
 #include "services/settings/SettingsStore.h"
 
+#include <QDateTime>
 #include <QDir>
 #include <QFile>
 #include <QJsonDocument>
@@ -60,6 +62,7 @@ private slots:
     void controllerRequestsFailFast();
     void actionsValidateAndFailFast();
     void transferRecursion();
+    void webdavMultistatus();
 };
 
 void TestRemote::protocolAndPaths()
@@ -76,8 +79,22 @@ void TestRemote::protocolAndPaths()
     QVERIFY(remoteProtocolFromKey(QStringLiteral(" SFTP "), &protocol));
     QCOMPARE(static_cast<int>(protocol), static_cast<int>(RemoteProtocol::Sftp));
     QVERIFY(remoteProtocolFromKey(QStringLiteral("ftps"), &protocol));
+    QVERIFY(remoteProtocolFromKey(QStringLiteral("webdav"), &protocol));
+    QCOMPARE(static_cast<int>(protocol), static_cast<int>(RemoteProtocol::WebDav));
+    QVERIFY(remoteProtocolFromKey(QStringLiteral("WebDAVS"), &protocol));
+    QCOMPARE(static_cast<int>(protocol), static_cast<int>(RemoteProtocol::WebDavs));
     QVERIFY(!remoteProtocolFromKey(QStringLiteral("http"), &protocol));
     QVERIFY(!remoteProtocolFromKey(QStringLiteral("ftp"), nullptr));
+
+    QCOMPARE(remoteProtocolTitle(RemoteProtocol::WebDav), QStringLiteral("WebDAV"));
+    QCOMPARE(remoteProtocolTitle(RemoteProtocol::WebDavs), QStringLiteral("WebDAV (HTTPS)"));
+    QCOMPARE(remoteProtocolKey(RemoteProtocol::WebDav), QStringLiteral("webdav"));
+    QCOMPARE(remoteProtocolKey(RemoteProtocol::WebDavs), QStringLiteral("webdavs"));
+    QCOMPARE(defaultRemotePort(RemoteProtocol::WebDav), 80);
+    QCOMPARE(defaultRemotePort(RemoteProtocol::WebDavs), 443);
+    QVERIFY(isWebDavProtocol(RemoteProtocol::WebDav));
+    QVERIFY(isWebDavProtocol(RemoteProtocol::WebDavs));
+    QVERIFY(!isWebDavProtocol(RemoteProtocol::Ftp));
 
     QString path;
     QString error;
@@ -122,6 +139,31 @@ void TestRemote::protocolAndPaths()
     connection.port = 2121;
     QCOMPARE(makeRemoteUrl(connection, QStringLiteral("/中文 目录")),
              QStringLiteral("ftps://ftp.example.com:2121/%E4%B8%AD%E6%96%87%20%E7%9B%AE%E5%BD%95"));
+    connection.protocol = RemoteProtocol::WebDav;
+    connection.port = 80;
+    QCOMPARE(makeRemoteUrl(connection, QStringLiteral("/dav/docs")),
+             QStringLiteral("http://ftp.example.com/dav/docs"));
+    connection.protocol = RemoteProtocol::WebDavs;
+    connection.port = 8443;
+    QCOMPARE(makeRemoteUrl(connection, QStringLiteral("/dav")),
+             QStringLiteral("https://ftp.example.com:8443/dav"));
+
+    // 主机前缀带 WebDAV/HTTP(S) 方案时自动识别协议并采用默认端口。
+    RemoteConnection davRaw = makeConnection(QStringLiteral("dav"));
+    davRaw.host = QStringLiteral("https://dav.example.com/dav");
+    davRaw.port = 0;
+    RemoteConnection davNormalized;
+    QVERIFY2(normalizeRemoteConnection(davRaw, &davNormalized, &error), qPrintable(error));
+    QCOMPARE(static_cast<int>(davNormalized.protocol),
+             static_cast<int>(RemoteProtocol::WebDavs));
+    QCOMPARE(davNormalized.host, QStringLiteral("dav.example.com"));
+    QCOMPARE(davNormalized.port, 443);
+    davRaw.host = QStringLiteral("webdav://dav.example.com");
+    davRaw.protocol = RemoteProtocol::WebDavs;
+    QVERIFY2(normalizeRemoteConnection(davRaw, &davNormalized, &error), qPrintable(error));
+    QCOMPARE(static_cast<int>(davNormalized.protocol),
+             static_cast<int>(RemoteProtocol::WebDav));
+    QCOMPARE(davNormalized.port, 80);
     connection.protocol = RemoteProtocol::Sftp;
     connection.port = 22;
     QCOMPARE(makeRemoteUrl(connection, QStringLiteral("/home/user")),
@@ -927,6 +969,67 @@ void TestRemote::transferRecursion()
     QTRY_COMPARE(copySpy.count(), 1);
     QVERIFY(copySpy.at(0).at(4).toString().contains(QStringLiteral("..")));
     QVERIFY(!controller.isBusy());
+}
+
+void TestRemote::webdavMultistatus()
+{
+    const QByteArray xml = R"XML(<?xml version="1.0" encoding="utf-8"?>
+<d:multistatus xmlns:d="DAV:">
+  <d:response>
+    <d:href>/dav/</d:href>
+    <d:propstat><d:prop><d:resourcetype><d:collection/></d:resourcetype></d:prop>
+      <d:status>HTTP/1.1 200 OK</d:status></d:propstat>
+  </d:response>
+  <d:response>
+    <d:href>/dav/docs/</d:href>
+    <d:propstat><d:prop><d:resourcetype><d:collection/></d:resourcetype></d:prop>
+      <d:status>HTTP/1.1 200 OK</d:status></d:propstat>
+  </d:response>
+  <d:response>
+    <d:href>/dav/%E6%96%87%E4%BB%B6.txt</d:href>
+    <d:propstat><d:prop><d:resourcetype/>
+      <d:getcontentlength>12</d:getcontentlength>
+      <d:getlastmodified>Wed, 16 Dec 2026 06:00:00 GMT</d:getlastmodified>
+      </d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat>
+  </d:response>
+  <d:response>
+    <d:href>http://dav.example.com/dav/remote%20file.bin</d:href>
+    <d:propstat><d:prop><d:resourcetype/><d:getcontentlength>99</d:getcontentlength>
+      </d:prop><d:status>HTTP/1.1 404 Not Found</d:status></d:propstat>
+    <d:propstat><d:prop><d:resourcetype/><d:getcontentlength>100</d:getcontentlength>
+      </d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat>
+  </d:response>
+</d:multistatus>)XML";
+
+    const QVector<RemoteEntry> entries = RemoteDav::parseMultistatus(xml, QStringLiteral("/dav"));
+    QCOMPARE(entries.size(), 3);
+    QCOMPARE(entries.at(0).name, QStringLiteral("docs"));
+    QVERIFY(entries.at(0).isDir);
+    QCOMPARE(entries.at(1).name, QStringLiteral("文件.txt"));
+    QVERIFY(!entries.at(1).isDir);
+    QCOMPARE(entries.at(1).size, qint64(12));
+    const qint64 expectedMtime =
+        QDateTime(QDate(2026, 12, 16), QTime(6, 0, 0), Qt::UTC).toSecsSinceEpoch();
+    QCOMPARE(entries.at(1).mtime, expectedMtime);
+    QCOMPARE(entries.at(2).name, QStringLiteral("remote file.bin"));
+    QCOMPARE(entries.at(2).size, qint64(100));
+
+    // 非 2xx propstat 不覆盖 200 的属性；根目录请求跳过父级条目。
+    QCOMPARE(RemoteDav::parseMultistatus(xml, QStringLiteral("/dav/docs")).size(), 3);
+    QVERIFY(RemoteDav::parseMultistatus(QByteArray(), QStringLiteral("/dav")).isEmpty());
+    QVERIFY(RemoteDav::parseMultistatus("not xml", QStringLiteral("/dav")).isEmpty());
+
+    // WebDAV 客户端参数校验：坏主机不触网即返回中文错误。
+    RemoteConnection broken = makeConnection(QStringLiteral("broken"));
+    broken.protocol = RemoteProtocol::WebDav;
+    broken.host.clear();
+    QVector<RemoteEntry> out;
+    QString error;
+    QVERIFY(!RemoteDav::list(broken, QStringLiteral("/dav"), QString(), &out, &error));
+    QVERIFY(error.contains(QStringLiteral("主机")));
+    error.clear();
+    QVERIFY(!RemoteDav::makeDirectory(broken, QStringLiteral("/dav/x"), QString(), &error));
+    QVERIFY(error.contains(QStringLiteral("主机")));
 }
 
 QTEST_GUILESS_MAIN(TestRemote)

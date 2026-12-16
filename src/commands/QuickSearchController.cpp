@@ -11,6 +11,7 @@
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonValue>
+#include <QTimer>
 
 namespace miaolan {
 namespace commands {
@@ -18,6 +19,9 @@ namespace {
 
 const char *const kRootsKey = "search/roots";
 const char *const kExcludesKey = "search/excludes";
+const char *const kRemoteRefreshKey = "search/remoteAutoRefreshMinutes";
+constexpr int kDefaultRemoteRefreshMinutes = 30;
+constexpr int kMaxRemoteRefreshMinutes = 1440;
 
 QStringList stringListFromJson(const QJsonValue &value)
 {
@@ -66,6 +70,19 @@ QuickSearchController::QuickSearchController(services::SearchService *search,
     if (m_remote) {
         connect(m_remote, &RemoteController::connectionsChanged, this,
                 &QuickSearchController::onRemoteConnectionsChanged);
+    }
+    m_remoteRefreshTimer = new QTimer(this);
+    connect(m_remoteRefreshTimer, &QTimer::timeout, this,
+            &QuickSearchController::onRemoteAutoRefreshTimeout);
+    if (m_settings) {
+        const QJsonValue refreshValue =
+            m_settings->value(QString::fromLatin1(kRemoteRefreshKey));
+        if (refreshValue.isDouble()) {
+            const int minutes = refreshValue.toInt(kDefaultRemoteRefreshMinutes);
+            if (minutes >= 0 && minutes <= kMaxRemoteRefreshMinutes) {
+                m_remoteRefreshMinutes = minutes;
+            }
+        }
     }
 }
 
@@ -124,6 +141,61 @@ void QuickSearchController::start()
     if (started) {
         syncRemoteSources();
     }
+    scheduleRemoteAutoRefresh();
+}
+
+void QuickSearchController::scheduleRemoteAutoRefresh()
+{
+    if (!m_remoteRefreshTimer) {
+        return;
+    }
+    m_remoteRefreshTimer->stop();
+    if (m_remoteRefreshMinutes > 0) {
+        m_remoteRefreshTimer->start(m_remoteRefreshMinutes * 60 * 1000);
+    }
+}
+
+void QuickSearchController::onRemoteAutoRefreshTimeout()
+{
+    if (!m_remote || m_remoteSources.isEmpty()) {
+        return;
+    }
+    syncRemoteSources();
+}
+
+bool QuickSearchController::isRemoteAutoRefreshActive() const
+{
+    return m_remoteRefreshTimer && m_remoteRefreshTimer->isActive()
+           && m_remoteRefreshMinutes > 0;
+}
+
+bool QuickSearchController::setRemoteAutoRefreshMinutes(int minutes, QString *error)
+{
+    if (error) {
+        error->clear();
+    }
+    if (minutes < 0 || minutes > kMaxRemoteRefreshMinutes) {
+        if (error) {
+            *error = QStringLiteral("自动刷新间隔需在 0–%1 分钟之间").arg(kMaxRemoteRefreshMinutes);
+        }
+        return false;
+    }
+    const int previous = m_remoteRefreshMinutes;
+    m_remoteRefreshMinutes = minutes;
+    if (m_settings) {
+        m_settings->setValue(QString::fromLatin1(kRemoteRefreshKey), minutes);
+        QString saveError;
+        if (!m_settings->save(&saveError)) {
+            m_remoteRefreshMinutes = previous;
+            m_settings->setValue(QString::fromLatin1(kRemoteRefreshKey), previous);
+            if (error) {
+                *error = saveError;
+            }
+            return false;
+        }
+    }
+    scheduleRemoteAutoRefresh();
+    return true;
 }
 
 QStringList QuickSearchController::roots() const

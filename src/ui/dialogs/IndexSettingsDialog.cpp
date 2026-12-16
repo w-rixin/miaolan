@@ -189,6 +189,12 @@ bool IndexSettingsDialog::applyConfig()
                              tr("保存远程索引源失败：%1").arg(error));
         return false;
     }
+    if (m_remoteRefreshSpin
+        && !m_controller->setRemoteAutoRefreshMinutes(m_remoteRefreshSpin->value(), &error)) {
+        QMessageBox::warning(this, tr("索引设置"),
+                             tr("保存自动刷新间隔失败：%1").arg(error));
+        return false;
+    }
     return true;
 }
 
