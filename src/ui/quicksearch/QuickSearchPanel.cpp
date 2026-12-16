@@ -1,6 +1,7 @@
 #include "ui/quicksearch/QuickSearchPanel.h"
 
 #include "commands/QuickSearchController.h"
+#include "commands/SearchPresetController.h"
 #include "ui/dialogs/IndexSettingsDialog.h"
 #include "ui/preview/PreviewPanel.h"
 #include "ui/quicksearch/SearchResultModel.h"

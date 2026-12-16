@@ -1,5 +1,9 @@
 # 变更记录
 
+## 1.5.8 — 2026-12-16
+
+- 修复 `QuickSearchPanel.cpp` 未包含 `commands/SearchPresetController.h` 导致 `m_presets->recordHistory` 编译失败
+
 ## 1.5.7 — 2026-12-16
 
 - M6 批次 2：搜索索引增强（已保存搜索 / 搜索历史 / 按当前文件夹范围检索）
