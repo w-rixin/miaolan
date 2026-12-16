@@ -4,6 +4,7 @@
 #include "domain/FileTypeRule.h"
 
 #include <QColorDialog>
+#include <QComboBox>
 #include <QFileDialog>
 #include <QLineEdit>
 #include <QListWidget>

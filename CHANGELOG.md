@@ -1,5 +1,9 @@
 # 变更记录
 
+## 1.4.9 — 2026-12-16
+
+- 修复 `FileTypeSettingsDialogActions.cpp` 缺少 `<QComboBox>` 头文件导致的编译失败
+
 ## 1.4.8 — 2026-12-16
 
 - M5 批次 7：自定义文件类型编辑器（数据驱动 JSON，保存在 `settings.json` 的 `fileTypes` 键，不改动系统 MIME 数据库）
