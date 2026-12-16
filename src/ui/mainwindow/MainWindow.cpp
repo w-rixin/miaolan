@@ -77,6 +77,7 @@ MainWindow::MainWindow(commands::WorkspaceController *workspace,
     buildTitleBar();
     buildUi();
     connectSignals();
+    setupToast();
     if (m_rightPane) {
         m_rightPane->setVisible(m_workspace->dualPane());
     }
@@ -113,6 +114,7 @@ void MainWindow::buildMenus()
     fileMenu->addAction(bindCommand(QStringLiteral("file.delete")));
     fileMenu->addSeparator();
     fileMenu->addAction(bindCommand(QStringLiteral("file.properties")));
+    fileMenu->addAction(bindCommand(QStringLiteral("tools.open_terminal")));
     fileMenu->addSeparator();
     fileMenu->addAction(bindCommand(QStringLiteral("nav.new_tab")));
     fileMenu->addAction(bindCommand(QStringLiteral("nav.close_tab")));
@@ -127,10 +129,16 @@ void MainWindow::buildMenus()
     editMenu->addAction(bindCommand(QStringLiteral("file.cut")));
     editMenu->addAction(bindCommand(QStringLiteral("file.copy")));
     editMenu->addAction(bindCommand(QStringLiteral("file.paste")));
+    QMenu *copyAsMenu = editMenu->addMenu(tr("复制为(&C)"));
+    copyAsMenu->addAction(bindCommand(QStringLiteral("edit.copy_path")));
+    copyAsMenu->addAction(bindCommand(QStringLiteral("edit.copy_name")));
+    copyAsMenu->addAction(bindCommand(QStringLiteral("edit.copy_base_name")));
+    copyAsMenu->addAction(bindCommand(QStringLiteral("edit.copy_dir_path")));
     editMenu->addSeparator();
     editMenu->addAction(bindCommand(QStringLiteral("edit.select_all")));
     editMenu->addAction(bindCommand(QStringLiteral("edit.invert_selection")));
     editMenu->addAction(bindCommand(QStringLiteral("edit.select_pattern")));
+    editMenu->addAction(bindCommand(QStringLiteral("edit.select_same_type")));
     editMenu->addAction(bindCommand(QStringLiteral("edit.clear_selection")));
 
     QMenu *navMenu = m_menuBar->addMenu(tr("导航(&N)"));

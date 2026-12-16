@@ -63,12 +63,21 @@ public:
     void clearSelection();
     void invertSelection();
     void selectByPattern(const QString &pattern);
+    // 扩选同类：以第一个选中项为准，选中所有同扩展名文件（选中项为文件夹时选中所有文件夹）。
+    void selectSameType();
 
     // 导航
     void openPath(const QString &rawPath, bool recordHistory = true);
     void openInNewTab(const QString &rawPath, bool activate = true);
     void activateTab(int index);
     void closeTab(int index);
+    void closeOtherTabs(int keepIndex);
+    void closeTabsRightOf(int index);
+    // 拖拽排序后同步标签顺序（from/to 为移动前后的索引）。
+    void moveTab(int from, int to);
+    // 当前本地目录所在分区的可用/总字节数；远程标签、压缩包内或未知时返回 -1。
+    qint64 availableBytes() const;
+    qint64 totalBytes() const;
     void cycleTab(int delta);
     bool goBack();
     bool goForward();

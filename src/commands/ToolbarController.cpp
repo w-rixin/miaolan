@@ -23,8 +23,9 @@ QStringList ToolbarController::defaultItems()
         QStringLiteral("nav.back"),      QStringLiteral("nav.forward"),
         QStringLiteral("nav.up"),        QStringLiteral("nav.refresh"),
         separator(),                     QStringLiteral("nav.new_tab"),
-        QStringLiteral("app.find"),      separator(),
-        QStringLiteral("pane.toggle_dual"), QStringLiteral("view.toggle_hidden")};
+        QStringLiteral("app.find"),      QStringLiteral("tools.open_terminal"),
+        separator(),                     QStringLiteral("pane.toggle_dual"),
+        QStringLiteral("view.toggle_hidden")};
 }
 
 QStringList ToolbarController::normalize(const QStringList &raw) const

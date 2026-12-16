@@ -108,6 +108,13 @@ public:
     // 按系统 MIME 关联排序的打开方式候选：系统默认应用在最前，note 标注「系统默认」/「系统推荐」。
     QList<AppChoice> applicationsFor(const QString &path) const;
     bool openWith(const QString &path, const QString &exec, QString *error) const;
+    // 在指定目录打开系统终端（platform::TerminalLauncher）。
+    static bool openTerminal(const QString &directory, QString *error = nullptr);
+    // 复制文本到系统剪贴板（每行一项）：完整路径 / 文件名 / 不含扩展名的名称 / 所在文件夹。
+    static void copyPathsText(const QStringList &paths);
+    static void copyNamesText(const QStringList &paths);
+    static void copyBaseNamesText(const QStringList &paths);
+    static void copyParentDirsText(const QStringList &paths);
     static domain::EntryProperties inspect(const QString &path);
     // 批量修改本地项目属性（权限/所有者/属组/修改时间）；压缩包内项目只读拒绝。
     static bool applyAttributes(const QStringList &paths, const domain::AttributeChanges &changes,

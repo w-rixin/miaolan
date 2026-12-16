@@ -12,5 +12,6 @@
         <file alias="icons/win-max.svg">resources/icons/win-max.svg</file>
         <file alias="icons/win-restore.svg">resources/icons/win-restore.svg</file>
         <file alias="icons/win-close.svg">resources/icons/win-close.svg</file>
+        <file alias="icons/terminal.svg">resources/icons/terminal.svg</file>
     </qresource>
 </RCC>

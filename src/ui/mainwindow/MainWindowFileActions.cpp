@@ -116,6 +116,33 @@ void MainWindow::registerFileCommands()
     add(QStringLiteral("file.undo"), tr("撤销"), [this]() { undoAction(); }, key("Ctrl+Z"));
     add(QStringLiteral("edit.select_pattern"), tr("按模式选择…"),
         [this]() { selectByPatternAction(); });
+    add(QStringLiteral("edit.select_same_type"), tr("选择同类项"), [this]() {
+        if (commands::PaneController *pane = activePane()) {
+            pane->selectSameType();
+        }
+    });
+    add(QStringLiteral("edit.copy_path"), tr("复制完整路径"), [this]() {
+        if (commands::PaneController *pane = activePane()) {
+            commands::FileActions::copyPathsText(pane->selectedPaths());
+        }
+    }, key("Ctrl+Shift+C"));
+    add(QStringLiteral("edit.copy_name"), tr("复制文件名"), [this]() {
+        if (commands::PaneController *pane = activePane()) {
+            commands::FileActions::copyNamesText(pane->selectedPaths());
+        }
+    });
+    add(QStringLiteral("edit.copy_base_name"), tr("复制名称（不含扩展名）"), [this]() {
+        if (commands::PaneController *pane = activePane()) {
+            commands::FileActions::copyBaseNamesText(pane->selectedPaths());
+        }
+    });
+    add(QStringLiteral("edit.copy_dir_path"), tr("复制所在文件夹路径"), [this]() {
+        if (commands::PaneController *pane = activePane()) {
+            commands::FileActions::copyParentDirsText(pane->selectedPaths());
+        }
+    });
+    add(QStringLiteral("tools.open_terminal"), tr("在此打开终端"),
+        [this]() { openTerminalAction(); });
 
     // 文件操作进度/冲突对话框由 OperationUi 监听 FileActions 信号驱动。
     new OperationUi(m_workspace->fileActions(), this);

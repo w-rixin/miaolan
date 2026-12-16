@@ -40,6 +40,7 @@ void registerToolbarCommands(commands::CommandRegistry &registry)
     const QStringList ids{QStringLiteral("nav.back"),      QStringLiteral("nav.forward"),
                           QStringLiteral("nav.up"),        QStringLiteral("nav.refresh"),
                           QStringLiteral("nav.new_tab"),   QStringLiteral("app.find"),
+                          QStringLiteral("tools.open_terminal"),
                           QStringLiteral("pane.toggle_dual"), QStringLiteral("view.toggle_tree"),
                           QStringLiteral("view.toggle_hidden"), QStringLiteral("file.copy"),
                           QStringLiteral("file.paste")};
@@ -307,7 +308,7 @@ void TestCustomize::toolbarDefaultsAndEditing()
     QSignalSpy spy(&controller, &commands::ToolbarController::toolbarChanged);
     controller.load();
     QCOMPARE(spy.count(), 1);
-    QCOMPARE(controller.items().size(), 10);
+    QCOMPARE(controller.items().size(), 11);
     QCOMPARE(controller.items().first(), QStringLiteral("nav.back"));
     QCOMPARE(controller.items().at(4), commands::ToolbarController::separator());
     QCOMPARE(controller.items().last(), QStringLiteral("view.toggle_hidden"));
@@ -325,18 +326,18 @@ void TestCustomize::toolbarDefaultsAndEditing()
     QVERIFY(controller.addSeparator(&error));
     QCOMPARE(controller.items().last(), commands::ToolbarController::separator());
     QVERIFY(controller.addSeparator(&error)); // 末尾重复分隔线被忽略
-    QCOMPARE(controller.items().size(), 12);
+    QCOMPARE(controller.items().size(), 13);
 
     QVERIFY(controller.addItem(QStringLiteral("file.paste"), &error));
     // 末尾分隔线无意义：追加命令时顶替它。
-    QCOMPARE(controller.items().size(), 12);
+    QCOMPARE(controller.items().size(), 13);
     QCOMPARE(controller.items().last(), QStringLiteral("file.paste"));
 
     // 上移一位：与 file.copy 交换位置。
     const int pasteIndex = controller.items().indexOf(QStringLiteral("file.paste"));
     QVERIFY(pasteIndex > 0);
     QVERIFY(controller.moveItem(pasteIndex, -1, &error));
-    QCOMPARE(controller.items().size(), 12);
+    QCOMPARE(controller.items().size(), 13);
     const QStringList expectedTail{QStringLiteral("file.paste"), QStringLiteral("file.copy")};
     QCOMPARE(controller.items().mid(controller.items().size() - 2), expectedTail);
 
@@ -362,11 +363,11 @@ void TestCustomize::toolbarDefaultsAndEditing()
     // 全部无效的非空输入回退默认项，显式空列表表示清空。
     const QStringList invalid{QStringLiteral("bogus"), QStringLiteral("nope")};
     QVERIFY(controller.setItems(invalid, &error));
-    QCOMPARE(controller.items().size(), 10);
+    QCOMPARE(controller.items().size(), 11);
     QVERIFY(controller.setItems(QStringList(), &error));
     QVERIFY(controller.items().isEmpty());
     QVERIFY(controller.reset(&error));
-    QCOMPARE(controller.items().size(), 10);
+    QCOMPARE(controller.items().size(), 11);
 }
 
 void TestCustomize::toolbarPersistenceAndRollback()
@@ -409,7 +410,7 @@ void TestCustomize::toolbarPersistenceAndRollback()
         registerToolbarCommands(registry);
         commands::ToolbarController controller(&registry, &store);
         controller.load();
-        QCOMPARE(controller.items().size(), 10);
+        QCOMPARE(controller.items().size(), 11);
     }
     {
         services::SettingsStore store(temp.path() + QStringLiteral("/emptycfg"));
@@ -434,13 +435,13 @@ void TestCustomize::toolbarPersistenceAndRollback()
         registerToolbarCommands(registry);
         commands::ToolbarController controller(&registry, &blocked);
         controller.load();
-        QCOMPARE(controller.items().size(), 10);
+        QCOMPARE(controller.items().size(), 11);
         const QStringList small{QStringLiteral("nav.up")};
         error.clear();
         QVERIFY(!controller.setItems(small, &error));
         QVERIFY(!error.isEmpty());
-        QCOMPARE(controller.items().size(), 10);
-        QCOMPARE(blocked.value(QStringLiteral("toolbar")).toArray().size(), 10);
+        QCOMPARE(controller.items().size(), 11);
+        QCOMPARE(blocked.value(QStringLiteral("toolbar")).toArray().size(), 11);
     }
 }
 

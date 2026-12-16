@@ -27,6 +27,16 @@ bool sameNameSet(const QStringList &left, const QStringList &right)
     return true;
 }
 
+// 扩展名小写形式（不含点）；无扩展名或隐藏文件（如 .bashrc）返回空串。
+QString lowerExtension(const QString &name)
+{
+    const int dot = name.lastIndexOf(QLatin1Char('.'));
+    if (dot <= 0 || dot == name.size() - 1) {
+        return QString();
+    }
+    return name.mid(dot + 1).toLower();
+}
+
 } // namespace
 
 QStringList PaneController::visibleNames() const
@@ -115,6 +125,46 @@ void PaneController::selectByPattern(const QString &pattern)
     QStringList matched;
     for (const QString &name : visibleNames()) {
         if (infra::matchesNameFilter(name, trimmed)) {
+            matched.append(name);
+        }
+    }
+    if (sameNameSet(matched, m_selectedNames)) {
+        return;
+    }
+    m_selectedNames = matched;
+    emit selectionChanged();
+}
+
+void PaneController::selectSameType()
+{
+    if (m_selectedNames.isEmpty()) {
+        return;
+    }
+    const QString anchorName = m_selectedNames.first();
+    const domain::FileEntry *anchor = nullptr;
+    for (const domain::FileEntry &entry : m_entries) {
+        if (entry.name == anchorName) {
+            anchor = &entry;
+            break;
+        }
+    }
+    if (!anchor) {
+        return;
+    }
+    const bool byDir = anchor->isDir;
+    const QString anchorExt = byDir ? QString() : lowerExtension(anchor->name);
+    if (!byDir && anchorExt.isEmpty()) {
+        return; // 无扩展名文件没有同类可扩选
+    }
+    QSet<QString> sameType;
+    for (const domain::FileEntry &entry : m_entries) {
+        if (byDir ? entry.isDir : (!entry.isDir && lowerExtension(entry.name) == anchorExt)) {
+            sameType.insert(entry.name);
+        }
+    }
+    QStringList matched;
+    for (const QString &name : visibleNames()) {
+        if (sameType.contains(name)) {
             matched.append(name);
         }
     }

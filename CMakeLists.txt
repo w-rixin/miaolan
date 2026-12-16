@@ -47,6 +47,8 @@ add_library(miaolan_core STATIC
     src/commands/FileActionsCompress.cpp
     src/commands/FileActionsDocuments.cpp
     src/commands/FileActionsOpen.cpp
+    src/commands/FileActionsClipboard.cpp
+    src/commands/FileActionsTerminal.cpp
     src/commands/FileActionsAttributes.cpp
     src/commands/FileActionsConvert.cpp
     src/commands/FileActionsArchive.cpp
@@ -59,6 +61,8 @@ add_library(miaolan_core STATIC
     src/commands/PaneController.cpp
     src/commands/PaneControllerRemote.cpp
     src/commands/PaneControllerSelection.cpp
+    src/commands/PaneControllerTabs.cpp
+    src/commands/PaneControllerInfo.cpp
     src/commands/PaneControllerSettings.cpp
     src/commands/PaneControllerState.cpp
     src/commands/PreviewController.cpp
@@ -106,6 +110,7 @@ add_library(miaolan_core STATIC
     src/infra/WildcardMatcher.cpp
     src/platform/linux/DefaultFileManager.cpp
     src/platform/linux/DesktopLauncher.cpp
+    src/platform/linux/TerminalLauncher.cpp
     src/platform/linux/DesktopLauncherAssoc.cpp
     src/platform/linux/DiscBurner.cpp
     src/platform/linux/GlobalHotkey.cpp
@@ -198,6 +203,7 @@ add_library(miaolan_core STATIC
     src/ui/dialogs/ShortcutSettingsDialog.cpp
     src/ui/dialogs/ShortcutSettingsDialogSchemes.cpp
     src/ui/fileview/FileItemDelegate.cpp
+    src/ui/fileview/FileListModelEdit.cpp
     src/ui/fileview/FileListModel.cpp
     src/ui/fileview/FileListModelMeta.cpp
     src/ui/fileview/FileView.cpp
@@ -215,6 +221,8 @@ add_library(miaolan_core STATIC
     src/ui/mainwindow/MainWindowCustomize.cpp
     src/ui/mainwindow/MainWindowDocuments.cpp
     src/ui/mainwindow/MainWindowFileActions.cpp
+    src/ui/mainwindow/MainWindowTerminal.cpp
+    src/ui/mainwindow/MainWindowToast.cpp
     src/ui/mainwindow/MainWindowFileOps.cpp
     src/ui/mainwindow/MainWindowImage.cpp
     src/ui/mainwindow/MainWindowLayout.cpp
@@ -224,8 +232,10 @@ add_library(miaolan_core STATIC
     src/ui/mainwindow/TitleBar.cpp
     src/ui/operations/OperationUi.cpp
     src/ui/pane/AddressBar.cpp
+    src/ui/pane/AddressBarHistory.cpp
     src/ui/pane/PaneWidget.cpp
     src/ui/pane/PaneWidgetActions.cpp
+    src/ui/pane/PaneWidgetTabs.cpp
     src/ui/pane/PaneWidgetPreview.cpp
     src/ui/pane/PaneWidgetRemote.cpp
     src/ui/pane/PaneWidgetRemoteActions.cpp
@@ -243,6 +253,7 @@ add_library(miaolan_core STATIC
     src/ui/tree/FolderTreeModel.cpp
     src/ui/tree/FolderTreeWidget.cpp
     src/ui/widgets/TypeFilterCombo.cpp
+    src/ui/widgets/ToastWidget.cpp
 )
 
 target_include_directories(miaolan_core PUBLIC

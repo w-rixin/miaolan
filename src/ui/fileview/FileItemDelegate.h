@@ -16,6 +16,8 @@ public:
     void paint(QPainter *painter, const QStyleOptionViewItem &option,
                const QModelIndex &index) const override;
     QSize sizeHint(const QStyleOptionViewItem &option, const QModelIndex &index) const override;
+    // 内联重命名：默认选中主文件名（不含扩展名）。
+    void setEditorData(QWidget *editor, const QModelIndex &index) const override;
 };
 
 } // namespace ui

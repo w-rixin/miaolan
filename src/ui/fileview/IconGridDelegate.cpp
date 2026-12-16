@@ -1,7 +1,10 @@
 #include "ui/fileview/IconGridDelegate.h"
 
+#include "ui/fileview/RenameEditor.h"
+
 #include <QFontMetrics>
 #include <QIcon>
+#include <QLineEdit>
 #include <QPainter>
 #include <QPalette>
 #include <QStringList>
@@ -41,6 +44,22 @@ QStringList wrapAll(const QString &text, const QFontMetrics &metrics, int width)
         lines.append(line);
     }
     return lines;
+}
+
+QRect iconRectFor(const QRect &cell, const QSize &decorationSize)
+{
+    int side = qMin(decorationSize.width(), decorationSize.height());
+    if (side <= 0) {
+        side = 48;
+    }
+    const int iconSide = qBound(16, side, qMax(16, cell.height() - kPadTop - kPadBottom));
+    return QRect(cell.left() + (cell.width() - iconSide) / 2, cell.top() + kPadTop, iconSide,
+                 iconSide);
+}
+
+int textTopFor(const QRect &iconRect)
+{
+    return iconRect.bottom() + 1 + kIconGap;
 }
 
 } // namespace
@@ -87,13 +106,7 @@ void IconGridDelegate::paint(QPainter *painter, const QStyleOptionViewItem &opti
         painter->drawRoundedRect(cell.adjusted(2, 2, -2, -2), kCornerRadius, kCornerRadius);
     }
 
-    int side = qMin(opt.decorationSize.width(), opt.decorationSize.height());
-    if (side <= 0) {
-        side = 48;
-    }
-    const int iconSide = qBound(16, side, qMax(16, cell.height() - kPadTop - kPadBottom));
-    const QRect iconRect(cell.left() + (cell.width() - iconSide) / 2, cell.top() + kPadTop,
-                         iconSide, iconSide);
+    const QRect iconRect = iconRectFor(cell, opt.decorationSize);
     const QIcon icon = opt.icon;
     if (!icon.isNull()) {
         const QIcon::Mode mode =
@@ -105,7 +118,7 @@ void IconGridDelegate::paint(QPainter *painter, const QStyleOptionViewItem &opti
     if (!text.isEmpty()) {
         const QFontMetrics metrics(opt.font);
         const int lineHeight = qMax(1, metrics.lineSpacing());
-        const int textTop = iconRect.bottom() + 1 + kIconGap;
+        const int textTop = textTopFor(iconRect);
         const int contentWidth = qMax(1, cell.width() - 2 * kPadX);
         const int availableHeight = cell.bottom() - kPadBottom - textTop + 1;
         const int maxLines = qBound(1, availableHeight / lineHeight, kMaxTextLines);
@@ -131,6 +144,24 @@ void IconGridDelegate::paint(QPainter *painter, const QStyleOptionViewItem &opti
     }
 
     painter->restore();
+}
+
+void IconGridDelegate::setEditorData(QWidget *editor, const QModelIndex &index) const
+{
+    QStyledItemDelegate::setEditorData(editor, index);
+    selectBaseNamePart(qobject_cast<QLineEdit *>(editor));
+}
+
+void IconGridDelegate::updateEditorGeometry(QWidget *editor, const QStyleOptionViewItem &option,
+                                            const QModelIndex &index) const
+{
+    Q_UNUSED(index);
+    const QRect cell = option.rect;
+    const int top = textTopFor(iconRectFor(cell, option.decorationSize));
+    const int contentWidth = qMax(1, cell.width() - 2 * kPadX);
+    const int lineHeight = qMax(1, QFontMetrics(option.font).lineSpacing());
+    const int height = qBound(24, lineHeight + 8, qMax(24, cell.bottom() - kPadBottom - top + 1));
+    editor->setGeometry(cell.left() + kPadX, top, contentWidth, height);
 }
 
 } // namespace ui

@@ -27,7 +27,7 @@ FileView::FileView(QWidget *parent)
     m_details->setItemDelegate(new FileItemDelegate(this));
     m_details->setSelectionBehavior(QAbstractItemView::SelectRows);
     m_details->setSelectionMode(QAbstractItemView::ExtendedSelection);
-    m_details->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    m_details->setEditTriggers(QAbstractItemView::EditKeyPressed);
     m_details->setAlternatingRowColors(true);
     m_details->setShowGrid(false);
     m_details->setIconSize(QSize(16, 16));
@@ -69,7 +69,7 @@ FileView::FileView(QWidget *parent)
     m_icons->setUniformItemSizes(true);
     m_icons->setSpacing(0);
     m_icons->viewport()->setAttribute(Qt::WA_Hover, true);
-    m_icons->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    m_icons->setEditTriggers(QAbstractItemView::EditKeyPressed);
     m_icons->setSelectionMode(QAbstractItemView::ExtendedSelection);
     connect(m_icons, &QListView::doubleClicked, this, &FileView::onIconsDoubleClicked);
     m_icons->setDragEnabled(true);
@@ -90,6 +90,23 @@ FileView::FileView(QWidget *parent)
     auto *layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
     layout->addWidget(m_stack);
+}
+
+bool FileView::beginRenameByName(const QString &name)
+{
+    const int row = m_model->rowForName(name);
+    if (row < 0) {
+        return false;
+    }
+    const QModelIndex index = m_model->index(row, 0);
+    if (!(m_model->flags(index) & Qt::ItemIsEditable)) {
+        return false;
+    }
+    QAbstractItemView *view = activeView();
+    view->setCurrentIndex(index);
+    view->scrollTo(index);
+    view->edit(index);
+    return true;
 }
 
 void FileView::setViewMode(domain::ViewMode mode)

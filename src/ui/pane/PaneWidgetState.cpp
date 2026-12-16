@@ -7,6 +7,7 @@
 #include "domain/FileEntry.h"
 #include "domain/RemoteModels.h"
 #include "domain/TabState.h"
+#include "infra/FormatUtils.h"
 #include "infra/PathUtils.h"
 #include "ui/fileview/FileListModel.h"
 #include "ui/fileview/FileView.h"
@@ -17,6 +18,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
+#include <QSet>
 #include <QSignalBlocker>
 #include <QStyle>
 #include <QTabBar>
@@ -115,7 +117,9 @@ void PaneWidget::refreshHistoryState()
     if (!ctrl) {
         return;
     }
+    const domain::TabState &tab = ctrl->currentTab();
     m_addressBar->setNavigationState(ctrl->canGoBack(), ctrl->canGoForward(), ctrl->canGoUp());
+    m_addressBar->setHistoryPaths(tab.backStack, tab.forwardStack);
 }
 
 void PaneWidget::refreshView()
@@ -187,11 +191,49 @@ void PaneWidget::refreshStatus()
         } else {
             text = tr("共 %1 项，已选 %2 项").arg(total).arg(selected);
         }
+        // 已选文件的大小合计（文件夹不计入）。
+        if (selected > 0) {
+            QSet<QString> selectedSet;
+            const QStringList &selectedNames = ctrl->selectedNames();
+            for (const QString &name : selectedNames) {
+                selectedSet.insert(name);
+            }
+            qint64 bytes = 0;
+            const QList<domain::FileEntry> &entries = ctrl->entries();
+            for (const domain::FileEntry &entry : entries) {
+                if (!entry.isDir && selectedSet.contains(entry.name)) {
+                    bytes += entry.size;
+                }
+            }
+            if (bytes > 0) {
+                text += tr("（%1）").arg(infra::formatByteSize(bytes));
+            }
+        }
     }
     if (ctrl->isRemoteTab()) {
         text = tr("远程 · %1").arg(text);
     }
+    const qint64 available = ctrl->availableBytes();
+    if (available >= 0) {
+        text += tr("  ·  可用 %1").arg(infra::formatByteSize(available));
+    }
     m_statusLabel->setText(text);
+}
+
+bool PaneWidget::beginInlineRename()
+{
+    commands::PaneController *ctrl = controller();
+    if (!ctrl || ctrl->isRemoteTab()) {
+        return false;
+    }
+    if (commands::FileActions::isArchivePseudoPath(ctrl->currentTab().path)) {
+        return false;
+    }
+    const QStringList selected = ctrl->selectedNames();
+    if (selected.size() != 1) {
+        return false;
+    }
+    return m_fileView->beginRenameByName(selected.first());
 }
 
 void PaneWidget::onFilterTimeout()

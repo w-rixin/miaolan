@@ -230,6 +230,8 @@ QVariant FileListModel::data(const QModelIndex &index, int role) const
         default:
             return QVariant();
         }
+    case Qt::EditRole:
+        return index.column() == static_cast<int>(domain::Column::Name) ? QVariant(entry.name) : QVariant();
     case Qt::DecorationRole:
         if (index.column() == static_cast<int>(domain::Column::Name)) {
             if (entry.isDir) {
@@ -279,17 +281,6 @@ QVariant FileListModel::headerData(int section, Qt::Orientation orientation, int
     default:
         return QVariant();
     }
-}
-
-Qt::ItemFlags FileListModel::flags(const QModelIndex &index) const
-{
-    if (!index.isValid()) {
-        return Qt::NoItemFlags;
-    }
-    if (isGroupRow(index.row())) {
-        return Qt::ItemIsEnabled;
-    }
-    return Qt::ItemIsEnabled | Qt::ItemIsSelectable | Qt::ItemIsDragEnabled;
 }
 
 } // namespace ui

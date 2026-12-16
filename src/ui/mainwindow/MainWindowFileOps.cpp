@@ -54,6 +54,12 @@ void MainWindow::renameSelectionAction()
         }
         return;
     }
+    // 本地单选时优先进入列表内联重命名；多选或其它情形回退到输入对话框。
+    if (PaneWidget *widget = activePaneWidget()) {
+        if (widget->beginInlineRename()) {
+            return;
+        }
+    }
     const QStringList paths = selectedPathsOrWarn();
     if (paths.isEmpty() || !fileActions() || !ensureWritableLocation()) {
         return;

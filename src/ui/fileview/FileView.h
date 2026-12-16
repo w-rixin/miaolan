@@ -41,6 +41,8 @@ public:
 
     QStringList selectedEntryNames() const;
     void setSelectedNames(const QStringList &names);
+    // 进入列表内联重命名（按文件名定位行并开始编辑）；不可编辑或找不到返回 false。
+    bool beginRenameByName(const QString &name);
     void setDirectoryPath(const QString &dir);
     void setDragSourceId(const QString &id);
     void setMetadataController(commands::MetadataController *metadata);
@@ -53,6 +55,9 @@ signals:
     void entryActivated(int entryIndex);
     // 双击空白区域（无条目处）：请求返回上一级目录。
     void blankDoubleClicked();
+    // 鼠标侧键（后退/前进按钮）。
+    void backRequested();
+    void forwardRequested();
     void selectionChanged();
     void contextMenuRequested(const QPoint &globalPos, int entryIndex);
     void filesDropped(const QStringList &paths, const QString &targetDir, bool copy);

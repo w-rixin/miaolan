@@ -1,8 +1,10 @@
 #include "ui/fileview/FileItemDelegate.h"
 
 #include "ui/fileview/FileListModel.h"
+#include "ui/fileview/RenameEditor.h"
 
 #include <QFontMetrics>
+#include <QLineEdit>
 #include <QPainter>
 
 namespace miaolan {
@@ -45,6 +47,12 @@ QSize FileItemDelegate::sizeHint(const QStyleOptionViewItem &option,
         return QSize(0, 26);
     }
     return QStyledItemDelegate::sizeHint(option, index);
+}
+
+void FileItemDelegate::setEditorData(QWidget *editor, const QModelIndex &index) const
+{
+    QStyledItemDelegate::setEditorData(editor, index);
+    selectBaseNamePart(qobject_cast<QLineEdit *>(editor));
 }
 
 } // namespace ui

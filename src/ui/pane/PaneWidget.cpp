@@ -276,6 +276,7 @@ void PaneWidget::connectSignals()
         connect(preview, &commands::PreviewController::previewUpdated, this,
                 &PaneWidget::onPreviewUpdated);
     }
+    connectExtraSignals(ctrl);
 }
 
 } // namespace ui

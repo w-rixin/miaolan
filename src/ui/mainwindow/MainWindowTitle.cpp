@@ -4,6 +4,7 @@
 #include "commands/WorkspaceController.h"
 #include "ui/mainwindow/TitleBar.h"
 #include "ui/sidebar/SidebarWidget.h"
+#include "ui/widgets/ToastWidget.h"
 
 #include <QResizeEvent>
 #include <QSizeGrip>
@@ -30,6 +31,9 @@ void MainWindow::resizeEvent(QResizeEvent *event)
     if (m_sizeGrip) {
         m_sizeGrip->move(width() - m_sizeGrip->width(), height() - m_sizeGrip->height());
         m_sizeGrip->raise();
+    }
+    if (m_toast) {
+        m_toast->reposition();
     }
 }
 

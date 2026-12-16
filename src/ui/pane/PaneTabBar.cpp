@@ -1,5 +1,7 @@
 #include "ui/pane/PaneTabBar.h"
 
+#include <QApplication>
+#include <QMouseEvent>
 #include <QResizeEvent>
 #include <QToolButton>
 
@@ -41,6 +43,54 @@ void PaneTabBar::resizeEvent(QResizeEvent *event)
 {
     QTabBar::resizeEvent(event);
     updateAddButtonPosition();
+}
+
+void PaneTabBar::mousePressEvent(QMouseEvent *event)
+{
+    if (event && event->button() == Qt::LeftButton) {
+        m_pressIndex = tabAt(event->pos());
+        m_pressPos = event->pos();
+        m_dragging = false;
+    }
+    QTabBar::mousePressEvent(event);
+}
+
+void PaneTabBar::mouseMoveEvent(QMouseEvent *event)
+{
+    if (m_pressIndex >= 0 && event && (event->buttons() & Qt::LeftButton)) {
+        if (!m_dragging
+            && (event->pos() - m_pressPos).manhattanLength() >= QApplication::startDragDistance()) {
+            m_dragging = true;
+        }
+        if (m_dragging) {
+            const int target = tabAt(event->pos());
+            if (target >= 0 && target != m_pressIndex) {
+                const int from = m_pressIndex;
+                m_pressIndex = target;
+                emit tabReorderRequested(from, target);
+            }
+            event->accept();
+            return;
+        }
+    }
+    QTabBar::mouseMoveEvent(event);
+}
+
+void PaneTabBar::mouseReleaseEvent(QMouseEvent *event)
+{
+    m_pressIndex = -1;
+    m_dragging = false;
+    QTabBar::mouseReleaseEvent(event);
+}
+
+void PaneTabBar::mouseDoubleClickEvent(QMouseEvent *event)
+{
+    if (event && tabAt(event->pos()) < 0) {
+        emit emptyDoubleClicked();
+        event->accept();
+        return;
+    }
+    QTabBar::mouseDoubleClickEvent(event);
 }
 
 void PaneTabBar::tabLayoutChange()

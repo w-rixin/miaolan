@@ -49,6 +49,8 @@ public:
     void renameRemoteSelection();
     void deleteRemoteSelection();
     void pasteIntoRemote();
+    // 列表内联重命名（仅本地单选的普通目录/文件）：开始编辑返回 true。
+    bool beginInlineRename();
 
 private slots:
     void refreshTabs();
@@ -75,6 +77,8 @@ private:
     commands::PaneController *controller() const;
     void buildUi();
     void connectSignals();
+    void connectExtraSignals(commands::PaneController *ctrl);
+    void showTabContextMenu(const QPoint &pos);
     void syncSelectionFromController();
     void schedulePreviewUpdate();
 

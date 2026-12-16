@@ -49,6 +49,7 @@ class PaneWidget;
 class QuickSearchPanel;
 class SidebarWidget;
 class TitleBar;
+class ToastWidget;
 
 // 主窗口只做框架装配：菜单、工具栏、状态栏、侧栏 + 浏览/检索页容器。
 // 上限 250 行（scripts/check-source-limits.py 强制），业务逻辑不放这里。
@@ -105,6 +106,11 @@ private:
     void openToolbarSettings();
     void buildCentral();
     void connectSignals();
+    void setupToast();
+    void showToast(const QString &text);
+    // 在指定面板目录（或选中文件夹）打开系统终端；默认当前活动面板目录。
+    void openTerminalAt(const QString &directory);
+    void openTerminalAction();
 
     commands::PaneController *activePane() const;
     PaneWidget *activePaneWidget() const;
@@ -201,6 +207,8 @@ private:
     QAction *m_previewAction = nullptr;
     QShortcut *m_searchEscape = nullptr;
     QPointer<QDialog> m_taskQueueDialog;
+    ToastWidget *m_toast = nullptr;
+    QHash<quint64, QString> m_taskDescriptions;
 };
 
 } // namespace ui

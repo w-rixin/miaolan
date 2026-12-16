@@ -4,12 +4,14 @@
 #include "commands/MetadataController.h"
 #include "commands/PaneController.h"
 #include "commands/WorkspaceController.h"
+#include "domain/FileEntry.h"
 #include "ui/dialogs/MetadataDialog.h"
 #include "ui/fileview/FileView.h"
 
 #include <QAction>
 #include <QMenu>
 #include <QMessageBox>
+#include <QSet>
 
 namespace miaolan {
 namespace ui {
@@ -50,6 +52,19 @@ void PaneWidget::onContextMenuRequested(const QPoint &globalPos, int entryIndex)
         showRemoteContextMenu(globalPos, entryIndex);
         return;
     }
+    // 右键某面板时先激活它，确保「全选/占位命令」等作用于该面板。
+    if (m_workspace) {
+        m_workspace->setActivePane(m_paneIndex);
+    }
+    auto openTerminalAt = [this](const QString &directory) {
+        if (!m_workspace || !m_workspace->fileActions()) {
+            return;
+        }
+        QString error;
+        if (!commands::FileActions::openTerminal(directory, &error) && !error.isEmpty()) {
+            QMessageBox::warning(this, tr("打开终端"), error);
+        }
+    };
     QMenu menu(this);
     menu.setStyleSheet(QStringLiteral(
         "QMenu { padding: 2px; } QMenu::item { padding: 3px 20px 3px 8px; }"));
@@ -102,7 +117,34 @@ void PaneWidget::onContextMenuRequested(const QPoint &globalPos, int entryIndex)
         menu.addSeparator();
         add(QStringLiteral("file.cut"), tr("剪切"));
         add(QStringLiteral("file.copy"), tr("复制"));
+        QMenu *copyAs = menu.addMenu(tr("复制为"));
+        addTo(copyAs, QStringLiteral("edit.copy_path"), tr("完整路径"));
+        addTo(copyAs, QStringLiteral("edit.copy_name"), tr("文件名"));
+        addTo(copyAs, QStringLiteral("edit.copy_base_name"), tr("名称（不含扩展名）"));
+        addTo(copyAs, QStringLiteral("edit.copy_dir_path"), tr("所在文件夹路径"));
         add(QStringLiteral("file.rename"), tr("重命名"));
+        add(QStringLiteral("edit.select_same_type"), tr("选择同类项"));
+
+        bool onlyDirs = ctrl && !selected.isEmpty();
+        if (onlyDirs) {
+            QSet<QString> selectedNames;
+            for (const QString &name : ctrl->selectedNames()) {
+                selectedNames.insert(name);
+            }
+            const QList<domain::FileEntry> &entries = ctrl->entries();
+            for (const domain::FileEntry &entry : entries) {
+                if (selectedNames.contains(entry.name) && !entry.isDir) {
+                    onlyDirs = false;
+                    break;
+                }
+            }
+        }
+        const QString terminalDir = onlyDirs ? selected.first()
+                                             : (ctrl ? ctrl->currentTab().path : QString());
+        QAction *terminalAction =
+            menu.addAction(onlyDirs ? tr("在终端中打开") : tr("在所在文件夹打开终端"));
+        connect(terminalAction, &QAction::triggered, this,
+                [openTerminalAt, terminalDir]() { openTerminalAt(terminalDir); });
         menu.addSeparator();
         bool hasArchive = false;
         for (const QString &item : selected) {
@@ -143,6 +185,7 @@ void PaneWidget::onContextMenuRequested(const QPoint &globalPos, int entryIndex)
         menu.addSeparator();
         add(QStringLiteral("edit.select_all"), tr("全选"));
         add(QStringLiteral("edit.invert_selection"), tr("反选"));
+        add(QStringLiteral("tools.open_terminal"), tr("在此打开终端"));
         add(QStringLiteral("nav.refresh"), tr("刷新"));
     }
     menu.exec(globalPos);

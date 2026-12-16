@@ -27,6 +27,8 @@ public:
     void addTrailingWidget(QWidget *widget);
     // 最近访问地址（最多 10 条），点击下拉按钮选择。
     void setRecentPaths(const QStringList &paths);
+    // 后退/前进历史路径（供按钮右键下拉快速跳转）。
+    void setHistoryPaths(const QStringList &back, const QStringList &forward);
 
 signals:
     void backRequested();
@@ -42,12 +44,15 @@ protected:
 private slots:
     void beginEdit();
     void showRecentMenu();
+    void showBackHistoryMenu();
+    void showForwardHistoryMenu();
     void commitEdit();
     void cancelEdit();
 
 private:
     QToolButton *createButton(const QString &iconPath, const QString &tooltip);
     void rebuildCrumbs();
+    void showHistoryMenu(QToolButton *button, const QStringList &history);
 
     QHBoxLayout *m_rootLayout = nullptr;
     QToolButton *m_backButton = nullptr;
@@ -61,6 +66,8 @@ private:
     QToolButton *m_favoriteButton = nullptr;
     QString m_path;
     QStringList m_recentPaths;
+    QStringList m_backPaths;
+    QStringList m_forwardPaths;
 };
 
 } // namespace ui

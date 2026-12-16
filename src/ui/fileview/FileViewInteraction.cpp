@@ -190,6 +190,17 @@ bool FileView::eventFilter(QObject *watched, QEvent *event)
         return QWidget::eventFilter(watched, event);
     }
 
+    if (event->type() == QEvent::MouseButtonPress) {
+        const auto *mouseEvent = static_cast<QMouseEvent *>(event);
+        if (mouseEvent && mouseEvent->button() == Qt::BackButton) {
+            emit backRequested();
+            return true;
+        }
+        if (mouseEvent && mouseEvent->button() == Qt::ForwardButton) {
+            emit forwardRequested();
+            return true;
+        }
+    }
     if (event->type() == QEvent::MouseButtonDblClick) {
         const auto *mouseEvent = static_cast<QMouseEvent *>(event);
         if (mouseEvent && !view->indexAt(mouseEvent->pos()).isValid()) {

@@ -68,6 +68,13 @@ AddressBar::AddressBar(QWidget *parent)
 
     connect(m_backButton, &QToolButton::clicked, this, &AddressBar::backRequested);
     connect(m_forwardButton, &QToolButton::clicked, this, &AddressBar::forwardRequested);
+    // 右键后退/前进按钮：弹出历史路径列表直接跳转。
+    m_backButton->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(m_backButton, &QToolButton::customContextMenuRequested, this,
+            &AddressBar::showBackHistoryMenu);
+    m_forwardButton->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(m_forwardButton, &QToolButton::customContextMenuRequested, this,
+            &AddressBar::showForwardHistoryMenu);
     connect(m_upButton, &QToolButton::clicked, this, &AddressBar::upRequested);
     connect(m_refreshButton, &QToolButton::clicked, this, &AddressBar::refreshRequested);
     connect(m_recentButton, &QToolButton::clicked, this, &AddressBar::showRecentMenu);
