@@ -1,5 +1,9 @@
 # 变更记录
 
+## 1.5.5 — 2026-12-16
+
+- 修复 `DirectoryComparer` 读取修改时间误用 `SideItem::lastModified()`（应为 `QFileInfo::lastModified()`）导致编译失败
+
 ## 1.5.4 — 2026-12-16
 
 - M6 批次 1：双栏目录比较与同步（差异视图 → 勾选动作 → 同步预览与计划保存）

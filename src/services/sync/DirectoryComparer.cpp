@@ -55,7 +55,7 @@ bool readSide(const QString &dirPath, bool includeHidden, QHash<QString, SideIte
         // 符号链接按普通文件参与比较，不作为目录展开，避免形成环路。
         item.isDir = info.isDir() && !info.isSymLink();
         item.size = item.isDir ? 0 : info.size();
-        item.modifiedSecs = item.lastModified().toSecsSinceEpoch();
+        item.modifiedSecs = info.lastModified().toSecsSinceEpoch();
         items->insert(name, item);
     }
     return true;
