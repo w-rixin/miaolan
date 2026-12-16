@@ -3,6 +3,7 @@
 #include "commands/CommandRegistry.h"
 #include "commands/ToolbarController.h"
 #include "ui/UiMetrics.h"
+#include "ui/mainwindow/TitleBar.h"
 #include "ui/dialogs/ShortcutSettingsDialog.h"
 #include "ui/dialogs/ToolbarSettingsDialog.h"
 
@@ -20,41 +21,50 @@ namespace ui {
 
 void MainWindow::registerMenuBarCorner()
 {
-    auto *corner = new QWidget(menuBar());
-    corner->setObjectName(QStringLiteral("menuBarCorner"));
-    auto *layout = new QHBoxLayout(corner);
-    layout->setContentsMargins(0, 0, 4, 0);
-    layout->setSpacing(2);
-    auto addButton = [corner, layout](QAction *action) {
-        auto *button = new QToolButton(corner);
+    auto addText = [this](QAction *action) {
+        if (!action) {
+            return;
+        }
+        auto *button = new QToolButton(m_titleBar);
         button->setDefaultAction(action);
         button->setObjectName(QStringLiteral("menuBarCornerButton"));
         button->setAutoRaise(true);
         button->setToolButtonStyle(Qt::ToolButtonTextOnly);
         button->setFixedHeight(kBarHeight);
         button->setFocusPolicy(Qt::NoFocus);
-        layout->addWidget(button);
+        m_titleBar->addRightWidget(button);
     };
-    addButton(bindCommand(QStringLiteral("app.find")));
-    addButton(m_dualAction);
-    addButton(m_treeAction);
-    addButton(m_hiddenAction);
+    auto addIcon = [this](const QString &iconPath, const QString &tooltip,
+                          const QString &commandId) {
+        auto *button = new QToolButton(m_titleBar);
+        button->setObjectName(QStringLiteral("menuBarCornerButton"));
+        button->setAutoRaise(true);
+        button->setToolButtonStyle(Qt::ToolButtonIconOnly);
+        button->setIcon(QIcon(iconPath));
+        button->setIconSize(QSize(18, 18));
+        button->setFixedSize(30, kBarHeight);
+        button->setToolTip(tooltip);
+        button->setFocusPolicy(Qt::NoFocus);
+        connect(button, &QToolButton::clicked, this, [this, commandId]() {
+            if (m_workspace) {
+                m_workspace->executeCommand(commandId);
+            }
+        });
+        m_titleBar->addRightWidget(button);
+    };
+    addText(bindCommand(QStringLiteral("app.find")));
+    addText(m_dualAction);
+    addText(m_treeAction);
+    addText(m_hiddenAction);
+    addIcon(QStringLiteral(":/icons/view-details.svg"), tr("详细信息"),
+            QStringLiteral("view.mode.details"));
+    addIcon(QStringLiteral(":/icons/view-icons.svg"), tr("大图标"),
+            QStringLiteral("view.mode.icons"));
     if (m_previewAction) {
-        auto *previewButton = new QToolButton(corner);
-        QIcon icon = QIcon::fromTheme(QStringLiteral("document-preview"));
-        if (icon.isNull()) {
-            icon = style()->standardIcon(QStyle::SP_FileDialogContentsView);
-        }
-        m_previewAction->setIcon(icon);
-        previewButton->setDefaultAction(m_previewAction);
-        previewButton->setObjectName(QStringLiteral("menuBarCornerButton"));
-        previewButton->setAutoRaise(true);
-        previewButton->setToolButtonStyle(Qt::ToolButtonIconOnly);
-        previewButton->setFixedHeight(kBarHeight);
-        previewButton->setFocusPolicy(Qt::NoFocus);
-        layout->addWidget(previewButton);
+        m_previewAction->setText(tr("预览窗口"));
+        m_previewAction->setIcon(QIcon());
+        addText(m_previewAction);
     }
-    menuBar()->setCornerWidget(corner, Qt::TopRightCorner);
 }
 
 void MainWindow::buildToolBar()

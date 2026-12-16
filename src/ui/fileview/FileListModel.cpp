@@ -10,6 +10,7 @@
 #include "ui/fileview/IconProvider.h"
 
 #include <QColor>
+#include <QIcon>
 #include <QDateTime>
 #include <QDataStream>
 #include <QIODevice>
@@ -231,8 +232,17 @@ QVariant FileListModel::data(const QModelIndex &index, int role) const
         }
     case Qt::DecorationRole:
         if (index.column() == static_cast<int>(domain::Column::Name)) {
-            if (entry.isDir && entry.isEmptyDir) {
-                return emptyFolderIcon();
+            if (entry.isDir) {
+                const QString customIcon = metadataFor(entry).icon;
+                if (!customIcon.isEmpty()) {
+                    const QIcon icon = QIcon::fromTheme(customIcon);
+                    if (!icon.isNull()) {
+                        return icon;
+                    }
+                }
+                if (entry.isEmptyDir) {
+                    return emptyFolderIcon();
+                }
             }
             return iconFor(entry);
         }

@@ -47,6 +47,21 @@ bool MetadataController::isValidColor(const QString &key)
     return key.isEmpty() || colorKeys().contains(key);
 }
 
+QStringList MetadataController::iconKeys()
+{
+    return {QStringLiteral("folder-documents"), QStringLiteral("folder-download"),
+            QStringLiteral("folder-pictures"), QStringLiteral("folder-music"),
+            QStringLiteral("folder-videos"), QStringLiteral("folder-favorites"),
+            QStringLiteral("folder-important"), QStringLiteral("folder-publicshare"),
+            QStringLiteral("folder-templates"), QStringLiteral("folder-red"),
+            QStringLiteral("folder-green"), QStringLiteral("folder-blue")};
+}
+
+bool MetadataController::isValidIcon(const QString &key)
+{
+    return key.isEmpty() || iconKeys().contains(key);
+}
+
 bool MetadataController::setMetadata(const domain::FileMetadata &item, QString *error)
 {
     domain::FileMetadata cleaned;
@@ -66,6 +81,7 @@ bool MetadataController::setMetadata(const domain::FileMetadata &item, QString *
     cleaned.rating = qBound(0, item.rating, 5);
     cleaned.color = isValidColor(item.color.trimmed()) ? item.color.trimmed() : QString();
     cleaned.description = item.description.trimmed();
+    cleaned.icon = isValidIcon(item.icon.trimmed()) ? item.icon.trimmed() : QString();
 
     if (!cleaned.isEmpty() && (!m_store || !m_store->isOpen())) {
         if (error) {

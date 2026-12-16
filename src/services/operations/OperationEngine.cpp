@@ -112,12 +112,14 @@ quint64 OperationEngine::createFolder(const QString &parentDir, const QString &n
     return enqueue(task);
 }
 
-quint64 OperationEngine::createFile(const QString &parentDir, const QString &name)
+quint64 OperationEngine::createFile(const QString &parentDir, const QString &name,
+                                    const QByteArray &content)
 {
     OperationTask task;
     task.kind = domain::OpKind::NewFile;
     task.destination = path::clean(parentDir);
     task.newName = name.trimmed();
+    task.newContent = content;
     return enqueue(task);
 }
 

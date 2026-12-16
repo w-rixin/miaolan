@@ -11,8 +11,11 @@
 class QAction;
 class QActionGroup;
 class QDialog;
+class QResizeEvent;
 class QLabel;
+class QMenuBar;
 class QShortcut;
+class QSizeGrip;
 class QMenu;
 class QSplitter;
 class QStackedWidget;
@@ -42,9 +45,11 @@ class WorkspaceController;
 
 namespace ui {
 
+class FolderTreeWidget;
 class PaneWidget;
 class QuickSearchPanel;
 class SidebarWidget;
+class TitleBar;
 
 // 主窗口只做框架装配：菜单、工具栏、状态栏、侧栏 + 浏览/检索页容器。
 // 上限 250 行（scripts/check-source-limits.py 强制），业务逻辑不放这里。
@@ -77,6 +82,7 @@ signals:
 
 protected:
     void closeEvent(QCloseEvent *event) override;
+    void resizeEvent(QResizeEvent *event) override;
 
 private slots:
     void showAbout();
@@ -91,6 +97,9 @@ private:
     QAction *bindCommand(const QString &id);
     QAction *bindCheckableCommand(const QString &id);
     void buildUi();
+    void buildTitleBar();
+    QWidget *createNavigationPanel(QSplitter *parent);
+    void syncSharedTree();
     void buildMenus();
     void buildToolBar();
     void rebuildToolBar();
@@ -148,6 +157,10 @@ private:
     void showPropertiesAction();
     void newFolderAction();
     void newFileAction();
+    void newDocumentAction(int kind);
+    void populateNewMenu(QMenu *menu);
+    void compressSelectionAction(const QString &format);
+    void burnSelectionAction();
     void selectByPatternAction();
     void undoAction();
 
@@ -180,6 +193,10 @@ private:
     PaneWidget *m_leftPane = nullptr;
     PaneWidget *m_rightPane = nullptr;
     SidebarWidget *m_sidebar = nullptr;
+    FolderTreeWidget *m_sharedTree = nullptr;
+    TitleBar *m_titleBar = nullptr;
+    QMenuBar *m_menuBar = nullptr;
+    QSizeGrip *m_sizeGrip = nullptr;
     QuickSearchPanel *m_searchPage = nullptr;
     QLabel *m_statusLabel = nullptr;
     QAction *m_dualAction = nullptr;

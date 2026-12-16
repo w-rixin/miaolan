@@ -162,6 +162,11 @@ QString FolderTreeModel::pathForIndex(const QModelIndex &index) const
     return node->path;
 }
 
+QModelIndex FolderTreeModel::indexForPath(const QString &path) const
+{
+    return indexForNode(m_byPath.value(path, nullptr));
+}
+
 void FolderTreeModel::onChildrenReady(const QString &dirPath,
                                       const QStringList &subdirectories)
 {

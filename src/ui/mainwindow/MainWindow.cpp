@@ -74,6 +74,7 @@ MainWindow::MainWindow(commands::WorkspaceController *workspace,
                                 [this]() { openLayoutManager(); });
     registerFileCommands();
     setWindowIcon(QIcon(QStringLiteral(":/icons/miaolan.svg")));
+    buildTitleBar();
     buildUi();
     connectSignals();
     if (m_rightPane) {
@@ -91,21 +92,24 @@ void MainWindow::buildUi()
 
 void MainWindow::buildMenus()
 {
-    menuBar()->setFixedHeight(kBarHeight);
-    QMenu *fileMenu = menuBar()->addMenu(QIcon(QStringLiteral(":/icons/miaolan.svg")),
+    m_menuBar->setFixedHeight(kBarHeight);
+    QMenu *fileMenu = m_menuBar->addMenu(QIcon(QStringLiteral(":/icons/miaolan.svg")),
                                          tr("文件(&F)"));
     fileMenu->addAction(bindCommand(QStringLiteral("file.open")));
     fileMenu->addAction(bindCommand(QStringLiteral("file.open_with")));
     fileMenu->addAction(bindCommand(QStringLiteral("file.view_image")));
     fileMenu->addAction(bindCommand(QStringLiteral("file.convert_images")));
     fileMenu->addSeparator();
-    fileMenu->addAction(bindCommand(QStringLiteral("file.new_folder")));
-    fileMenu->addAction(bindCommand(QStringLiteral("file.new_file")));
-    fileMenu->addSeparator();
+    QMenu *newMenu = fileMenu->addMenu(tr("新建(&N)"));
+    populateNewMenu(newMenu);
     fileMenu->addAction(bindCommand(QStringLiteral("file.rename")));
     fileMenu->addAction(bindCommand(QStringLiteral("file.batch_rename")));
     fileMenu->addAction(bindCommand(QStringLiteral("file.extract_here")));
     fileMenu->addAction(bindCommand(QStringLiteral("file.extract_to_folder")));
+    QMenu *compressMenu = fileMenu->addMenu(tr("压缩(&C)"));
+    compressMenu->addAction(bindCommand(QStringLiteral("file.compress_zip")));
+    compressMenu->addAction(bindCommand(QStringLiteral("file.compress_targz")));
+    fileMenu->addAction(bindCommand(QStringLiteral("file.burn")));
     fileMenu->addAction(bindCommand(QStringLiteral("file.trash")));
     fileMenu->addAction(bindCommand(QStringLiteral("file.delete")));
     fileMenu->addSeparator();
@@ -118,7 +122,7 @@ void MainWindow::buildMenus()
     quitAction->setShortcut(QKeySequence::Quit);
     connect(quitAction, &QAction::triggered, this, &QWidget::close);
 
-    QMenu *editMenu = menuBar()->addMenu(tr("编辑(&E)"));
+    QMenu *editMenu = m_menuBar->addMenu(tr("编辑(&E)"));
     editMenu->addAction(bindCommand(QStringLiteral("file.undo")));
     editMenu->addSeparator();
     editMenu->addAction(bindCommand(QStringLiteral("file.cut")));
@@ -130,13 +134,13 @@ void MainWindow::buildMenus()
     editMenu->addAction(bindCommand(QStringLiteral("edit.select_pattern")));
     editMenu->addAction(bindCommand(QStringLiteral("edit.clear_selection")));
 
-    QMenu *navMenu = menuBar()->addMenu(tr("导航(&N)"));
+    QMenu *navMenu = m_menuBar->addMenu(tr("导航(&N)"));
     navMenu->addAction(bindCommand(QStringLiteral("nav.back")));
     navMenu->addAction(bindCommand(QStringLiteral("nav.forward")));
     navMenu->addAction(bindCommand(QStringLiteral("nav.up")));
     navMenu->addAction(bindCommand(QStringLiteral("nav.refresh")));
 
-    QMenu *viewMenu = menuBar()->addMenu(tr("视图(&V)"));
+    QMenu *viewMenu = m_menuBar->addMenu(tr("视图(&V)"));
     viewMenu->addAction(bindCommand(QStringLiteral("view.mode.details")));
     viewMenu->addAction(bindCommand(QStringLiteral("view.mode.icons")));
     viewMenu->addSeparator();
@@ -151,7 +155,7 @@ void MainWindow::buildMenus()
     registerAppearanceMenu(viewMenu);
     registerLayoutMenu(viewMenu);
 
-    QMenu *searchMenu = menuBar()->addMenu(tr("查找(&S)"));
+    QMenu *searchMenu = m_menuBar->addMenu(tr("查找(&S)"));
     searchMenu->addAction(bindCommand(QStringLiteral("app.find")));
     searchMenu->addAction(bindCommand(QStringLiteral("search.in_folder")));
     registerFindToolsMenu(searchMenu);
@@ -172,7 +176,7 @@ void MainWindow::buildMenus()
     registerMenuBarCorner();
     registerToolsMenu();
 
-    QMenu *helpMenu = menuBar()->addMenu(tr("帮助(&H)"));
+    QMenu *helpMenu = m_menuBar->addMenu(tr("帮助(&H)"));
     QAction *aboutAction = helpMenu->addAction(tr("关于秒览(&A)"));
     connect(aboutAction, &QAction::triggered, this, &MainWindow::showAbout);
 }
@@ -186,10 +190,7 @@ void MainWindow::buildCentral()
 
     auto *outerSplitter = new QSplitter(Qt::Horizontal, central);
     outerSplitter->setChildrenCollapsible(false);
-    m_sidebar = new SidebarWidget(outerSplitter);
-    m_sidebar->setPlaces(m_workspace->places());
-    m_sidebar->setMinimumWidth(150);
-    outerSplitter->addWidget(m_sidebar);
+    outerSplitter->addWidget(createNavigationPanel(outerSplitter));
 
     m_stack = new QStackedWidget(outerSplitter);
 
@@ -217,7 +218,9 @@ void MainWindow::buildCentral()
 
     outerSplitter->addWidget(m_stack);
     outerSplitter->setStretchFactor(1, 1);
-    outerSplitter->setSizes(QList<int>{180, 1020});
+    outerSplitter->setHandleWidth(1);
+    outerSplitter->setStyleSheet(QStringLiteral("QSplitter::handle { background-color: %1; }").arg(palette().color(QPalette::Mid).name()));
+    outerSplitter->setSizes(QList<int>{190, 1010});
     centralLayout->addWidget(outerSplitter);
     setCentralWidget(central);
 }

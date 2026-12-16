@@ -99,7 +99,20 @@ void MainWindow::registerFileCommands()
         key("Alt+Return"));
     add(QStringLiteral("file.new_folder"), tr("新建文件夹"), [this]() { newFolderAction(); },
         key("Ctrl+Shift+N"));
-    add(QStringLiteral("file.new_file"), tr("新建文件"), [this]() { newFileAction(); });
+    add(QStringLiteral("file.new_file"), tr("空白文件"), [this]() { newFileAction(); });
+    add(QStringLiteral("file.new_text"), tr("文本文档"),
+        [this]() { newDocumentAction(static_cast<int>(commands::FileActions::NewDocKind::Text)); });
+    add(QStringLiteral("file.new_markdown"), tr("Markdown 文档"),
+        [this]() { newDocumentAction(static_cast<int>(commands::FileActions::NewDocKind::Markdown)); });
+    add(QStringLiteral("file.new_docx"), tr("Word 文档"),
+        [this]() { newDocumentAction(static_cast<int>(commands::FileActions::NewDocKind::Word)); });
+    add(QStringLiteral("file.new_xlsx"), tr("Excel 表格"),
+        [this]() { newDocumentAction(static_cast<int>(commands::FileActions::NewDocKind::Excel)); });
+    add(QStringLiteral("file.new_pptx"), tr("PowerPoint 演示文稿"),
+        [this]() { newDocumentAction(static_cast<int>(commands::FileActions::NewDocKind::PowerPoint)); });
+    add(QStringLiteral("file.compress_zip"), tr("压缩为 ZIP"), [this]() { compressSelectionAction(QStringLiteral("zip")); });
+    add(QStringLiteral("file.compress_targz"), tr("压缩为 tar.gz"), [this]() { compressSelectionAction(QStringLiteral("tar.gz")); });
+    add(QStringLiteral("file.burn"), tr("刻录 / 制作镜像…"), [this]() { burnSelectionAction(); });
     add(QStringLiteral("file.undo"), tr("撤销"), [this]() { undoAction(); }, key("Ctrl+Z"));
     add(QStringLiteral("edit.select_pattern"), tr("按模式选择…"),
         [this]() { selectByPatternAction(); });
@@ -127,7 +140,7 @@ void MainWindow::openSelectionWith()
         QMessageBox::information(this, tr("打开方式"), tr("文件夹不支持选择打开方式。"));
         return;
     }
-    const QList<commands::FileActions::AppChoice> apps = fileActions()->applications();
+    const QList<commands::FileActions::AppChoice> apps = fileActions()->applicationsFor(paths.first());
     if (apps.isEmpty()) {
         QMessageBox::information(this, tr("打开方式"), tr("未找到可用的应用。"));
         return;
@@ -137,6 +150,9 @@ void MainWindow::openSelectionWith()
         OpenWithDialog::AppItem item;
         item.name = app.name;
         item.exec = app.exec;
+        item.note = app.note == QStringLiteral("系统默认") ? tr("系统默认")
+                    : app.note == QStringLiteral("系统推荐") ? tr("系统推荐")
+                                                             : QString();
         items.append(item);
     }
     OpenWithDialog dialog(items, this);

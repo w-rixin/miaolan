@@ -110,6 +110,7 @@ DesktopApp parseDesktopFile(const QString &filePath)
     if (!acceptsFiles(app.exec)) {
         return DesktopApp();
     }
+    app.desktopId = QFileInfo(filePath).completeBaseName();
     return app;
 }
 
@@ -150,7 +151,9 @@ QList<DesktopApp> DesktopLauncher::applications()
             if (app.name.isEmpty()) {
                 continue;
             }
-            const QString key = app.name + QLatin1Char('\n') + app.exec;
+            const QString key = app.desktopId.isEmpty()
+                                    ? app.name + QLatin1Char('\n') + app.exec
+                                    : app.desktopId;
             if (seen.contains(key)) {
                 continue;
             }

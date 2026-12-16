@@ -8,14 +8,17 @@
 #include "ui/fileview/FileView.h"
 #include "ui/UiMetrics.h"
 #include "ui/pane/AddressBar.h"
+#include "ui/pane/PaneTabBar.h"
 #include "ui/preview/PreviewPanel.h"
-#include "ui/tree/FolderTreeWidget.h"
 #include "ui/widgets/TypeFilterCombo.h"
 
 #include <QButtonGroup>
+#include <QFrame>
+#include <QIcon>
 #include <QComboBox>
 #include <QHBoxLayout>
 #include <QItemSelectionModel>
+#include <QPalette>
 #include <QLabel>
 #include <QLineEdit>
 #include <QListView>
@@ -45,30 +48,42 @@ PaneWidget::PaneWidget(commands::WorkspaceController *workspace, int paneIndex, 
     refreshCurrentTab();
 }
 
+namespace {
+
+QFrame *makeSeparatorLine(QWidget *parent)
+{
+    auto *line = new QFrame(parent);
+    line->setFrameShape(QFrame::NoFrame);
+    line->setFixedHeight(1);
+    line->setStyleSheet(QStringLiteral("background-color: %1;")
+                            .arg(parent->palette().color(QPalette::Mid).name()));
+    return line;
+}
+
+} // namespace
+
 void PaneWidget::buildUi()
 {
     auto *root = new QVBoxLayout(this);
     root->setContentsMargins(1, 1, 1, 1);
     root->setSpacing(0);
 
-    auto *tabRow = new QHBoxLayout();
-    tabRow->setContentsMargins(0, 0, 0, 0);
-    tabRow->setSpacing(0);
-    m_tabBar = new QTabBar(this);
+    m_tabBar = new PaneTabBar(this);
     m_tabBar->setExpanding(false);
     m_tabBar->setDrawBase(false);
     m_tabBar->setMovable(false);
     m_tabBar->setUsesScrollButtons(true);
     m_tabBar->setElideMode(Qt::ElideMiddle);
     m_tabBar->setFixedHeight(kBarHeight);
-    tabRow->addWidget(m_tabBar, 1);
-    m_newTabButton = new QToolButton(this);
+    root->addWidget(m_tabBar);
+    root->addWidget(makeSeparatorLine(this));
+    m_newTabButton = new QToolButton(m_tabBar);
     m_newTabButton->setText(QStringLiteral("+"));
     m_newTabButton->setToolTip(tr("新标签页"));
     m_newTabButton->setAutoRaise(true);
     m_newTabButton->setFixedSize(28, kBarHeight);
-    tabRow->addWidget(m_newTabButton);
-    root->addLayout(tabRow);
+    m_newTabButton->setFocusPolicy(Qt::NoFocus);
+    m_tabBar->setAddButton(m_newTabButton);
 
     m_addressBar = new AddressBar(this);
     // 快速过滤框与类型选择框并入地址栏右侧，减少一条横栏。
@@ -85,13 +100,13 @@ void PaneWidget::buildUi()
     m_addressBar->addTrailingWidget(m_filterEdit);
     m_addressBar->addTrailingWidget(m_typeCombo);
     root->addWidget(m_addressBar);
+    root->addWidget(makeSeparatorLine(this));
 
     m_splitter = new QSplitter(Qt::Horizontal, this);
     m_splitter->setChildrenCollapsible(false);
-    m_splitter->setHandleWidth(1);
-    m_tree = new FolderTreeWidget(m_workspace->treeController(), m_splitter);
-    m_tree->setVisible(false);
-    m_splitter->addWidget(m_tree);
+    m_splitter->setHandleWidth(2);
+    m_splitter->setStyleSheet(QStringLiteral("QSplitter::handle { background-color: %1; }")
+                                  .arg(palette().color(QPalette::Mid).name()));
 
     auto *content = new QWidget(m_splitter);
     auto *contentLayout = new QVBoxLayout(content);
@@ -126,23 +141,27 @@ void PaneWidget::buildUi()
     statusRow->addWidget(m_treeButton);
 
     m_detailsButton = makeToggle(tr("详细信息"), tr("详细信息视图"));
+    m_detailsButton->setIcon(QIcon(QStringLiteral(":/icons/view-details.svg")));
+    m_detailsButton->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
     m_iconsButton = makeToggle(tr("大图标"), tr("大图标视图"));
+    m_iconsButton->setIcon(QIcon(QStringLiteral(":/icons/view-icons.svg")));
+    m_iconsButton->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
     auto *modeGroup = new QButtonGroup(this);
     modeGroup->setExclusive(true);
     modeGroup->addButton(m_detailsButton);
     modeGroup->addButton(m_iconsButton);
     statusRow->addWidget(m_detailsButton);
     statusRow->addWidget(m_iconsButton);
+    contentLayout->addWidget(makeSeparatorLine(content));
     contentLayout->addLayout(statusRow);
 
     m_splitter->addWidget(content);
     m_previewPanel = new PreviewPanel(m_splitter);
     m_previewPanel->setVisible(false);
     m_splitter->addWidget(m_previewPanel);
-    m_splitter->setStretchFactor(0, 0);
-    m_splitter->setStretchFactor(1, 1);
-    m_splitter->setStretchFactor(2, 0);
-    m_splitter->setSizes(QList<int>{170, 600, 280});
+    m_splitter->setStretchFactor(0, 1);
+    m_splitter->setStretchFactor(1, 0);
+    m_splitter->setSizes(QList<int>{600, 300});
     root->addWidget(m_splitter, 1);
 
     m_filterTimer = new QTimer(this);
@@ -179,8 +198,6 @@ void PaneWidget::connectSignals()
     connect(m_addressBar, &AddressBar::favoriteToggled, this, [this, ctrl]() {
         m_workspace->toggleFavorite(ctrl->currentTab().path);
     });
-
-    connect(m_tree, &FolderTreeWidget::pathActivated, this, &PaneWidget::onTreePathActivated);
 
     connect(m_filterEdit, &QLineEdit::textChanged, this,
             [this](const QString &) { m_filterTimer->start(); });
@@ -256,6 +273,10 @@ void PaneWidget::connectSignals()
     connect(m_previewTimer, &QTimer::timeout, this, &PaneWidget::onPreviewTimerTimeout);
     connect(m_workspace, &commands::WorkspaceController::previewVisibleChanged, this,
             &PaneWidget::setPreviewVisible);
+    connect(m_workspace, &commands::WorkspaceController::recentPathsChanged, this, [this]() {
+        m_addressBar->setRecentPaths(m_workspace->recentPaths());
+    });
+    m_addressBar->setRecentPaths(m_workspace->recentPaths());
     if (commands::PreviewController *preview = m_workspace->previewController(m_paneIndex)) {
         connect(preview, &commands::PreviewController::previewUpdated, this,
                 &PaneWidget::onPreviewUpdated);

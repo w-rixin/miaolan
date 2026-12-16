@@ -18,6 +18,7 @@ public:
     struct AppItem {
         QString name;
         QString exec;
+        QString note; // 「系统默认」/「系统推荐」，空表示其他应用
     };
 
     explicit OpenWithDialog(const QList<AppItem> &apps, QWidget *parent = nullptr);

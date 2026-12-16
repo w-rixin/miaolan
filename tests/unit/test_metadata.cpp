@@ -43,6 +43,7 @@ void TestMetadata::storePersistenceAndRemoval()
     item.rating = 4;
     item.color = QStringLiteral("red");
     item.description = QStringLiteral("第一行\n第二行");
+    item.icon = QStringLiteral("folder-documents");
     QVERIFY2(store.save(item, &error), qPrintable(error));
 
     FileMetadata second;
@@ -61,6 +62,7 @@ void TestMetadata::storePersistenceAndRemoval()
             QCOMPARE(loaded.rating, 4);
             QCOMPARE(loaded.color, QStringLiteral("red"));
             QCOMPARE(loaded.description, item.description);
+            QCOMPARE(loaded.icon, QStringLiteral("folder-documents"));
         }
     }
     QVERIFY(found);
@@ -118,6 +120,7 @@ void TestMetadata::controllerNormalizesAndPersists()
     item.rating = 9;
     item.color = QStringLiteral("pink");
     item.description = QStringLiteral("  备注  ");
+    item.icon = QStringLiteral(" folder-pictures ");
     QVERIFY2(controller.setMetadata(item, &error), qPrintable(error));
     QCOMPARE(changed.count(), 1);
     QCOMPARE(changed.last().at(0).toString(), path);
@@ -126,14 +129,17 @@ void TestMetadata::controllerNormalizesAndPersists()
     QCOMPARE(stored.rating, 5);
     QVERIFY(stored.color.isEmpty());
     QCOMPARE(stored.description, QStringLiteral("备注"));
+    QCOMPARE(stored.icon, QStringLiteral("folder-pictures"));
 
     item.absPath = path;
     item.tags.clear();
     item.description.clear();
     item.color = QStringLiteral("green");
     item.rating = 3;
+    item.icon = QStringLiteral("not-a-folder-icon");
     QVERIFY(controller.setMetadata(item));
     QCOMPARE(controller.metadataFor(path).color, QStringLiteral("green"));
+    QVERIFY(controller.metadataFor(path).icon.isEmpty());
 
     // 字段全空等价于清除标注。
     FileMetadata empty;

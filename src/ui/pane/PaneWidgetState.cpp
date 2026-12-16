@@ -11,7 +11,7 @@
 #include "ui/fileview/FileListModel.h"
 #include "ui/fileview/FileView.h"
 #include "ui/pane/AddressBar.h"
-#include "ui/tree/FolderTreeWidget.h"
+#include "ui/pane/PaneTabBar.h"
 
 #include <QComboBox>
 #include <QLabel>
@@ -77,6 +77,7 @@ void PaneWidget::refreshTabs()
     }
     m_tabBar->setCurrentIndex(state.activeTab);
     m_tabBar->setTabsClosable(state.tabs.size() > 1);
+    m_tabBar->updateAddButtonPosition();
 }
 
 void PaneWidget::refreshCurrentTab()
@@ -101,6 +102,10 @@ void PaneWidget::refreshAddress()
     m_addressBar->setPath(tab.path);
     m_addressBar->setFavorite(!remote && m_workspace->isFavorite(tab.path));
     m_addressBar->setFavoriteVisible(!remote);
+    if (!remote && tab.path.startsWith(QLatin1Char('/'))
+        && !commands::FileActions::isArchivePseudoPath(tab.path)) {
+        m_workspace->noteVisitedPath(tab.path);
+    }
     refreshHistoryState();
 }
 
@@ -157,7 +162,6 @@ void PaneWidget::refreshViewState()
     }
     const bool remoteTab = ctrl->isRemoteTab();
     m_treeButton->setEnabled(!remoteTab);
-    m_tree->setVisible(ctrl->state().treeVisible && !remoteTab);
 
     if (m_filterEdit->text() != tab.quickFilter && !m_filterTimer->isActive()) {
         QSignalBlocker blocker(m_filterEdit);

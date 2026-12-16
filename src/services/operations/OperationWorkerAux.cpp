@@ -245,7 +245,25 @@ void OperationEngine::runCreate(const OperationTask &task, EngineControl &contro
                                 .arg(target, QString::fromLocal8Bit(std::strerror(errno)));
             return;
         }
+        qint64 written = 0;
+        bool writeOk = true;
+        while (written < task.newContent.size()) {
+            const ssize_t count =
+                ::write(fd, task.newContent.constData() + written,
+                        static_cast<size_t>(task.newContent.size() - written));
+            if (count <= 0) {
+                writeOk = false;
+                break;
+            }
+            written += count;
+        }
         ::close(fd);
+        if (!writeOk) {
+            ::unlink(encoded.constData());
+            outcome.error = QStringLiteral("写入文件 %1 失败：%2")
+                                .arg(target, QString::fromLocal8Bit(std::strerror(errno)));
+            return;
+        }
     }
     outcome.undo.to = QStringList{target};
     outcome.hasUndo = true;

@@ -6,9 +6,12 @@
 #include "domain/ImageConversion.h"
 #include "domain/Rename.h"
 
+#include <QByteArray>
 #include <QList>
 #include <QObject>
 #include <QStringList>
+
+#include <functional>
 
 namespace miaolan {
 namespace services {
@@ -30,6 +33,12 @@ public:
         QString name;
         QString exec;
         QString icon;
+        QString desktopId;
+        QString note;
+    };
+    struct BurnDevice {
+        QString device;
+        QString model;
     };
 
     FileActions(services::OperationEngine *engine, WorkspaceController *workspace,
@@ -54,7 +63,29 @@ public:
     void trashPaths(const QStringList &paths);
     void deletePaths(const QStringList &paths);
     void createFolder(const QString &parentDir, const QString &name);
-    void createFile(const QString &parentDir, const QString &name);
+    void createFile(const QString &parentDir, const QString &name,
+                    const QByteArray &content = QByteArray());
+    // 新建文档：按类型写入最小有效模板（txt/md 文本，docx/xlsx/pptx 为 ZIP 容器）。
+    enum class NewDocKind { Text = 0, Markdown = 1, Word = 2, Excel = 3, PowerPoint = 4 };
+    void createDocument(const QString &parentDir, const QString &name, NewDocKind kind);
+    static QString documentExtension(NewDocKind kind);
+    static QString documentDefaultName(NewDocKind kind);
+
+    // 压缩：在 destDir 生成唯一命名的压缩包（format: zip / tar.gz / tar），返回实际路径。
+    static bool compress(const QStringList &paths, const QString &destDir, const QString &format,
+                         QString *outputArchive, QString *error,
+                         const std::function<void(qint64, qint64, const QString &)> &progress = {},
+                         const std::function<bool()> &cancelled = {});
+    // 刻录/ISO 镜像：探测光驱与可用工具并调用外部刻录工具。
+    static QList<BurnDevice> burnDevices();
+    static QString isoBackend();
+    static QString discBackend();
+    static QString uniqueIsoPath(const QStringList &paths, const QString &destDir,
+                                 const QString &label);
+    static bool createIso(const QStringList &paths, const QString &isoPath, const QString &label,
+                          QString *output, QString *error);
+    static bool burnDisc(const QStringList &paths, const QString &device, const QString &label,
+                         QString *output, QString *error);
 
     // 批量重命名：预览计划（纯计算）与提交执行。
     domain::RenamePlan previewBatchRename(const QStringList &names,
@@ -74,6 +105,8 @@ public:
     // 打开与属性
     bool openPath(const QString &path, QString *error) const;
     QList<AppChoice> applications() const;
+    // 按系统 MIME 关联排序的打开方式候选：系统默认应用在最前，note 标注「系统默认」/「系统推荐」。
+    QList<AppChoice> applicationsFor(const QString &path) const;
     bool openWith(const QString &path, const QString &exec, QString *error) const;
     static domain::EntryProperties inspect(const QString &path);
     // 批量修改本地项目属性（权限/所有者/属组/修改时间）；压缩包内项目只读拒绝。

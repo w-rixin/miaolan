@@ -1,6 +1,6 @@
 #pragma once
 
-#include <QStyle>
+#include <QStringList>
 #include <QWidget>
 
 class QHBoxLayout;
@@ -25,6 +25,8 @@ public:
     void setFavoriteVisible(bool visible);
     // 在地址栏右侧追加内嵌控件（快速过滤框、类型选择框）。
     void addTrailingWidget(QWidget *widget);
+    // 最近访问地址（最多 10 条），点击下拉按钮选择。
+    void setRecentPaths(const QStringList &paths);
 
 signals:
     void backRequested();
@@ -39,12 +41,12 @@ protected:
 
 private slots:
     void beginEdit();
+    void showRecentMenu();
     void commitEdit();
     void cancelEdit();
 
 private:
-    QToolButton *createButton(const QString &themeName, QStyle::StandardPixmap pixmap,
-                              const QString &tooltip);
+    QToolButton *createButton(const QString &iconPath, const QString &tooltip);
     void rebuildCrumbs();
 
     QHBoxLayout *m_rootLayout = nullptr;
@@ -52,11 +54,13 @@ private:
     QToolButton *m_forwardButton = nullptr;
     QToolButton *m_upButton = nullptr;
     QToolButton *m_refreshButton = nullptr;
+    QToolButton *m_recentButton = nullptr;
     QWidget *m_crumbArea = nullptr;
     QHBoxLayout *m_crumbLayout = nullptr;
     QLineEdit *m_edit = nullptr;
     QToolButton *m_favoriteButton = nullptr;
     QString m_path;
+    QStringList m_recentPaths;
 };
 
 } // namespace ui

@@ -1,5 +1,16 @@
 <RCC>
     <qresource prefix="/">
         <file alias="icons/miaolan.svg">packaging/kylin/icons/miaolan.svg</file>
+        <file alias="icons/nav-back.svg">resources/icons/nav-back.svg</file>
+        <file alias="icons/nav-forward.svg">resources/icons/nav-forward.svg</file>
+        <file alias="icons/nav-up.svg">resources/icons/nav-up.svg</file>
+        <file alias="icons/nav-dropdown.svg">resources/icons/nav-dropdown.svg</file>
+        <file alias="icons/nav-refresh.svg">resources/icons/nav-refresh.svg</file>
+        <file alias="icons/view-details.svg">resources/icons/view-details.svg</file>
+        <file alias="icons/view-icons.svg">resources/icons/view-icons.svg</file>
+        <file alias="icons/win-min.svg">resources/icons/win-min.svg</file>
+        <file alias="icons/win-max.svg">resources/icons/win-max.svg</file>
+        <file alias="icons/win-restore.svg">resources/icons/win-restore.svg</file>
+        <file alias="icons/win-close.svg">resources/icons/win-close.svg</file>
     </qresource>
 </RCC>

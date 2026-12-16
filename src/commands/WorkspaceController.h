@@ -47,6 +47,9 @@ public:
     bool isFavorite(const QString &path) const;
     void toggleFavorite(const QString &path);
     QList<domain::Place> places() const;
+    // 最近访问过的本地目录（最新在前，最多 10 条），供地址栏下拉快速切换。
+    QStringList recentPaths() const { return m_recentPaths; }
+    void noteVisitedPath(const QString &path);
 
     domain::LayoutConfig layout() const;
     // 整体应用布局（命名布局切换）：面板标签、双栏/活动面板、分栏比例与预览可见性。
@@ -75,6 +78,7 @@ signals:
     void activePaneChanged(int index);
     void dualPaneChanged(bool dual);
     void previewVisibleChanged(bool visible);
+    void recentPathsChanged();
 
 private:
     void saveFavorites();
@@ -92,6 +96,7 @@ private:
     int m_activePane = 0;
     bool m_dualPane = true;
     bool m_previewVisible = false;
+    QStringList m_recentPaths;
 };
 
 } // namespace commands

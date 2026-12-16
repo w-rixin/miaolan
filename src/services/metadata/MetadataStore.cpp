@@ -151,6 +151,7 @@ bool MetadataStore::ensureSchema(QString *error)
         "rating INTEGER NOT NULL DEFAULT 0,"
         "color TEXT NOT NULL DEFAULT '',"
         "description TEXT NOT NULL DEFAULT '',"
+        "icon TEXT NOT NULL DEFAULT '',"
         "updated_at INTEGER NOT NULL DEFAULT 0"
         ");";
     char *rawError = nullptr;
@@ -163,6 +164,11 @@ bool MetadataStore::ensureSchema(QString *error)
             sqlite3_free(rawError);
         }
         return false;
+    }
+    if (version == 1) {
+        // 旧库升级：补充文件夹自定义图标列（失败仅当列已存在，可忽略）。
+        sqlite3_exec(m_db, "ALTER TABLE metadata ADD COLUMN icon TEXT NOT NULL DEFAULT '';",
+                     nullptr, nullptr, nullptr);
     }
     const QString pragma = QStringLiteral("PRAGMA user_version=%1;").arg(kSchemaVersion);
     if (sqlite3_exec(m_db, pragma.toUtf8().constData(), nullptr, nullptr, &rawError)
@@ -193,7 +199,7 @@ bool MetadataStore::loadAll(QVector<domain::FileMetadata> *items, QString *error
     }
     sqlite3_stmt *stmt = nullptr;
     if (sqlite3_prepare_v2(m_db,
-                           "SELECT abs_path,tags,rating,color,description FROM metadata;", -1,
+                           "SELECT abs_path,tags,rating,color,description,icon FROM metadata;", -1,
                            &stmt, nullptr)
         != SQLITE_OK) {
         if (error) {
@@ -212,6 +218,8 @@ bool MetadataStore::loadAll(QVector<domain::FileMetadata> *items, QString *error
             reinterpret_cast<const char *>(sqlite3_column_text(stmt, 3)));
         item.description = QString::fromUtf8(
             reinterpret_cast<const char *>(sqlite3_column_text(stmt, 4)));
+        item.icon = QString::fromUtf8(
+            reinterpret_cast<const char *>(sqlite3_column_text(stmt, 5)));
         items->append(item);
     }
     sqlite3_finalize(stmt);
@@ -234,8 +242,8 @@ bool MetadataStore::save(const domain::FileMetadata &item, QString *error)
     }
     sqlite3_stmt *stmt = nullptr;
     const char *const sql =
-        "INSERT OR REPLACE INTO metadata(abs_path,tags,rating,color,description,updated_at)"
-        " VALUES(?,?,?,?,?,?);";
+        "INSERT OR REPLACE INTO metadata(abs_path,tags,rating,color,description,icon,updated_at)"
+        " VALUES(?,?,?,?,?,?,?);";
     if (sqlite3_prepare_v2(m_db, sql, -1, &stmt, nullptr) != SQLITE_OK) {
         if (error) {
             *error = sqliteError(m_db);
@@ -246,12 +254,14 @@ bool MetadataStore::save(const domain::FileMetadata &item, QString *error)
     const QByteArray tags = encodeTags(item.tags).toUtf8();
     const QByteArray color = item.color.toUtf8();
     const QByteArray description = item.description.toUtf8();
+    const QByteArray icon = item.icon.toUtf8();
     sqlite3_bind_text(stmt, 1, path.constData(), path.size(), SQLITE_TRANSIENT);
     sqlite3_bind_text(stmt, 2, tags.constData(), tags.size(), SQLITE_TRANSIENT);
     sqlite3_bind_int(stmt, 3, item.rating);
     sqlite3_bind_text(stmt, 4, color.constData(), color.size(), SQLITE_TRANSIENT);
     sqlite3_bind_text(stmt, 5, description.constData(), description.size(), SQLITE_TRANSIENT);
-    sqlite3_bind_int64(stmt, 6, QDateTime::currentSecsSinceEpoch());
+    sqlite3_bind_text(stmt, 6, icon.constData(), icon.size(), SQLITE_TRANSIENT);
+    sqlite3_bind_int64(stmt, 7, QDateTime::currentSecsSinceEpoch());
     const int rc = sqlite3_step(stmt);
     sqlite3_finalize(stmt);
     if (rc != SQLITE_DONE) {

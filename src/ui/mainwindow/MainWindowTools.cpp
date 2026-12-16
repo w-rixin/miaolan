@@ -31,7 +31,7 @@ namespace ui {
 
 void MainWindow::registerToolsMenu()
 {
-    QMenu *toolsMenu = menuBar()->addMenu(tr("工具(&T)"));
+    QMenu *toolsMenu = m_menuBar->addMenu(tr("工具(&T)"));
 
     QAction *shortcutAction = toolsMenu->addAction(tr("快捷键设置…"));
     connect(shortcutAction, &QAction::triggered, this, &MainWindow::openShortcutSettings);

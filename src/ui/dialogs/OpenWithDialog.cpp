@@ -18,7 +18,9 @@ OpenWithDialog::OpenWithDialog(const QList<AppItem> &apps, QWidget *parent)
     auto *layout = new QVBoxLayout(this);
     m_list = new QListWidget(this);
     for (const AppItem &app : m_apps) {
-        m_list->addItem(app.name);
+        const QString text =
+            app.note.isEmpty() ? app.name : QStringLiteral("%1  （%2）").arg(app.name, app.note);
+        m_list->addItem(text);
     }
     if (m_list->count() > 0) {
         m_list->setCurrentRow(0);

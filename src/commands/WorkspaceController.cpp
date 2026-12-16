@@ -195,6 +195,22 @@ QList<domain::Place> WorkspaceController::places() const
     return places;
 }
 
+void WorkspaceController::noteVisitedPath(const QString &path)
+{
+    if (path.isEmpty() || !path.startsWith(QLatin1Char('/'))) {
+        return;
+    }
+    if (!m_recentPaths.isEmpty() && m_recentPaths.first() == path) {
+        return;
+    }
+    m_recentPaths.removeAll(path);
+    m_recentPaths.prepend(path);
+    while (m_recentPaths.size() > 10) {
+        m_recentPaths.removeLast();
+    }
+    emit recentPathsChanged();
+}
+
 void WorkspaceController::setSplitterSizes(const QList<int> &sizes)
 {
     if (sizes == m_splitterSizes || sizes.size() != 2) {

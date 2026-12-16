@@ -3,7 +3,9 @@
 #include "infra/PathUtils.h"
 #include "services/filesystem/ArchiveNavigator.h"
 #include "services/filesystem/ArchiveReader.h"
+#include "services/filesystem/ArchiveWriter.h"
 #include "services/filesystem/DirectoryLoader.h"
+#include "services/operations/DocumentTemplate.h"
 #include "services/operations/OperationEngine.h"
 #include "services/preview/PreviewService.h"
 
@@ -186,6 +188,7 @@ private slots:
     void extractArchiveByEngine();
     void extractCancelAndTraversal();
     void previewInsideArchive();
+    void compressAndTemplates();
 
 private:
     QString m_root;
@@ -446,6 +449,59 @@ void TestArchive::previewInsideArchive()
     QVERIFY(openError.contains(QStringLiteral("只读")));
     QVERIFY(actions.isArchiveDirectory(ArchiveNavigator::makePath(m_zip, QStringLiteral("dir"))));
     QVERIFY(!actions.isArchiveDirectory(textPseudo));
+}
+
+void TestArchive::compressAndTemplates()
+{
+    const QString srcDir = m_root + QStringLiteral("/打包目录");
+    QVERIFY(QDir().mkpath(srcDir + QStringLiteral("/子目录")));
+    QVERIFY(writeBytes(srcDir + QStringLiteral("/a.txt"), QByteArray("AAA")));
+    QVERIFY(writeBytes(srcDir + QStringLiteral("/子目录/b.txt"), QByteArray("BBB")));
+    const QString single = m_root + QStringLiteral("/单文件.txt");
+    QVERIFY(writeBytes(single, QByteArray("ONE")));
+
+    QString error;
+    const QString zipPath = m_root + QStringLiteral("/out.zip");
+    qint64 lastDone = -1;
+    const bool ok = ArchiveWriter::compress(
+        QStringList{srcDir, single}, zipPath, QStringLiteral("zip"),
+        [&lastDone](qint64 done, qint64, const QString &) { lastDone = done; }, nullptr, &error);
+    QVERIFY2(ok, qPrintable(error));
+    QCOMPARE(lastDone, qint64(9));
+    QList<ArchiveEntryInfo> entries;
+    QVERIFY2(ArchiveReader::list(zipPath, &entries, &error), qPrintable(error));
+    QStringList paths;
+    for (const ArchiveEntryInfo &entry : entries) {
+        paths.append(entry.path);
+    }
+    QVERIFY(paths.contains(QStringLiteral("单文件.txt")));
+    QVERIFY(paths.contains(QStringLiteral("打包目录/a.txt")));
+    QVERIFY(paths.contains(QStringLiteral("打包目录/子目录/b.txt")));
+    QByteArray data;
+    QVERIFY2(ArchiveReader::readEntry(zipPath, QStringLiteral("打包目录/子目录/b.txt"), 0, &data,
+                                      &error),
+             qPrintable(error));
+    QCOMPARE(data, QByteArray("BBB"));
+
+    const QString tgzPath = m_root + QStringLiteral("/out.tar.gz");
+    QVERIFY2(ArchiveWriter::compress(QStringList{srcDir}, tgzPath, QStringLiteral("tar.gz"), nullptr,
+                                     nullptr, &error),
+             qPrintable(error));
+    QVERIFY2(ArchiveReader::list(tgzPath, &entries, &error), qPrintable(error));
+    QVERIFY(!entries.isEmpty());
+
+    const QString cancelled = m_root + QStringLiteral("/cancel.zip");
+    QVERIFY(!ArchiveWriter::compress(QStringList{srcDir}, cancelled, QStringLiteral("zip"), nullptr,
+                                     []() { return true; }, &error));
+    QVERIFY(!QFile::exists(cancelled));
+
+    for (DocumentKind kind : {DocumentKind::Word, DocumentKind::Excel, DocumentKind::PowerPoint}) {
+        const QString file = m_root + QStringLiteral("/tpl") + DocumentTemplate::extension(kind);
+        QVERIFY(writeBytes(file, DocumentTemplate::content(kind)));
+        QVERIFY2(ArchiveReader::list(file, &entries, &error), qPrintable(error));
+        QVERIFY(!entries.isEmpty());
+    }
+    QVERIFY(DocumentTemplate::content(DocumentKind::Markdown).contains("标题"));
 }
 
 QTEST_GUILESS_MAIN(TestArchive)

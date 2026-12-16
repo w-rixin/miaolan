@@ -39,6 +39,7 @@ private:
     QLineEdit *m_tagsEdit = nullptr;
     QSpinBox *m_ratingSpin = nullptr;
     QComboBox *m_colorCombo = nullptr;
+    QComboBox *m_iconCombo = nullptr;
     QPlainTextEdit *m_descriptionEdit = nullptr;
     QPushButton *m_clearButton = nullptr;
 };

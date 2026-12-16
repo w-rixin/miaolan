@@ -1,5 +1,23 @@
 # 变更记录
 
+## 2.1.5 — 2026-12-16
+
+- 真机反馈集中修复（界面布局、右键菜单、新建文档、压缩刻录、系统打开方式）
+  - 自绘标题栏 `ui/mainwindow/TitleBar`：菜单栏居左，右侧快捷区（快速检索/双栏/目录树/隐藏文件/详细信息/大图标/预览窗口）与最小化/最大化/关闭按钮在同一行，底部分隔线；支持无边框拖动、双击最大化与右下角缩放手柄；工具栏与菜单栏改接 `m_menuBar`
+  - 新标签页「+」按钮改用 `PaneTabBar` 紧跟最后一个标签之后，不再贴最右侧
+  - 侧栏改为「快捷位置 + 共享目录树」单栏：一棵目录树服务左右两个面板，焦点所在面板的路径自动展开并定位（`FolderTreeModel::indexForPath` / `FolderTreeWidget::setCurrentPath` 懒加载定位）；移除每面板独立目录树
+  - 右键菜单区分选中对象与空白区域并整体紧凑化：选中菜单只含对象操作（打开/打开方式/剪切/复制/重命名/解压/压缩/刻录/删除/属性/标注与外观）；空白菜单含新建子菜单、粘贴、撤销、全选/反选/刷新
+  - 新建文档支持多种格式：文本文档（.txt）、Markdown（.md）、Word（.docx）、Excel（.xlsx）、PowerPoint（.pptx），`services/operations/DocumentTemplate` 生成最小有效模板（OOXML 为内存 ZIP），`OperationEngine::createFile` 支持写入初始内容
+  - 新增压缩功能：`services/filesystem/ArchiveWriter`（libarchive 打包 zip / tar.gz），选中项目右键「压缩」或文件菜单「压缩」，自动唯一命名并显示进度可取消
+  - 新增刻录 / ISO 镜像：`platform/linux/DiscBurner` 探测 `/dev/sr*` 与 xorriso/genisoimage/mkisofs，`ui/dialogs/BurnDialog` 支持制作 ISO 镜像或直接刻录光盘
+  - 打开方式继承系统关联：`DesktopLauncher::applicationsFor` 解析 `mimeapps.list` / `mimeinfo.cache` / `defaults.list`，按 MIME 关联排序并在右键「打开方式」子菜单与 `OpenWithDialog` 中标注「系统默认」「系统推荐」
+  - 地址栏新增最近访问下拉：`WorkspaceController::noteVisitedPath/recentPaths` 记录最近 10 个访问地址，`AddressBar` 下拉按钮一键切换
+  - 地址栏导航图标与视图切换（详细信息/大图标）改用自制黑色线条 SVG 图标（`resources/icons/*.svg`）
+  - 预览窗口按钮改为文字「预览窗口」；打开预览时默认占面板内容区一半宽度
+  - 分区边界线：标签栏/地址栏/视图工具行下方与预览分隔条、外层面板分隔条统一 1–2px 主题分隔线
+  - 文件标注与外观：`MetadataStore` schema v2 新增 `icon` 列（自动迁移）与 `MetadataController::iconKeys`，`MetadataDialog` 可选择文件夹图标，文件列表优先显示自定义文件夹图标
+  - 单元测试：`test_archive` 新增压缩与文档模板有效性用例；`test_metadata` 覆盖图标字段持久化与非法值清理
+
 ## 2.0.2 — 2026-12-16
 
 - 旧版 Word（.doc）内置预览，无需安装 antiword

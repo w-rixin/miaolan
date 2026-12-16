@@ -43,6 +43,10 @@ add_library(miaolan_core STATIC
     src/commands/AppearanceController.cpp
     src/commands/CommandRegistry.cpp
     src/commands/FileActions.cpp
+    src/commands/FileActionsBurn.cpp
+    src/commands/FileActionsCompress.cpp
+    src/commands/FileActionsDocuments.cpp
+    src/commands/FileActionsOpen.cpp
     src/commands/FileActionsAttributes.cpp
     src/commands/FileActionsConvert.cpp
     src/commands/FileActionsArchive.cpp
@@ -102,6 +106,8 @@ add_library(miaolan_core STATIC
     src/infra/WildcardMatcher.cpp
     src/platform/linux/DefaultFileManager.cpp
     src/platform/linux/DesktopLauncher.cpp
+    src/platform/linux/DesktopLauncherAssoc.cpp
+    src/platform/linux/DiscBurner.cpp
     src/platform/linux/GlobalHotkey.cpp
     src/platform/linux/InotifyTreeWatcher.cpp
     src/platform/linux/InotifyWatcher.cpp
@@ -114,11 +120,13 @@ add_library(miaolan_core STATIC
     src/services/filesystem/ArchiveReader.cpp
     src/services/filesystem/ArchiveReaderExtract.cpp
     src/services/filesystem/ArchiveReaderSupport.cpp
+    src/services/filesystem/ArchiveWriter.cpp
     src/services/filesystem/AttributeEditor.cpp
     src/services/filesystem/DirectoryLoader.cpp
     src/services/filesystem/EntryInspector.cpp
     src/services/image/ImageConverter.cpp
     src/services/metadata/MetadataStore.cpp
+    src/services/operations/DocumentTemplate.cpp
     src/services/operations/FileOps.cpp
     src/services/operations/OperationEngine.cpp
     src/services/operations/OperationWorker.cpp
@@ -162,6 +170,7 @@ add_library(miaolan_core STATIC
     src/services/sync/DirectoryComparer.cpp
     src/services/settings/SettingsStore.cpp
     src/ui/dialogs/BatchRenameDialog.cpp
+    src/ui/dialogs/BurnDialog.cpp
     src/ui/dialogs/ConflictDialog.cpp
     src/ui/dialogs/DuplicateFilesDialog.cpp
     src/ui/dialogs/FileTypeSettingsDialog.cpp
@@ -196,11 +205,13 @@ add_library(miaolan_core STATIC
     src/ui/fileview/IconProvider.cpp
     src/ui/fileview/MetadataVisuals.cpp
     src/ui/mainwindow/MainWindow.cpp
+    src/ui/mainwindow/MainWindowTitle.cpp
     src/ui/mainwindow/MainWindowAppearance.cpp
     src/ui/mainwindow/MainWindowArchive.cpp
     src/ui/mainwindow/MainWindowBatchRename.cpp
     src/ui/mainwindow/MainWindowCommands.cpp
     src/ui/mainwindow/MainWindowCustomize.cpp
+    src/ui/mainwindow/MainWindowDocuments.cpp
     src/ui/mainwindow/MainWindowFileActions.cpp
     src/ui/mainwindow/MainWindowFileOps.cpp
     src/ui/mainwindow/MainWindowImage.cpp
@@ -208,6 +219,7 @@ add_library(miaolan_core STATIC
     src/ui/mainwindow/MainWindowRemote.cpp
     src/ui/mainwindow/MainWindowSearch.cpp
     src/ui/mainwindow/MainWindowTools.cpp
+    src/ui/mainwindow/TitleBar.cpp
     src/ui/operations/OperationUi.cpp
     src/ui/pane/AddressBar.cpp
     src/ui/pane/PaneWidget.cpp
@@ -216,6 +228,7 @@ add_library(miaolan_core STATIC
     src/ui/pane/PaneWidgetRemote.cpp
     src/ui/pane/PaneWidgetRemoteActions.cpp
     src/ui/pane/PaneWidgetRemoteUpload.cpp
+    src/ui/pane/PaneTabBar.cpp
     src/ui/pane/PaneWidgetState.cpp
     src/ui/preview/PreviewPanel.cpp
     src/ui/quicksearch/QuickSearchPanel.cpp

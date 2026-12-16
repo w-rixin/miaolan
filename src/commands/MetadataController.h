@@ -34,6 +34,8 @@ public:
 
     static QStringList colorKeys();
     static bool isValidColor(const QString &key);
+    static QStringList iconKeys();
+    static bool isValidIcon(const QString &key);
 
 signals:
     void metadataChanged(const QString &absPath);

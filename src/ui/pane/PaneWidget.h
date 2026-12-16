@@ -13,7 +13,6 @@ class QLabel;
 class QLineEdit;
 class QMenu;
 class QSplitter;
-class QTabBar;
 class QTimer;
 class QToolButton;
 
@@ -27,7 +26,7 @@ namespace ui {
 
 class AddressBar;
 class FileView;
-class FolderTreeWidget;
+class PaneTabBar;
 class PreviewPanel;
 
 // 单侧面板：标签栏 + 地址栏 + 可选目录树 + 快速过滤 + 文件视图（详细/大图标）+ 状态行。
@@ -83,11 +82,10 @@ private:
     int m_paneIndex = 0;
     bool m_active = false;
 
-    QTabBar *m_tabBar = nullptr;
+    PaneTabBar *m_tabBar = nullptr;
     QToolButton *m_newTabButton = nullptr;
     AddressBar *m_addressBar = nullptr;
     QSplitter *m_splitter = nullptr;
-    FolderTreeWidget *m_tree = nullptr;
     QLineEdit *m_filterEdit = nullptr;
     QComboBox *m_typeCombo = nullptr;
     QTimer *m_filterTimer = nullptr;

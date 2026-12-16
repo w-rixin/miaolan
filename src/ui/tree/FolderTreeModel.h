@@ -33,6 +33,7 @@ public:
     void fetchMore(const QModelIndex &parent) override;
 
     QString pathForIndex(const QModelIndex &index) const;
+    QModelIndex indexForPath(const QString &path) const;
 
 private slots:
     void onChildrenReady(const QString &dirPath, const QStringList &subdirectories);

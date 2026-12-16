@@ -16,10 +16,12 @@ struct FileMetadata {
     int rating = 0; // 0–5，0 表示未评分
     QString color;  // 预设颜色键（red/orange/yellow/green/blue/purple）或空
     QString description;
+    QString icon; // 文件夹自定义图标（主题图标名）或空
 
     bool isEmpty() const
     {
-        return tags.isEmpty() && rating <= 0 && color.isEmpty() && description.isEmpty();
+        return tags.isEmpty() && rating <= 0 && color.isEmpty() && description.isEmpty()
+               && icon.isEmpty();
     }
 };
 

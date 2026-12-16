@@ -1,9 +1,11 @@
 #include "ui/dialogs/MetadataDialog.h"
 
 #include "commands/MetadataController.h"
+#include "ui/fileview/IconProvider.h"
 #include "ui/fileview/MetadataVisuals.h"
 
 #include <QComboBox>
+#include <QIcon>
 #include <QDialogButtonBox>
 #include <QFormLayout>
 #include <QHBoxLayout>
@@ -14,6 +16,7 @@
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QSpinBox>
+#include <QPair>
 #include <QVBoxLayout>
 #include <QVariant>
 
@@ -24,7 +27,7 @@ MetadataDialog::MetadataDialog(commands::MetadataController *controller,
                                const QStringList &paths, QWidget *parent)
     : QDialog(parent), m_controller(controller), m_paths(paths)
 {
-    setWindowTitle(tr("文件标注"));
+    setWindowTitle(tr("文件标注与外观"));
     setMinimumWidth(460);
 
     auto *root = new QVBoxLayout(this);
@@ -57,6 +60,30 @@ MetadataDialog::MetadataDialog(commands::MetadataController *controller,
     }
     form->addRow(tr("颜色"), m_colorCombo);
 
+    m_iconCombo = new QComboBox(this);
+    m_iconCombo->addItem(folderIcon(), tr("默认文件夹图标"), QString());
+    const QList<QPair<QString, QString>> iconOptions = {
+        {QStringLiteral("folder-documents"), tr("文档")},
+        {QStringLiteral("folder-download"), tr("下载")},
+        {QStringLiteral("folder-pictures"), tr("图片")},
+        {QStringLiteral("folder-music"), tr("音乐")},
+        {QStringLiteral("folder-videos"), tr("视频")},
+        {QStringLiteral("folder-favorites"), tr("收藏")},
+        {QStringLiteral("folder-important"), tr("重要")},
+        {QStringLiteral("folder-publicshare"), tr("共享")},
+        {QStringLiteral("folder-templates"), tr("模板")},
+        {QStringLiteral("folder-red"), tr("红色")},
+        {QStringLiteral("folder-green"), tr("绿色")},
+        {QStringLiteral("folder-blue"), tr("蓝色")}};
+    for (const QPair<QString, QString> &option : iconOptions) {
+        QIcon icon = QIcon::fromTheme(option.first);
+        if (icon.isNull()) {
+            icon = folderIcon();
+        }
+        m_iconCombo->addItem(icon, option.second, option.first);
+    }
+    form->addRow(tr("文件夹图标"), m_iconCombo);
+
     m_descriptionEdit = new QPlainTextEdit(this);
     m_descriptionEdit->setPlaceholderText(tr("备注说明（可选）"));
     m_descriptionEdit->setFixedHeight(96);
@@ -75,6 +102,7 @@ MetadataDialog::MetadataDialog(commands::MetadataController *controller,
     m_tagsEdit->setEnabled(editable);
     m_ratingSpin->setEnabled(editable);
     m_colorCombo->setEnabled(editable);
+    m_iconCombo->setEnabled(editable);
     m_descriptionEdit->setEnabled(editable);
     m_clearButton->setEnabled(editable);
 }
@@ -89,6 +117,8 @@ void MetadataDialog::loadInitialValues()
     m_ratingSpin->setValue(meta.rating);
     const int colorIndex = m_colorCombo->findData(meta.color);
     m_colorCombo->setCurrentIndex(colorIndex >= 0 ? colorIndex : 0);
+    const int iconIndex = m_iconCombo->findData(meta.icon);
+    m_iconCombo->setCurrentIndex(iconIndex >= 0 ? iconIndex : 0);
     m_descriptionEdit->setPlainText(meta.description);
 }
 
@@ -108,6 +138,7 @@ void MetadataDialog::onAccept()
         }
     }
     const QString color = m_colorCombo->currentData().toString();
+    const QString icon = m_iconCombo->currentData().toString();
     const QString description = m_descriptionEdit->toPlainText();
     for (const QString &path : m_paths) {
         domain::FileMetadata meta;
@@ -116,6 +147,7 @@ void MetadataDialog::onAccept()
         meta.rating = m_ratingSpin->value();
         meta.color = color;
         meta.description = description;
+        meta.icon = icon;
         QString error;
         if (!m_controller->setMetadata(meta, &error)) {
             QMessageBox::warning(this, tr("保存标注失败"),

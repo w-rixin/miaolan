@@ -11,11 +11,11 @@ namespace miaolan {
 namespace services {
 
 // 元数据持久化（SQLite）：dataBase/metadata.db 的轻薄 C API 封装，只负责读写不负责缓存。
-// 表 metadata(abs_path 主键, tags JSON 数组, rating, color, description, updated_at)。
+// 表 metadata(abs_path 主键, tags JSON 数组, rating, color, description, icon, updated_at)。
 class MetadataStore
 {
 public:
-    static constexpr int kSchemaVersion = 1;
+    static constexpr int kSchemaVersion = 2;
 
     explicit MetadataStore(const QString &dbPath);
     ~MetadataStore();

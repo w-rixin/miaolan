@@ -5,6 +5,7 @@
 #include "commands/WorkspaceController.h"
 #include "ui/preview/PreviewPanel.h"
 
+#include <QSplitter>
 #include <QTimer>
 
 namespace miaolan {
@@ -17,6 +18,18 @@ void PaneWidget::setPreviewVisible(bool visible)
         m_previewPanel->setVisible(visible);
     }
     if (visible) {
+        // 预览面板默认占当前面板内容区的一半宽度。
+        QTimer::singleShot(0, this, [this]() {
+            if (!m_splitter) {
+                return;
+            }
+            int total = m_splitter->width();
+            if (total <= 0) {
+                total = 600 + 300;
+            }
+            const int half = qMax(220, total / 2);
+            m_splitter->setSizes(QList<int>{total - half, half});
+        });
         schedulePreviewUpdate();
     }
 }

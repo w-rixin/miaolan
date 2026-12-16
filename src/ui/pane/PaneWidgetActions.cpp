@@ -9,6 +9,7 @@
 
 #include <QAction>
 #include <QMenu>
+#include <QMessageBox>
 
 namespace miaolan {
 namespace ui {
@@ -50,43 +51,100 @@ void PaneWidget::onContextMenuRequested(const QPoint &globalPos, int entryIndex)
         return;
     }
     QMenu menu(this);
+    menu.setStyleSheet(QStringLiteral(
+        "QMenu { padding: 2px; } QMenu::item { padding: 3px 20px 3px 8px; }"));
     auto add = [this, &menu](const QString &id, const QString &text) {
         QAction *action = menu.addAction(text);
         connect(action, &QAction::triggered, this,
                 [this, id]() { m_workspace->executeCommand(id); });
         return action;
     };
+    auto addTo = [this](QMenu *target, const QString &id, const QString &text) {
+        QAction *action = target->addAction(text);
+        connect(action, &QAction::triggered, this,
+                [this, id]() { m_workspace->executeCommand(id); });
+        return action;
+    };
+
     if (entryIndex >= 0) {
+        // 选中对象菜单：只包含对选中项目本身的操作。
+        const QStringList selected = ctrl ? ctrl->selectedPaths() : QStringList();
         add(QStringLiteral("file.open"), tr("打开"));
-        add(QStringLiteral("file.open_with"), tr("打开方式…"));
-        add(QStringLiteral("file.view_image"), tr("查看图片…"));
-        add(QStringLiteral("file.convert_images"), tr("图片格式转换…"));
+        QMenu *openWith = menu.addMenu(tr("打开方式"));
+        bool listed = false;
+        if (selected.size() == 1 && m_workspace && m_workspace->fileActions()) {
+            const QList<commands::FileActions::AppChoice> apps =
+                m_workspace->fileActions()->applicationsFor(selected.first());
+            int shown = 0;
+            for (const commands::FileActions::AppChoice &app : apps) {
+                if (app.note.isEmpty() || shown >= 6) {
+                    continue;
+                }
+                QAction *action =
+                    openWith->addAction(QStringLiteral("%1  (%2)").arg(app.name, app.note));
+                const QString path = selected.first();
+                const QString exec = app.exec;
+                connect(action, &QAction::triggered, this, [this, path, exec]() {
+                    QString error;
+                    if (!m_workspace->fileActions()->openWith(path, exec, &error)
+                        && !error.isEmpty()) {
+                        QMessageBox::warning(this, tr("打开失败"), error);
+                    }
+                });
+                ++shown;
+                listed = true;
+            }
+        }
+        if (listed) {
+            openWith->addSeparator();
+        }
+        addTo(openWith, QStringLiteral("file.open_with"), tr("其他应用…"));
         menu.addSeparator();
         add(QStringLiteral("file.cut"), tr("剪切"));
         add(QStringLiteral("file.copy"), tr("复制"));
         add(QStringLiteral("file.rename"), tr("重命名"));
-        add(QStringLiteral("file.batch_rename"), tr("批量重命名…"));
-        appendUploadToRemoteAction(&menu);
-        add(QStringLiteral("file.extract_here"), tr("解压到此处"));
-        add(QStringLiteral("file.extract_to_folder"), tr("解压到文件夹"));
+        menu.addSeparator();
+        bool hasArchive = false;
+        for (const QString &item : selected) {
+            if (commands::FileActions::isArchiveFilePath(item)) {
+                hasArchive = true;
+                break;
+            }
+        }
+        if (hasArchive) {
+            add(QStringLiteral("file.extract_here"), tr("解压到此处"));
+            add(QStringLiteral("file.extract_to_folder"), tr("解压到文件夹"));
+        }
+        QMenu *compress = menu.addMenu(tr("压缩"));
+        addTo(compress, QStringLiteral("file.compress_zip"), tr("压缩为 ZIP (.zip)"));
+        addTo(compress, QStringLiteral("file.compress_targz"), tr("压缩为 tar.gz (.tar.gz)"));
+        add(QStringLiteral("file.burn"), tr("刻录 / 制作镜像…"));
         menu.addSeparator();
         add(QStringLiteral("file.trash"), tr("删除到回收站"));
         add(QStringLiteral("file.delete"), tr("永久删除"));
         menu.addSeparator();
         add(QStringLiteral("file.properties"), tr("属性"));
-        QAction *metadataAction = menu.addAction(tr("标注…"));
+        QAction *metadataAction = menu.addAction(tr("标注与外观…"));
         connect(metadataAction, &QAction::triggered, this, &PaneWidget::openMetadataDialog);
+    } else {
+        // 空白区域菜单：新建、粘贴、撤销与选择类操作。
+        QMenu *newMenu = menu.addMenu(tr("新建"));
+        addTo(newMenu, QStringLiteral("file.new_folder"), tr("新建文件夹"));
+        newMenu->addSeparator();
+        addTo(newMenu, QStringLiteral("file.new_text"), tr("文本文档 (.txt)"));
+        addTo(newMenu, QStringLiteral("file.new_markdown"), tr("Markdown 文档 (.md)"));
+        addTo(newMenu, QStringLiteral("file.new_docx"), tr("Word 文档 (.docx)"));
+        addTo(newMenu, QStringLiteral("file.new_xlsx"), tr("Excel 表格 (.xlsx)"));
+        addTo(newMenu, QStringLiteral("file.new_pptx"), tr("PowerPoint 演示文稿 (.pptx)"));
+        add(QStringLiteral("file.paste"), tr("粘贴"));
+        QAction *undoAction = add(QStringLiteral("file.undo"), tr("撤销"));
+        undoAction->setEnabled(m_workspace && m_workspace->fileActions()
+                               && m_workspace->fileActions()->canUndo());
         menu.addSeparator();
+        add(QStringLiteral("edit.select_all"), tr("全选"));
+        add(QStringLiteral("edit.invert_selection"), tr("反选"));
+        add(QStringLiteral("nav.refresh"), tr("刷新"));
     }
-    add(QStringLiteral("file.paste"), tr("粘贴"));
-    add(QStringLiteral("file.new_folder"), tr("新建文件夹"));
-    add(QStringLiteral("file.new_file"), tr("新建文件"));
-    menu.addSeparator();
-    add(QStringLiteral("edit.select_all"), tr("全选"));
-    add(QStringLiteral("edit.invert_selection"), tr("反选"));
-    add(QStringLiteral("edit.select_pattern"), tr("按模式选择…"));
-    menu.addSeparator();
-    add(QStringLiteral("nav.refresh"), tr("刷新"));
     menu.exec(globalPos);
 }
 

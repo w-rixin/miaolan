@@ -2,6 +2,7 @@
 
 #include "domain/FileOperation.h"
 
+#include <QByteArray>
 #include <QHash>
 #include <QList>
 #include <QMutex>
@@ -36,6 +37,7 @@ struct OperationTask {
     QString destination;
     QString newName;
     QStringList newNames; // BatchRename：与 sources 一一对应的新名称
+    QByteArray newContent; // NewFile：新文件的初始内容（空表示空白文件）
     UndoRecord undoRecord;
     // 目标已存在时的预设处理策略；Ask 表示交给 UI 弹窗决定（同步等批量场景可预设为 Overwrite）。
     domain::ConflictChoice conflictPolicy = domain::ConflictChoice::Ask;
@@ -80,7 +82,8 @@ public:
     quint64 trash(const QStringList &paths);
     quint64 removePermanently(const QStringList &paths);
     quint64 createFolder(const QString &parentDir, const QString &name);
-    quint64 createFile(const QString &parentDir, const QString &name);
+    quint64 createFile(const QString &parentDir, const QString &name,
+                       const QByteArray &content = QByteArray());
     quint64 batchRename(const QStringList &sources, const QStringList &newNames);
     // 解压压缩包（archivePath 可为本地路径或压缩包伪路径）；subfolderName 非空时解压到 destDir 下该子目录。
     quint64 extractArchive(const QString &archivePath, const QString &destDir,

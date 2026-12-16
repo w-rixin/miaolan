@@ -242,10 +242,11 @@ void FileActions::createFolder(const QString &parentDir, const QString &name)
     }
 }
 
-void FileActions::createFile(const QString &parentDir, const QString &name)
+void FileActions::createFile(const QString &parentDir, const QString &name,
+                             const QByteArray &content)
 {
     if (m_engine) {
-        m_engine->createFile(parentDir, name);
+        m_engine->createFile(parentDir, name, content);
     }
 }
 
@@ -284,6 +285,7 @@ QList<FileActions::AppChoice> FileActions::applications() const
         choice.name = app.name;
         choice.exec = app.exec;
         choice.icon = app.icon;
+        choice.desktopId = app.desktopId;
         result.append(choice);
     }
     return result;

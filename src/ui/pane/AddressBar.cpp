@@ -3,12 +3,15 @@
 #include "domain/RemoteModels.h"
 #include "ui/UiMetrics.h"
 
+#include <QAction>
 #include <QEvent>
 #include <QIcon>
 #include <QKeySequence>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
+#include <QMenu>
+#include <QPoint>
 #include <QShortcut>
 #include <QSignalBlocker>
 #include <QSizePolicy>
@@ -27,16 +30,16 @@ AddressBar::AddressBar(QWidget *parent)
     layout->setContentsMargins(4, 0, 4, 0);
     layout->setSpacing(2);
 
-    m_backButton = createButton(QStringLiteral("go-previous"), QStyle::SP_ArrowBack, tr("后退"));
-    m_forwardButton =
-        createButton(QStringLiteral("go-next"), QStyle::SP_ArrowForward, tr("前进"));
-    m_upButton = createButton(QStringLiteral("go-up"), QStyle::SP_ArrowUp, tr("上一级"));
-    m_refreshButton =
-        createButton(QStringLiteral("view-refresh"), QStyle::SP_BrowserReload, tr("刷新"));
+    m_backButton = createButton(QStringLiteral(":/icons/nav-back.svg"), tr("后退"));
+    m_forwardButton = createButton(QStringLiteral(":/icons/nav-forward.svg"), tr("前进"));
+    m_upButton = createButton(QStringLiteral(":/icons/nav-up.svg"), tr("上一级"));
+    m_refreshButton = createButton(QStringLiteral(":/icons/nav-refresh.svg"), tr("刷新"));
+    m_recentButton = createButton(QStringLiteral(":/icons/nav-dropdown.svg"), tr("最近访问的地址"));
     layout->addWidget(m_backButton);
     layout->addWidget(m_forwardButton);
     layout->addWidget(m_upButton);
     layout->addWidget(m_refreshButton);
+    layout->addWidget(m_recentButton);
 
     m_crumbArea = new QWidget(this);
     m_crumbArea->setObjectName(QStringLiteral("addressCrumbArea"));
@@ -67,6 +70,7 @@ AddressBar::AddressBar(QWidget *parent)
     connect(m_forwardButton, &QToolButton::clicked, this, &AddressBar::forwardRequested);
     connect(m_upButton, &QToolButton::clicked, this, &AddressBar::upRequested);
     connect(m_refreshButton, &QToolButton::clicked, this, &AddressBar::refreshRequested);
+    connect(m_recentButton, &QToolButton::clicked, this, &AddressBar::showRecentMenu);
     connect(m_favoriteButton, &QToolButton::clicked, this, &AddressBar::favoriteToggled);
     connect(m_edit, &QLineEdit::returnPressed, this, &AddressBar::commitEdit);
 
@@ -79,20 +83,38 @@ AddressBar::AddressBar(QWidget *parent)
     connect(focusShortcut, &QShortcut::activated, this, &AddressBar::beginEdit);
 }
 
-QToolButton *AddressBar::createButton(const QString &themeName, QStyle::StandardPixmap pixmap,
-                                      const QString &tooltip)
+QToolButton *AddressBar::createButton(const QString &iconPath, const QString &tooltip)
 {
     auto *button = new QToolButton(this);
-    QIcon icon = QIcon::fromTheme(themeName);
-    if (icon.isNull()) {
-        icon = style()->standardIcon(pixmap);
-    }
-    button->setIcon(icon);
-    button->setIconSize(QSize(18, 18));
+    button->setIcon(QIcon(iconPath));
+    button->setIconSize(QSize(16, 16));
     button->setFixedSize(28, kFieldHeight);
     button->setToolTip(tooltip);
     button->setAutoRaise(true);
+    button->setFocusPolicy(Qt::NoFocus);
     return button;
+}
+
+void AddressBar::setRecentPaths(const QStringList &paths)
+{
+    m_recentPaths = paths.mid(0, 10);
+}
+
+void AddressBar::showRecentMenu()
+{
+    QMenu menu(this);
+    if (m_recentPaths.isEmpty()) {
+        QAction *empty = menu.addAction(tr("暂无最近访问的地址"));
+        empty->setEnabled(false);
+    } else {
+        for (const QString &recent : m_recentPaths) {
+            QAction *action = menu.addAction(recent);
+            connect(action, &QAction::triggered, this,
+                    [this, recent]() { emit pathSubmitted(recent); });
+        }
+    }
+    const QPoint anchor = m_recentButton->mapToGlobal(QPoint(0, m_recentButton->height()));
+    menu.exec(anchor);
 }
 
 void AddressBar::addTrailingWidget(QWidget *widget)
