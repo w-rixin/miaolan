@@ -5,6 +5,7 @@
 #include "ui/lan/LanDropZone.h"
 
 #include <QDesktopServices>
+#include <QLabel>
 #include <QListWidget>
 #include <QListWidgetItem>
 #include <QPushButton>

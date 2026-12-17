@@ -1,5 +1,9 @@
 # 变更记录
 
+## 2.8.1 — 2026-12-17
+
+- 修复 2.8.0 编译错误：LanPane.cpp 实例化 QLabel 但未显式 include（Qt 5.12 静态编译要求每个 cpp 自含所用类型），补 `<QLabel>`。
+
 ## 2.8.0 — 2026-12-17
 
 - 修复 2.7.9 编译错误：LanTransferManager 连接失败时误调了 LanTransferSession 的私有 `fail()`；改为由 session 的 socket error/disconnected 信号统一驱动失败流程，删除冗余的即时状态检查。
