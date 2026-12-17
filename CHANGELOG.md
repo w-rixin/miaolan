@@ -1,5 +1,9 @@
 # 变更记录
 
+## 3.0.1 — 2026-12-18
+
+- 修复 3.0.0 单测编译错误：`test_lan.cpp` 中 `parent(...)` 被解析为 `QObject::parent()` 成员（无匹配参数），改为完整限定 `miaolan::path::parent(...)`。
+
 ## 3.0.0 — 2026-12-18
 
 - 修复 2.9.9 编译错误：`LanInboxList::startDrag` 中局部变量 `data` 与 `QListWidget::data()` 成员冲突触发 `-Wshadow`（`-Werror`）；改名为 `mime`。按项目版本规则 patch 满 10 进位，2.9.9 +1 → 3.0.0。

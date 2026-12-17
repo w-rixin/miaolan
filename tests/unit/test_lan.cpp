@@ -212,11 +212,11 @@ void TestLan::taskIdMonotonic()
 
 void TestLan::parentPath()
 {
-    using namespace miaolan::path;
-    QCOMPARE(parent(QStringLiteral("/a/b/c.txt")), QStringLiteral("/a/b"));
-    QCOMPARE(parent(QStringLiteral("C:/x/y.txt")), QStringLiteral("C:/x"));
-    QCOMPARE(parent(QStringLiteral("/root.txt")), QStringLiteral("/"));
-    QCOMPARE(parent(QStringLiteral("file.txt")), QString());
+    // QObject 有 parent() 成员，必须完整限定自由函数，否则被解析成成员调用。
+    QCOMPARE(miaolan::path::parent(QStringLiteral("/a/b/c.txt")), QStringLiteral("/a/b"));
+    QCOMPARE(miaolan::path::parent(QStringLiteral("C:/x/y.txt")), QStringLiteral("C:/x"));
+    QCOMPARE(miaolan::path::parent(QStringLiteral("/root.txt")), QStringLiteral("/"));
+    QCOMPARE(miaolan::path::parent(QStringLiteral("file.txt")), QString());
 }
 
 void TestLan::transferDefaults()
