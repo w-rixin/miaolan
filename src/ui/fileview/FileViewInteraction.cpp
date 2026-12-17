@@ -27,8 +27,12 @@ namespace ui {
 
 QAbstractItemView *FileView::activeView() const
 {
-    return m_stack->currentIndex() == 1 ? static_cast<QAbstractItemView *>(m_icons)
-                                        : static_cast<QAbstractItemView *>(m_details);
+    const int index = m_stack ? m_stack->currentIndex() : 0;
+    if (index == 3) {
+        return nullptr; // 传输视图下无文件列表，避免文件操作作用于旧选择
+    }
+    return index == 1 ? static_cast<QAbstractItemView *>(m_icons)
+                      : static_cast<QAbstractItemView *>(m_details);
 }
 
 QStringList FileView::selectedEntryNames() const

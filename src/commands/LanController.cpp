@@ -1,0 +1,215 @@
+#include "commands/LanController.h"
+
+#include "services/lan/LanDiscovery.h"
+#include "services/lan/LanTransferManager.h"
+#include "services/settings/SettingsStore.h"
+
+#include <QDir>
+#include <QHostInfo>
+#include <QJsonObject>
+#include <QUuid>
+
+namespace miaolan {
+namespace commands {
+
+namespace {
+
+const char kKey[] = "lan";
+
+QString loadString(const QJsonObject &object, const QString &key, const QString &fallback)
+{
+    const QJsonValue value = object.value(key);
+    return value.isString() && !value.toString().isEmpty() ? value.toString() : fallback;
+}
+
+} // namespace
+
+LanController::LanController(services::SettingsStore *settings, QObject *parent)
+    : QObject(parent),
+      m_settings(settings)
+{
+    loadSettings();
+}
+
+LanController::~LanController()
+{
+    stop();
+}
+
+void LanController::loadSettings()
+{
+    const QJsonObject object = m_settings ? m_settings->value(QString::fromLatin1(kKey)).toObject()
+                                          : QJsonObject();
+    m_deviceId = loadString(object, QStringLiteral("deviceId"), QString());
+    if (m_deviceId.isEmpty()) {
+        m_deviceId = QUuid::createUuid().toString(QUuid::WithoutBraces);
+    }
+    m_displayName = loadString(object, QStringLiteral("displayName"), QHostInfo::localHostName());
+    m_inboxDir = loadString(object, QStringLiteral("inboxDir"), defaultInboxDir());
+    m_autoAccept = object.contains(QStringLiteral("autoAccept"))
+                       ? object.value(QStringLiteral("autoAccept")).toBool(true)
+                       : true;
+    const int udp = object.value(QStringLiteral("udpPort")).toInt(28716);
+    const int tcp = object.value(QStringLiteral("tcpPort")).toInt(28715);
+    m_udpPort = static_cast<quint16>(udp > 0 && udp < 65536 ? udp : 28716);
+    m_tcpPort = static_cast<quint16>(tcp > 0 && tcp < 65536 ? tcp : 28715);
+}
+
+void LanController::persist()
+{
+    if (!m_settings) {
+        return;
+    }
+    QJsonObject object = m_settings->value(QString::fromLatin1(kKey)).toObject();
+    object.insert(QStringLiteral("deviceId"), m_deviceId);
+    object.insert(QStringLiteral("displayName"), m_displayName);
+    object.insert(QStringLiteral("inboxDir"), m_inboxDir);
+    object.insert(QStringLiteral("autoAccept"), m_autoAccept);
+    object.insert(QStringLiteral("udpPort"), static_cast<int>(m_udpPort));
+    object.insert(QStringLiteral("tcpPort"), static_cast<int>(m_tcpPort));
+    m_settings->setValue(QString::fromLatin1(kKey), object);
+    m_settings->save();
+}
+
+QString LanController::defaultInboxDir() const
+{
+    return QDir(QDir::homePath()).filePath(QStringLiteral("秒览接收"));
+}
+
+bool LanController::start(QString *error)
+{
+    if (m_discovery && m_discovery->isRunning()) {
+        return true;
+    }
+    QDir().mkpath(m_inboxDir);
+
+    m_discovery = new services::lan::LanDiscovery(m_deviceId, m_displayName,
+                                                  QHostInfo::localHostName(), m_tcpPort, this);
+    m_transfer = new services::lan::LanTransferManager(m_deviceId, m_displayName, m_inboxDir, this);
+
+    QString startError;
+    if (!m_transfer->start(m_tcpPort, &startError)) {
+        if (error) {
+            *error = startError;
+        }
+        emit errorOccurred(startError);
+        return false;
+    }
+    if (!m_discovery->start(m_udpPort, &startError)) {
+        if (error) {
+            *error = startError;
+        }
+        emit errorOccurred(startError);
+        return false;
+    }
+
+    connect(m_discovery, &services::lan::LanDiscovery::peersChanged, this,
+            &LanController::peersChanged);
+    connect(m_transfer, &services::lan::LanTransferManager::transferChanged, this,
+            &LanController::transferChanged);
+    connect(m_transfer, &services::lan::LanTransferManager::fileReceived, this,
+            &LanController::fileReceived);
+    connect(m_transfer, &services::lan::LanTransferManager::errorOccurred, this,
+            &LanController::errorOccurred);
+    return true;
+}
+
+void LanController::stop()
+{
+    if (m_discovery) {
+        m_discovery->stop();
+        m_discovery->deleteLater();
+        m_discovery = nullptr;
+    }
+    if (m_transfer) {
+        m_transfer->stop();
+        m_transfer->deleteLater();
+        m_transfer = nullptr;
+    }
+}
+
+bool LanController::isRunning() const
+{
+    return m_discovery && m_discovery->isRunning();
+}
+
+void LanController::setDisplayName(const QString &name)
+{
+    const QString trimmed = name.trimmed();
+    if (trimmed.isEmpty() || trimmed == m_displayName) {
+        return;
+    }
+    m_displayName = trimmed;
+    persist();
+    emit displayNameChanged(m_displayName);
+    // 下一条心跳即带上新昵称；如需立即生效可重启发现服务。
+    if (m_discovery && m_discovery->isRunning()) {
+        m_discovery->stop();
+        m_discovery->start(m_udpPort);
+        connect(m_discovery, &services::lan::LanDiscovery::peersChanged, this,
+                &LanController::peersChanged);
+    }
+}
+
+void LanController::setAutoAccept(bool enabled)
+{
+    if (m_autoAccept == enabled) {
+        return;
+    }
+    m_autoAccept = enabled;
+    persist();
+}
+
+QVector<domain::LanPeer> LanController::peers() const
+{
+    return m_discovery ? m_discovery->peers() : QVector<domain::LanPeer>();
+}
+
+QVector<domain::LanTransfer> LanController::tasks() const
+{
+    return m_transfer ? m_transfer->tasks() : QVector<domain::LanTransfer>();
+}
+
+QString LanController::inboxDir() const
+{
+    return m_inboxDir;
+}
+
+quint64 LanController::sendFile(const QString &peerId, const QString &filePath, QString *error)
+{
+    domain::LanPeer peer;
+    if (!m_discovery || !m_discovery->findPeer(peerId, &peer) || !peer.online) {
+        if (error) {
+            *error = QStringLiteral("设备不在线或不存在");
+        }
+        return 0;
+    }
+    if (!m_transfer) {
+        if (error) {
+            *error = QStringLiteral("传输服务未启动");
+        }
+        return 0;
+    }
+    return m_transfer->sendFile(peer.address, peer.tcpPort, filePath, peer.name);
+}
+
+int LanController::sendFiles(const QString &peerId, const QStringList &filePaths, QString *error)
+{
+    int sent = 0;
+    for (const QString &path : filePaths) {
+        if (sendFile(peerId, path, error) > 0) {
+            ++sent;
+        }
+    }
+    return sent;
+}
+
+void LanController::cancelAll()
+{
+    if (m_transfer) {
+        m_transfer->cancelAll();
+    }
+}
+
+} // namespace commands
+} // namespace miaolan

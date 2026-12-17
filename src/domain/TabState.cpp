@@ -89,7 +89,7 @@ TabState TabState::fromJson(const QJsonObject &object)
 {
     TabState state;
     state.path = object.value(key("path")).toString();
-    state.viewMode = enumFromInt<ViewMode>(object.value(key("viewMode")), 0, 2);
+    state.viewMode = enumFromInt<ViewMode>(object.value(key("viewMode")), 0, 3);
     state.sortField = enumFromInt<SortField>(object.value(key("sortField")), 0, 3);
     state.sortOrder = enumFromInt<SortOrder>(object.value(key("sortOrder")), 0, 1);
     state.groupBy = enumFromInt<GroupBy>(object.value(key("groupBy")), 0, 1);

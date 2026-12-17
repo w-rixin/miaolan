@@ -3,8 +3,8 @@
 namespace miaolan {
 namespace domain {
 
-// 文件视图模式：详细信息、大图标、分栏（Miller columns，逐级展开子目录）。
-enum class ViewMode { Details = 0, Icons = 1, Columns = 2 };
+// 文件视图模式：详细信息、大图标、分栏（Miller columns）、传输面板（局域网快传）。
+enum class ViewMode { Details = 0, Icons = 1, Columns = 2, Transfer = 3 };
 
 enum class SortField { Name = 0, Size = 1, Type = 2, Modified = 3 };
 

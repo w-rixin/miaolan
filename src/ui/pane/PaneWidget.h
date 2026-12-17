@@ -18,6 +18,7 @@ class QToolButton;
 
 namespace miaolan {
 namespace commands {
+class LanController;
 class PaneController;
 class WorkspaceController;
 }
@@ -46,6 +47,8 @@ public:
     void applyViewAppearance(int rowHeight, int iconSide);
     void setNavigateFade(bool enabled);
     FileView *fileView() const { return m_fileView; }
+    // 注入局域网快传控制器并接好视图按钮/通知（由主窗口统一调用）。
+    void setLanController(commands::LanController *controller);
 
     // 远程面板操作（主窗口命令与右键菜单共用）：打开/下载、上传、新建/重命名/删除、粘贴上传。
     void openRemoteSelection();
@@ -85,6 +88,7 @@ private:
     void connectSignals();
     void connectMillerSignals();
     void connectExtraSignals(commands::PaneController *ctrl);
+    void setupLanButton(class QBoxLayout *statusRow, class QButtonGroup *modeGroup);
     void showTabContextMenu(const QPoint &pos);
     void syncSelectionFromController();
     void schedulePreviewUpdate();
@@ -106,6 +110,7 @@ private:
     QToolButton *m_detailsButton = nullptr;
     QToolButton *m_iconsButton = nullptr;
     QToolButton *m_columnsButton = nullptr;
+    QToolButton *m_transferButton = nullptr;
     PreviewPanel *m_previewPanel = nullptr;
     QTimer *m_previewTimer = nullptr;
     bool m_syncingSelection = false;

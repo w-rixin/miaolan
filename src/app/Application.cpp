@@ -6,6 +6,7 @@
 #include "commands/FindToolsController.h"
 #include "commands/GlobalHotkeyController.h"
 #include "commands/IntegrationController.h"
+#include "commands/LanController.h"
 #include "commands/LayoutController.h"
 #include "commands/MetadataController.h"
 #include "commands/QuickSearchController.h"
@@ -118,6 +119,7 @@ int Application::run()
     m_commands = std::make_unique<commands::CommandRegistry>();
     m_remote = std::make_unique<commands::RemoteController>(m_settings.get());
     m_remote->load();
+    m_lan = std::make_unique<commands::LanController>(m_settings.get());
     m_workspace = std::make_unique<commands::WorkspaceController>(
         m_loader.get(), m_favorites.get(), m_engine.get(), m_preview.get(), restored,
         m_remote.get());
@@ -168,6 +170,14 @@ int Application::run()
                                   m_shortcuts.get(), m_toolbarCustom.get(), m_layouts.get(),
                                   m_sendTo.get(), m_globalHotkey.get(), m_fileTypes.get(),
                                   m_script.get(), m_sync.get(), m_remote.get());
+    // 局域网快传：注入控制器并启动发现/传输服务（局域网即信任边界，无配对）。
+    m_window->setLanController(m_lan.get());
+    {
+        QString lanError;
+        if (!m_lan->start(&lanError) && !lanError.isEmpty()) {
+            qWarning().noquote() << QStringLiteral("局域网快传启动失败：%1").arg(lanError);
+        }
+    }
     // 快捷键/工具栏覆盖须在主窗口注册完全部命令后载入：命令表补齐后校验才完整。
     m_toolbarCustom->load();
     m_shortcuts->load();

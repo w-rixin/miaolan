@@ -30,6 +30,7 @@ class FindToolsController;
 class FileTypeController;
 class GlobalHotkeyController;
 class IntegrationController;
+class LanController;
 class LayoutController;
 class PaneController;
 class QuickSearchController;
@@ -77,6 +78,8 @@ public:
     void bringToFront();
     void restoreWindowState(const QByteArray &geometry);
     void openLocations(const QStringList &paths);
+    // 注入局域网快传控制器，接线两个栏位的传输视图与通知（组合根调用）。
+    void setLanController(commands::LanController *controller);
 
 signals:
     void windowStateChanged(const QByteArray &geometry);
@@ -201,6 +204,7 @@ private:
     commands::ScriptController *m_script = nullptr;
     commands::SyncController *m_sync = nullptr;
     commands::RemoteController *m_remote = nullptr;
+    commands::LanController *m_lan = nullptr;
     QHash<QString, QAction *> m_commandActions;
     QList<QAction *> m_toolBarSeparators;
     QToolBar *m_toolBar = nullptr;
