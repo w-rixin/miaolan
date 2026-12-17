@@ -1,6 +1,7 @@
 #include "commands/LanController.h"
 
 #include "services/lan/LanDiscovery.h"
+#include "services/lan/LanPathList.h"
 #include "services/lan/LanTransferManager.h"
 #include "services/settings/SettingsStore.h"
 
@@ -49,6 +50,8 @@ void LanController::loadSettings()
     m_autoAccept = object.contains(QStringLiteral("autoAccept"))
                        ? object.value(QStringLiteral("autoAccept")).toBool(true)
                        : true;
+    const int concurrent = object.value(QStringLiteral("maxConcurrent")).toInt(2);
+    m_maxConcurrent = concurrent < 1 ? 1 : (concurrent > 8 ? 8 : concurrent);
     const int udp = object.value(QStringLiteral("udpPort")).toInt(28716);
     const int tcp = object.value(QStringLiteral("tcpPort")).toInt(28715);
     m_udpPort = static_cast<quint16>(udp > 0 && udp < 65536 ? udp : 28716);
@@ -65,6 +68,7 @@ void LanController::persist()
     object.insert(QStringLiteral("displayName"), m_displayName);
     object.insert(QStringLiteral("inboxDir"), m_inboxDir);
     object.insert(QStringLiteral("autoAccept"), m_autoAccept);
+    object.insert(QStringLiteral("maxConcurrent"), m_maxConcurrent);
     object.insert(QStringLiteral("udpPort"), static_cast<int>(m_udpPort));
     object.insert(QStringLiteral("tcpPort"), static_cast<int>(m_tcpPort));
     m_settings->setValue(QString::fromLatin1(kKey), object);
@@ -86,6 +90,7 @@ bool LanController::start(QString *error)
     m_discovery = new services::lan::LanDiscovery(m_deviceId, m_displayName,
                                                   QHostInfo::localHostName(), m_tcpPort, this);
     m_transfer = new services::lan::LanTransferManager(m_deviceId, m_displayName, m_inboxDir, this);
+    m_transfer->setMaxConcurrent(m_maxConcurrent);
 
     QString startError;
     if (!m_transfer->start(m_tcpPort, &startError)) {
@@ -160,6 +165,15 @@ void LanController::setAutoAccept(bool enabled)
     persist();
 }
 
+void LanController::setMaxConcurrent(int value)
+{
+    m_maxConcurrent = value < 1 ? 1 : (value > 8 ? 8 : value);
+    persist();
+    if (m_transfer) {
+        m_transfer->setMaxConcurrent(m_maxConcurrent);
+    }
+}
+
 QVector<domain::LanPeer> LanController::peers() const
 {
     return m_discovery ? m_discovery->peers() : QVector<domain::LanPeer>();
@@ -190,14 +204,44 @@ quint64 LanController::sendFile(const QString &peerId, const QString &filePath, 
         }
         return 0;
     }
-    return m_transfer->sendFile(peer.address, peer.tcpPort, filePath, peer.name);
+    const QVector<services::lan::LanFileSpec> specs =
+        services::lan::flattenLanPaths(QStringList() << filePath);
+    if (specs.isEmpty()) {
+        if (error) {
+            *error = QStringLiteral("未找到可发送的文件");
+        }
+        return 0;
+    }
+    return m_transfer->sendFile(peer.address, peer.tcpPort, specs.first().sourcePath,
+                                peer.name, specs.first().relPath);
 }
 
 int LanController::sendFiles(const QString &peerId, const QStringList &filePaths, QString *error)
 {
+    domain::LanPeer peer;
+    if (!m_discovery || !m_discovery->findPeer(peerId, &peer) || !peer.online) {
+        if (error) {
+            *error = QStringLiteral("设备不在线或不存在");
+        }
+        return 0;
+    }
+    if (!m_transfer) {
+        if (error) {
+            *error = QStringLiteral("传输服务未启动");
+        }
+        return 0;
+    }
+    const QVector<services::lan::LanFileSpec> specs = services::lan::flattenLanPaths(filePaths);
+    if (specs.isEmpty()) {
+        if (error) {
+            *error = QStringLiteral("未找到可发送的文件");
+        }
+        return 0;
+    }
     int sent = 0;
-    for (const QString &path : filePaths) {
-        if (sendFile(peerId, path, error) > 0) {
+    for (const services::lan::LanFileSpec &spec : specs) {
+        if (m_transfer->sendFile(peer.address, peer.tcpPort, spec.sourcePath,
+                                 peer.name, spec.relPath) > 0) {
             ++sent;
         }
     }

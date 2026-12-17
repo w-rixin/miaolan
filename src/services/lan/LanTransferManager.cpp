@@ -1,15 +1,24 @@
 #include "services/lan/LanTransferManager.h"
 
+#include "services/lan/LanProtocol.h"
 #include "services/lan/LanTransferSession.h"
 
 #include <QDir>
+#include <QFileInfo>
 #include <QHostAddress>
 #include <QTcpServer>
 #include <QTcpSocket>
+#include <QTimer>
 
 namespace miaolan {
 namespace services {
 namespace lan {
+namespace {
+
+constexpr int kMaxSendRetries = 3;
+constexpr int kRetryDelayMs = 1200;
+
+} // namespace
 
 LanTransferManager::LanTransferManager(const QString &deviceId, const QString &name,
                                        const QString &inboxDir, QObject *parent)
@@ -47,10 +56,14 @@ bool LanTransferManager::start(quint16 tcpPort, QString *error)
 
 void LanTransferManager::stop()
 {
+    ++m_generation;
+    m_pending.clear();
+    m_pendingInfo.clear();
     if (!m_running) {
         return;
     }
     m_running = false;
+    m_activeOutgoing = 0;
     if (m_server) {
         m_server->close();
         m_server->deleteLater();
@@ -64,6 +77,12 @@ void LanTransferManager::stop()
     }
 }
 
+void LanTransferManager::setMaxConcurrent(int value)
+{
+    m_maxConcurrent = value < 1 ? 1 : (value > 8 ? 8 : value);
+    pumpQueue();
+}
+
 void LanTransferManager::onNewConnection()
 {
     if (!m_server) {
@@ -74,49 +93,94 @@ void LanTransferManager::onNewConnection()
         if (!socket) {
             continue;
         }
-        LanTransferSession *session =
-            new LanTransferSession(socket, m_inboxDir.isEmpty() ? QDir::homePath() : m_inboxDir, this);
-        track(session);
+        const quint64 taskId = nextLanTaskId();
+        LanTransferSession *session = new LanTransferSession(
+            socket, m_inboxDir.isEmpty() ? QDir::homePath() : m_inboxDir, taskId, this);
+        track(session, QString(), QString(), QString());
     }
 }
 
 quint64 LanTransferManager::sendFile(const QString &address, quint16 port,
-                                     const QString &filePath, const QString &peerName)
+                                     const QString &filePath, const QString &peerName,
+                                     const QString &relPath)
 {
     if (!m_running) {
         emit errorOccurred(QStringLiteral("传输服务未启动"));
         return 0;
     }
-    QTcpSocket *socket = new QTcpSocket(this);
-    LanTransferSession *session = new LanTransferSession(
-        socket, LanTransferSession::Role::Sender, filePath, QString(), m_name, this);
-    track(session);
-    // 覆盖为对端昵称，便于任务列表展示。
-    domain::LanTransfer *task = findTask(session->taskId());
-    if (task) {
-        task->peerName = peerName;
+    if (!QFileInfo::exists(filePath)) {
+        emit errorOccurred(QStringLiteral("待发送文件不存在：%1").arg(filePath));
+        return 0;
     }
-    // 连接结果由 session 的 connected/error/disconnected 信号驱动；连接失败会自动走 fail 流程。
-    socket->connectToHost(QHostAddress(address), port);
-    return session->taskId();
+    const QString finalRel = relPath.isEmpty() ? QFileInfo(filePath).fileName() : relPath;
+
+    // 入队即建任务（等待中），UI 立即可见，返回稳定任务 ID。
+    const quint64 taskId = nextLanTaskId();
+    domain::LanTransfer task;
+    task.id = taskId;
+    task.direction = domain::LanDirection::Outgoing;
+    task.state = domain::LanTransferState::Queued;
+    task.peerName = peerName;
+    task.fileName = QFileInfo(filePath).fileName();
+    task.totalBytes = QFileInfo(filePath).size();
+    task.filePath = filePath;
+    m_tasks.insert(taskId, task);
+    emit transferChanged(task);
+
+    PendingSend pending;
+    pending.address = address;
+    pending.port = port;
+    pending.filePath = filePath;
+    pending.relPath = finalRel;
+    pending.peerName = peerName;
+    pending.taskId = taskId;
+    m_pending.append(pending);
+    m_pendingInfo.insert(taskId, pending);
+
+    pumpQueue();
+    return taskId;
 }
 
-void LanTransferManager::track(LanTransferSession *session)
+void LanTransferManager::pumpQueue()
+{
+    while (m_running && m_activeOutgoing < m_maxConcurrent && !m_pending.isEmpty()) {
+        const PendingSend pending = m_pending.takeFirst();
+        QTcpSocket *socket = new QTcpSocket(this);
+        LanTransferSession *session =
+            new LanTransferSession(socket, LanTransferSession::Role::Sender,
+                                   pending.filePath, pending.relPath, m_name,
+                                   pending.taskId, this);
+        ++m_activeOutgoing;
+        track(session, pending.peerName, pending.relPath, pending.filePath);
+        socket->connectToHost(QHostAddress(pending.address), pending.port);
+    }
+}
+
+void LanTransferManager::track(LanTransferSession *session, const QString &peerName,
+                               const QString &relPath, const QString &filePath)
 {
     if (!session) {
         return;
     }
     m_sessions.insert(session->taskId(), session);
-    domain::LanTransfer task;
-    task.id = session->taskId();
-    task.direction = session->direction();
-    task.state = domain::LanTransferState::Queued;
-    task.peerName = session->peerName();
-    task.fileName = session->fileName();
-    task.totalBytes = session->totalBytes();
-    task.filePath = QString();
-    m_tasks.insert(task.id, task);
-    emit transferChanged(task);
+
+    domain::LanTransfer *task = findTask(session->taskId());
+    if (!task) {
+        domain::LanTransfer created;
+        created.id = session->taskId();
+        created.direction = session->direction();
+        created.state = domain::LanTransferState::Queued;
+        created.peerName = peerName.isEmpty() ? session->peerName() : peerName;
+        created.fileName = session->fileName();
+        created.totalBytes = session->totalBytes();
+        if (session->direction() == domain::LanDirection::Outgoing) {
+            created.filePath = filePath;
+        }
+        m_tasks.insert(created.id, created);
+        emit transferChanged(created);
+    } else if (session->direction() == domain::LanDirection::Incoming) {
+        task->fileName = session->fileName();
+    }
 
     connect(session, &LanTransferSession::progress, this,
             &LanTransferManager::onSessionProgress);
@@ -130,6 +194,16 @@ void LanTransferManager::track(LanTransferSession *session)
     connect(session, &LanTransferSession::destroyed, this, [this, sessionId]() {
         m_sessions.remove(sessionId);
     });
+    Q_UNUSED(relPath)
+}
+
+void LanTransferManager::releaseSlot(quint64 taskId)
+{
+    domain::LanTransfer *task = findTask(taskId);
+    if (task && task->direction == domain::LanDirection::Outgoing && m_activeOutgoing > 0) {
+        --m_activeOutgoing;
+    }
+    pumpQueue();
 }
 
 domain::LanTransfer *LanTransferManager::findTask(quint64 taskId)
@@ -155,8 +229,10 @@ void LanTransferManager::onSessionFinished(quint64 taskId, const QString &localP
 {
     domain::LanTransfer *task = findTask(taskId);
     if (!task) {
+        releaseSlot(taskId);
         return;
     }
+    m_pendingInfo.remove(taskId);
     task->state = domain::LanTransferState::Done;
     task->doneBytes = task->totalBytes;
     task->filePath = localPath;
@@ -167,27 +243,54 @@ void LanTransferManager::onSessionFinished(quint64 taskId, const QString &localP
     if (task->direction == domain::LanDirection::Incoming) {
         emit fileReceived(localPath, task->peerName);
     }
+    releaseSlot(taskId);
 }
 
 void LanTransferManager::onSessionFailed(quint64 taskId, const QString &error)
 {
     domain::LanTransfer *task = findTask(taskId);
     if (!task) {
+        releaseSlot(taskId);
         return;
     }
-    task->state = domain::LanTransferState::Failed;
-    task->error = error;
-    emit transferChanged(*task);
+    // 发送失败且仍有重试次数：保留任务与 .part，延时重连由接收端回传偏移续传。
+    auto info = m_pendingInfo.find(taskId);
+    if (task->direction == domain::LanDirection::Outgoing &&
+        info != m_pendingInfo.end() && info.value().retryCount < kMaxSendRetries) {
+        PendingSend retry = info.value();
+        ++retry.retryCount;
+        info.value() = retry;
+        task->state = domain::LanTransferState::Queued;
+        task->error = QStringLiteral("连接中断，准备续传（第 %1 次）").arg(retry.retryCount);
+        emit transferChanged(*task);
+        const int generation = m_generation;
+        QTimer::singleShot(kRetryDelayMs, this, [this, retry, generation]() {
+            if (generation != m_generation || !m_running) {
+                return;
+            }
+            m_pending.append(retry);
+            pumpQueue();
+        });
+    } else {
+        m_pendingInfo.remove(taskId);
+        task->state = domain::LanTransferState::Failed;
+        task->error = error;
+        emit transferChanged(*task);
+    }
+    releaseSlot(taskId);
 }
 
 void LanTransferManager::onSessionCancelled(quint64 taskId)
 {
     domain::LanTransfer *task = findTask(taskId);
     if (!task) {
+        releaseSlot(taskId);
         return;
     }
+    m_pendingInfo.remove(taskId);
     task->state = domain::LanTransferState::Cancelled;
     emit transferChanged(*task);
+    releaseSlot(taskId);
 }
 
 QVector<domain::LanTransfer> LanTransferManager::tasks() const
@@ -202,6 +305,16 @@ QVector<domain::LanTransfer> LanTransferManager::tasks() const
 
 void LanTransferManager::cancelAll()
 {
+    // 先清空队列并标记等待任务，避免 cancel→releaseSlot→pumpQueue 又启动新任务。
+    ++m_generation;
+    m_pending.clear();
+    m_pendingInfo.clear();
+    for (auto it = m_tasks.begin(); it != m_tasks.end(); ++it) {
+        if (it.value().state == domain::LanTransferState::Queued) {
+            it.value().state = domain::LanTransferState::Cancelled;
+            emit transferChanged(it.value());
+        }
+    }
     const auto sessions = m_sessions.values();
     for (LanTransferSession *session : sessions) {
         if (session) {

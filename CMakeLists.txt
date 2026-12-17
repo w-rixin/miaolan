@@ -128,9 +128,11 @@ add_library(miaolan_core STATIC
     src/platform/linux/Trash.cpp
     src/services/browse/Favorites.cpp
     src/services/lan/LanDiscovery.cpp
+    src/services/lan/LanPathList.cpp
     src/services/lan/LanProtocol.cpp
     src/services/lan/LanTransferManager.cpp
     src/services/lan/LanTransferSession.cpp
+    src/services/lan/LanTransferSessionReceiver.cpp
     src/services/browse/FileViewOrder.cpp
     src/services/browse/PlacesProvider.cpp
     src/services/filesystem/ArchiveNavigator.cpp

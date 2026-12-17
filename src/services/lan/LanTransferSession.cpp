@@ -1,6 +1,5 @@
 #include "services/lan/LanTransferSession.h"
 
-#include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QTcpSocket>
@@ -13,44 +12,20 @@ namespace lan {
 namespace {
 
 constexpr qint64 kChunkSize = 64 * 1024;
-quint64 nextTaskId()
-{
-    static quint64 counter = 0;
-    return ++counter;
-}
-
-// 把 relPath 规整为安全的文件名（去掉目录成分与 .. 穿越）。
-QString safeFileName(const QString &raw)
-{
-    QString name = raw;
-    name.replace(QLatin1Char('\\'), QLatin1Char('/'));
-    const int slash = name.lastIndexOf(QLatin1Char('/'));
-    if (slash >= 0) {
-        name = name.mid(slash + 1);
-    }
-    name = name.trimmed();
-    while (name.startsWith(QStringLiteral(".."))) {
-        name.remove(0, 2);
-    }
-    if (name.isEmpty()) {
-        name = QStringLiteral("未命名文件");
-    }
-    return name;
-}
 
 } // namespace
 
 LanTransferSession::LanTransferSession(QTcpSocket *socket, Role role, const QString &filePath,
                                        const QString &relPath, const QString &fromName,
-                                       QObject *parent)
+                                       quint64 taskId, QObject *parent)
     : QObject(parent),
       m_socket(socket),
       m_role(role),
+      m_taskId(taskId),
       m_filePath(filePath),
       m_relPath(relPath),
       m_peerName(fromName)
 {
-    m_taskId = nextTaskId();
     m_fileName = QFileInfo(filePath).fileName();
     initCommon();
     // 发送方须等 TCP 连接建立后再发 Offer；此时 socket 尚未 connectToHost。
@@ -63,20 +38,14 @@ LanTransferSession::LanTransferSession(QTcpSocket *socket, Role role, const QStr
     }
 }
 
-void LanTransferSession::onConnected()
-{
-    if (m_role == Role::Sender && !m_finished) {
-        startAsSender();
-    }
-}
-
-LanTransferSession::LanTransferSession(QTcpSocket *socket, const QString &inboxDir, QObject *parent)
+LanTransferSession::LanTransferSession(QTcpSocket *socket, const QString &inboxDir,
+                                       quint64 taskId, QObject *parent)
     : QObject(parent),
       m_socket(socket),
       m_role(Role::Receiver),
+      m_taskId(taskId),
       m_inboxDir(inboxDir)
 {
-    m_taskId = nextTaskId();
     initCommon();
 }
 
@@ -105,6 +74,13 @@ void LanTransferSession::initCommon()
 #endif
 }
 
+void LanTransferSession::onConnected()
+{
+    if (m_role == Role::Sender && !m_finished) {
+        startAsSender();
+    }
+}
+
 void LanTransferSession::startAsSender()
 {
     QFile source(m_filePath);
@@ -118,7 +94,7 @@ void LanTransferSession::startAsSender()
     writeFrame(offerHeader(m_fileName, m_totalBytes,
                            m_relPath.isEmpty() ? m_fileName : m_relPath, m_peerName),
                QByteArray());
-    // 等接收方 Ack 后再发首块。
+    // 等接收方 Ack（可能含续传偏移）后再发首块。
 }
 
 void LanTransferSession::sendNextChunk()
@@ -131,6 +107,14 @@ void LanTransferSession::sendNextChunk()
         if (!m_file->open(QIODevice::ReadOnly)) {
             fail(QStringLiteral("无法打开文件：%1").arg(m_filePath));
             return;
+        }
+        if (m_resumeOffset > 0 && m_resumeOffset < m_totalBytes) {
+            if (!m_file->seek(m_resumeOffset)) {
+                fail(QStringLiteral("无法定位续传偏移"));
+                return;
+            }
+            m_chunkIndex = static_cast<int>(m_resumeOffset / kChunkSize);
+            m_doneBytes = m_resumeOffset;
         }
     }
     const QByteArray chunk = m_file->read(kChunkSize);
@@ -197,34 +181,18 @@ void LanTransferSession::onReadyRead()
     }
 }
 
-void LanTransferSession::handleOffer(const LanFrame &frame)
-{
-    if (m_role != Role::Receiver || m_offerReceived) {
-        return;
-    }
-    m_offerReceived = true;
-    m_fileName = safeFileName(frame.header.value(QStringLiteral("n")).toString());
-    m_totalBytes = frame.header.value(QStringLiteral("s")).toVariant().toLongLong();
-    m_relPath = frame.header.value(QStringLiteral("p")).toString();
-    m_peerName = frame.header.value(QStringLiteral("fn")).toString();
-    const QString dir = m_inboxDir.isEmpty() ? QDir::homePath() : m_inboxDir;
-    QDir().mkpath(dir);
-    m_filePath = uniquePath(dir, m_fileName);
-
-    m_file = new QFile(m_filePath + QStringLiteral(".part"), this);
-    if (!m_file->open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-        fail(QStringLiteral("无法创建接收文件：%1").arg(m_filePath));
-        return;
-    }
-    m_state = domain::LanTransferState::Transferring;
-    writeFrame(ackHeader(-1), QByteArray()); // 同意并开始接收
-}
-
 void LanTransferSession::handleAck(const LanFrame &frame)
 {
     const int seq = frame.header.value(QStringLiteral("seq")).toInt(-999);
     if (m_role == Role::Sender) {
-        if (seq == -1 || seq == m_chunkIndex - 1) {
+        if (seq == -1) {
+            // 首帧同意：读取接收端回传的续传偏移（0 表示从头开始）。
+            m_resumeOffset = frame.header.value(QStringLiteral("off")).toVariant().toLongLong();
+            if (m_resumeOffset < 0 || m_resumeOffset >= m_totalBytes) {
+                m_resumeOffset = 0;
+            }
+            sendNextChunk();
+        } else if (seq == m_chunkIndex - 1) {
             sendNextChunk();
         } else if (seq == -2) {
             finishOk(m_filePath);
@@ -235,51 +203,6 @@ void LanTransferSession::handleAck(const LanFrame &frame)
     }
 }
 
-void LanTransferSession::handleData(const LanFrame &frame)
-{
-    if (m_role != Role::Receiver || !m_file || !m_file->isOpen()) {
-        return;
-    }
-    const int seq = frame.header.value(QStringLiteral("seq")).toInt(-1);
-    const quint32 crc = static_cast<quint32>(frame.header.value(QStringLiteral("crc")).toVariant().toULongLong());
-    if (seq != m_chunkIndex) {
-        fail(QStringLiteral("数据块序号不连续（期望 %1，实际 %2）").arg(m_chunkIndex).arg(seq));
-        return;
-    }
-    if (crc32(frame.payload) != crc) {
-        fail(QStringLiteral("数据块 %1 校验失败").arg(seq));
-        return;
-    }
-    if (m_file->write(frame.payload) != frame.payload.size()) {
-        fail(QStringLiteral("写入接收文件失败"));
-        return;
-    }
-    m_doneBytes += frame.payload.size();
-    ++m_chunkIndex;
-    emit progress(m_taskId, m_doneBytes, m_totalBytes);
-    writeFrame(ackHeader(seq), QByteArray());
-}
-
-void LanTransferSession::handleDone()
-{
-    if (m_role != Role::Receiver || !m_file) {
-        return;
-    }
-    m_file->flush();
-    m_file->close();
-    const QString temp = m_filePath + QStringLiteral(".part");
-    if (QFile::exists(m_filePath) && !QFile::remove(m_filePath)) {
-        fail(QStringLiteral("无法覆盖已存在的文件"));
-        return;
-    }
-    if (!QFile::rename(temp, m_filePath)) {
-        fail(QStringLiteral("无法提交接收文件"));
-        return;
-    }
-    writeFrame(ackHeader(-2), QByteArray());
-    finishOk(m_filePath);
-}
-
 void LanTransferSession::handleCancel()
 {
     emit cancelled(m_taskId);
@@ -287,6 +210,10 @@ void LanTransferSession::handleCancel()
     m_finished = true;
     if (m_file && m_file->isOpen()) {
         m_file->close();
+    }
+    if (!m_partPath.isEmpty()) {
+        QFile::remove(m_partPath);
+        QFile::remove(m_metaPath);
     }
     if (m_socket) {
         m_socket->disconnectFromHost();
@@ -303,12 +230,10 @@ void LanTransferSession::fail(const QString &error)
     m_finished = true;
     emit failed(m_taskId, error);
     if (m_file && m_file->isOpen()) {
+        m_file->flush();
         m_file->close();
     }
-    const QString temp = m_filePath + QStringLiteral(".part");
-    if (m_role == Role::Receiver && !temp.isEmpty()) {
-        QFile::remove(temp);
-    }
+    // 接收端保留 .part 与 .meta，供下次连接续传；不在失败路径删除。
     if (m_socket) {
         m_socket->disconnectFromHost();
     }
@@ -364,19 +289,6 @@ bool LanTransferSession::isFinished() const
 domain::LanDirection LanTransferSession::direction() const
 {
     return m_role == Role::Sender ? domain::LanDirection::Outgoing : domain::LanDirection::Incoming;
-}
-
-QString LanTransferSession::uniquePath(const QString &dir, const QString &fileName) const
-{
-    const QFileInfo info(fileName);
-    const QString base = info.completeBaseName().isEmpty() ? QStringLiteral("文件") : info.completeBaseName();
-    const QString suffix = info.suffix().isEmpty() ? QString() : QStringLiteral(".") + info.suffix();
-    QString candidate = QDir(dir).filePath(base + suffix);
-    int index = 1;
-    while (QFile::exists(candidate) || QFile::exists(candidate + QStringLiteral(".part"))) {
-        candidate = QDir(dir).filePath(QStringLiteral("%1(%2)%3").arg(base).arg(index++).arg(suffix));
-    }
-    return candidate;
 }
 
 } // namespace lan

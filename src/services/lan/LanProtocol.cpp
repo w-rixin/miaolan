@@ -21,6 +21,12 @@ int headerType(const QJsonObject &header)
 
 } // namespace
 
+quint64 nextLanTaskId()
+{
+    static quint64 counter = 0;
+    return ++counter;
+}
+
 quint32 crc32(const QByteArray &data)
 {
     static quint32 table[256] = {};
@@ -149,6 +155,15 @@ QJsonObject simpleHeader(FrameType type)
 {
     QJsonObject header;
     header.insert(QStringLiteral("t"), static_cast<int>(type));
+    return header;
+}
+
+QJsonObject ackResumeHeader(qint64 offset)
+{
+    QJsonObject header;
+    header.insert(QStringLiteral("t"), static_cast<int>(FrameType::Ack));
+    header.insert(QStringLiteral("seq"), -1);
+    header.insert(QStringLiteral("off"), offset);
     return header;
 }
 

@@ -47,9 +47,14 @@ public:
 
     // 发送单文件到指定设备（在线设备）。返回任务 ID，0 表示未发起。
     quint64 sendFile(const QString &peerId, const QString &filePath, QString *error = nullptr);
-    // 批量发送（右键「发送到」多选）。返回发起的任务数。
+    // 批量发送（拖放/右键「发送到」多选）：目录递归展开为文件清单并保留相对路径。
+    // 返回发起的任务数。
     int sendFiles(const QString &peerId, const QStringList &filePaths, QString *error = nullptr);
     void cancelAll();
+
+    // 同时进行的发送任务数（1–8），持久化到设置。
+    int maxConcurrent() const { return m_maxConcurrent; }
+    void setMaxConcurrent(int value);
 
     // 供设置页读取的端口。
     quint16 udpPort() const { return m_udpPort; }
@@ -75,6 +80,7 @@ private:
     QString m_displayName;
     QString m_inboxDir;
     bool m_autoAccept = true;
+    int m_maxConcurrent = 2;
     quint16 m_udpPort = 28716;
     quint16 m_tcpPort = 28715;
 };

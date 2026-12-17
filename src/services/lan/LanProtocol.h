@@ -32,6 +32,9 @@ enum class FrameType {
 // 标准 CRC32（IEEE 802.3），用于块校验。
 quint32 crc32(const QByteArray &data);
 
+// 进程内单调递增的传输任务 ID（发送端与管理器共用，避免 ID 冲突）。
+quint64 nextLanTaskId();
+
 // 组装一帧：header 会被注入 "t"（若调用方已设置则保留）。失败返回空字节数组。
 QByteArray buildFrame(const QJsonObject &header, const QByteArray &payload);
 
@@ -53,6 +56,9 @@ QJsonObject dataHeader(int seq, quint32 crc);
 QJsonObject ackHeader(int seq);
 QJsonObject ackHeader(bool ok, const QString &reason);
 QJsonObject simpleHeader(FrameType type);
+
+// 接收方在校验失败/连接恢复时回传续传偏移：Ack + "off" 字节偏移（从头续传时为 0）。
+QJsonObject ackResumeHeader(qint64 offset);
 
 } // namespace lan
 } // namespace services

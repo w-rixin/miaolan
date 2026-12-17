@@ -1,8 +1,12 @@
 #include "domain/LanModels.h"
+#include "services/lan/LanPathList.h"
 #include "services/lan/LanProtocol.h"
 
+#include <QDir>
+#include <QFile>
 #include <QJsonObject>
 #include <QStringList>
+#include <QTemporaryDir>
 #include <QtEndian>
 #include <QtTest>
 
@@ -20,6 +24,11 @@ private slots:
     void frameOversize();
     void peerJsonRoundTrip();
     void titlesNotEmpty();
+    void pathSanitize();
+    void resumeKeyAndAck();
+    void flattenFiles();
+    void inboxCandidates();
+    void taskIdMonotonic();
 };
 
 void TestLan::crc32KnownValues()
@@ -113,6 +122,89 @@ void TestLan::titlesNotEmpty()
     QVERIFY(!lanDirectionTitle(LanDirection::Incoming).isEmpty());
     QVERIFY(!lanTransferStateTitle(LanTransferState::Transferring).isEmpty());
     QVERIFY(!lanTransferStateTitle(LanTransferState::Done).isEmpty());
+}
+
+void TestLan::pathSanitize()
+{
+    using namespace miaolan::services::lan;
+    QCOMPARE(safeLanRelPath(QStringLiteral("a/../b/./c.txt")), QStringLiteral("a/b/c.txt"));
+    QCOMPARE(safeLanRelPath(QStringLiteral("C:\\Users\\me\\x.docx")),
+             QStringLiteral("Users/me/x.docx"));
+    QCOMPARE(safeLanRelPath(QStringLiteral("///")), QStringLiteral("未命名文件"));
+}
+
+void TestLan::resumeKeyAndAck()
+{
+    using namespace miaolan::services::lan;
+    QVERIFY(lanResumeKey(QStringLiteral("a.txt"), 10) != lanResumeKey(QStringLiteral("a.txt"), 11));
+
+    const QJsonObject ack = ackResumeHeader(65536);
+    QCOMPARE(ack.value(QStringLiteral("t")).toInt(), static_cast<int>(FrameType::Ack));
+    QCOMPARE(ack.value(QStringLiteral("seq")).toInt(), -1);
+    QCOMPARE(ack.value(QStringLiteral("off")).toVariant().toLongLong(), static_cast<qint64>(65536));
+
+    const QByteArray bytes = buildFrame(ack, QByteArray());
+    const LanFrame frame = readFrame(bytes);
+    QCOMPARE(frame.type, FrameType::Ack);
+    QCOMPARE(frame.header.value(QStringLiteral("off")).toVariant().toLongLong(),
+             static_cast<qint64>(65536));
+}
+
+void TestLan::flattenFiles()
+{
+    using namespace miaolan::services::lan;
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString root = dir.path();
+    QVERIFY(QDir(root).mkpath(QStringLiteral("folder/sub")));
+    QFile first(root + QStringLiteral("/folder/a.txt"));
+    QVERIFY(first.open(QIODevice::WriteOnly));
+    first.write("hello");
+    first.close();
+    QFile second(root + QStringLiteral("/folder/sub/b.txt"));
+    QVERIFY(second.open(QIODevice::WriteOnly));
+    second.write("world!");
+    second.close();
+
+    const QVector<LanFileSpec> expanded = flattenLanPaths(QStringList() << (root + QStringLiteral("/folder")));
+    QCOMPARE(expanded.size(), 2);
+    bool sawA = false;
+    bool sawB = false;
+    for (const LanFileSpec &spec : expanded) {
+        QVERIFY(spec.size > 0);
+        if (spec.relPath.endsWith(QStringLiteral("a.txt"))) {
+            sawA = true;
+        } else if (spec.relPath.endsWith(QStringLiteral("sub/b.txt"))) {
+            sawB = true;
+        }
+        QVERIFY(spec.relPath.startsWith(QStringLiteral("folder/")));
+    }
+    QVERIFY(sawA);
+    QVERIFY(sawB);
+
+    const QVector<LanFileSpec> missing = flattenLanPaths(QStringList() << (root + QStringLiteral("/none")));
+    QVERIFY(missing.isEmpty());
+}
+
+void TestLan::inboxCandidates()
+{
+    using namespace miaolan::services::lan;
+    const QDir inbox(QStringLiteral("/tmp/inbox"));
+    const QStringList candidates = lanInboxCandidates(inbox.path(),
+                                                      QStringLiteral("dir/report.pdf"), 2);
+    QCOMPARE(candidates.size(), 3);
+    QCOMPARE(candidates.at(0), inbox.filePath(QStringLiteral("dir/report.pdf")));
+    QCOMPARE(candidates.at(1), inbox.filePath(QStringLiteral("dir/report (1).pdf")));
+    QCOMPARE(candidates.at(2), inbox.filePath(QStringLiteral("dir/report (2).pdf")));
+}
+
+void TestLan::taskIdMonotonic()
+{
+    using namespace miaolan::services::lan;
+    const quint64 a = nextLanTaskId();
+    const quint64 b = nextLanTaskId();
+    QVERIFY(a > 0);
+    QVERIFY(b > a);
 }
 
 QTEST_GUILESS_MAIN(TestLan)

@@ -17,7 +17,7 @@ namespace lan {
 class LanTransferSession;
 
 // 局域网传输管理器：监听 TCP 端口接收文件，并主动连接对端发送文件。
-// 每条传输由一个 LanTransferSession 承担，管理器负责生命周期与对外任务视图。
+// 发送端维护待发队列并限制同时进行的任务数（默认 2），避免占满局域网带宽。
 class LanTransferManager : public QObject
 {
     Q_OBJECT
@@ -34,9 +34,13 @@ public:
     QString inboxDir() const { return m_inboxDir; }
     void setInboxDir(const QString &dir) { m_inboxDir = dir; }
 
-    // 发起单文件发送：对端地址 + 端口 + 文件名 + 本机昵称。返回任务 ID，0 表示连接未发起。
+    int maxConcurrent() const { return m_maxConcurrent; }
+    void setMaxConcurrent(int value);
+
+    // 发起发送：对端地址 + 端口 + 本机文件 + 接收端相对路径 + 对端昵称。
+    // 任务入队，受并发限额调度；返回任务 ID，0 表示未入队。
     quint64 sendFile(const QString &address, quint16 port, const QString &filePath,
-                     const QString &peerName);
+                     const QString &peerName, const QString &relPath = QString());
 
     QVector<domain::LanTransfer> tasks() const;
     void cancelAll();
@@ -54,7 +58,19 @@ private slots:
     void onSessionCancelled(quint64 taskId);
 
 private:
-    void track(LanTransferSession *session);
+    struct PendingSend {
+        QString address;
+        quint16 port = 0;
+        QString filePath;
+        QString relPath;
+        QString peerName;
+        quint64 taskId = 0;
+        int retryCount = 0;
+    };
+    void track(LanTransferSession *session, const QString &peerName, const QString &relPath,
+               const QString &filePath = QString());
+    void pumpQueue();
+    void releaseSlot(quint64 taskId);
     domain::LanTransfer *findTask(quint64 taskId);
 
     QString m_deviceId;
@@ -62,9 +78,14 @@ private:
     QString m_inboxDir;
     quint16 m_tcpPort = 0;
     bool m_running = false;
+    int m_generation = 0; // stop/cancelAll 后自增，使已排队的续传回调失效
+    int m_maxConcurrent = 2;
+    int m_activeOutgoing = 0;
     QTcpServer *m_server = nullptr;
     QHash<quint64, LanTransferSession *> m_sessions;
     QHash<quint64, domain::LanTransfer> m_tasks;
+    QHash<quint64, PendingSend> m_pendingInfo; // 已入队任务的连接信息，供断线重连续传
+    QVector<PendingSend> m_pending;
 };
 
 } // namespace lan
