@@ -2,6 +2,7 @@
 
 #include "infra/PathUtils.h"
 #include "ui/fileview/FileListModel.h"
+#include "ui/fileview/MillerView.h"
 
 #include <QAbstractItemView>
 #include <QDataStream>

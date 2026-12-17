@@ -1,5 +1,9 @@
 # 变更记录
 
+## 2.6.8 — 2026-12-17
+
+- 修复 2.6.7 编译错误：`FileViewInteraction.cpp` 调用 `m_miller->setRootPath()` 缺少 `MillerView.h` 显式包含。
+
 ## 2.6.7 — 2026-12-17
 
 - 修复 2.6.6 编译错误：`WorkspaceControllerColumns.cpp` 使用 `QDateTime::toSecsSinceEpoch()` 缺少 `<QDateTime>` 显式包含。
