@@ -1,5 +1,9 @@
 # 变更记录
 
+## 2.4.9 — 2026-12-17
+
+- 修复 2.4.8 编译错误：CompressDialog.cpp 使用 `QPushButton` 未包含 `<QPushButton>`；OperationHistoryDialog.cpp 补 `<QTableWidgetItem>` include
+
 ## 2.4.8 — 2026-12-17
 
 - B 批续（2 项：压缩对话框增强、操作历史）
