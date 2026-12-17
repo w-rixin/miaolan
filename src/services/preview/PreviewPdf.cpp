@@ -126,10 +126,10 @@ domain::PreviewData renderRange(const QString &path, int firstPage, int lastPage
             !pdftoppm.isEmpty()) {
             RenderAttempt attempt;
             attempt.program = pdftoppm;
-            attempt.arguments = {QStringLiteral("-png"), QStringLiteral("-r"), dpi,
-                                 QStringLiteral("-f"),   QString::number(first),
-                                 QStringLiteral("-l"),   QString::number(last),
-                                 pdf, temp.path() + QStringLiteral("/poppler")};
+            attempt.arguments << QStringLiteral("-png") << QStringLiteral("-r") << dpi
+                              << QStringLiteral("-f") << QString::number(first)
+                              << QStringLiteral("-l") << QString::number(last) << pdf
+                              << (temp.path() + QStringLiteral("/poppler"));
             attempt.filePrefix = QStringLiteral("poppler");
             attempts.append(attempt);
         }
@@ -137,9 +137,9 @@ domain::PreviewData renderRange(const QString &path, int firstPage, int lastPage
             !mutool.isEmpty()) {
             RenderAttempt attempt;
             attempt.program = mutool;
-            attempt.arguments = {QStringLiteral("draw"), QStringLiteral("-r"), dpi,
-                                 QStringLiteral("-o"),
-                                 temp.path() + QStringLiteral("/mutool-%d.png"), pdf, range};
+            attempt.arguments << QStringLiteral("draw") << QStringLiteral("-r") << dpi
+                              << QStringLiteral("-o")
+                              << (temp.path() + QStringLiteral("/mutool-%d.png")) << pdf << range;
             attempt.filePrefix = QStringLiteral("mutool");
             attempts.append(attempt);
         }
@@ -147,15 +147,15 @@ domain::PreviewData renderRange(const QString &path, int firstPage, int lastPage
             !gs.isEmpty()) {
             RenderAttempt attempt;
             attempt.program = gs;
-            attempt.arguments = {
-                QStringLiteral("-q"),        QStringLiteral("-dNOPAUSE"),
-                QStringLiteral("-dBATCH"),   QStringLiteral("-dSAFER"),
-                QStringLiteral("-sDEVICE=png16m"),
-                QStringLiteral("-r") + dpi,
-                QStringLiteral("-dFirstPage=") + QString::number(first),
-                QStringLiteral("-dLastPage=") + QString::number(last),
-                QStringLiteral("-sOutputFile=") + temp.path() + QStringLiteral("/gs-%d.png"),
-                pdf};
+            attempt.arguments << QStringLiteral("-q") << QStringLiteral("-dNOPAUSE")
+                              << QStringLiteral("-dBATCH") << QStringLiteral("-dSAFER")
+                              << QStringLiteral("-sDEVICE=png16m")
+                              << (QStringLiteral("-r") + dpi)
+                              << (QStringLiteral("-dFirstPage=") + QString::number(first))
+                              << (QStringLiteral("-dLastPage=") + QString::number(last))
+                              << (QStringLiteral("-sOutputFile=") + temp.path()
+                                  + QStringLiteral("/gs-%d.png"))
+                              << pdf;
             attempt.filePrefix = QStringLiteral("gs");
             attempts.append(attempt);
         }
@@ -207,11 +207,10 @@ domain::PreviewData renderRange(const QString &path, int firstPage, int lastPage
     bool toolRan = false;
     if (!pdftotext.isEmpty()) {
         toolAvailable = true;
-        if (runTool(pdftotext,
-                    QStringList{QStringLiteral("-f"), QString::number(first), QStringLiteral("-l"),
-                                QString::number(last), QStringLiteral("-layout"), path,
-                                QStringLiteral("-")},
-                    &output, &error, kRenderTimeoutMs)) {
+        QStringList args;
+        args << QStringLiteral("-f") << QString::number(first) << QStringLiteral("-l")
+             << QString::number(last) << QStringLiteral("-layout") << path << QStringLiteral("-");
+        if (runTool(pdftotext, args, &output, &error, kRenderTimeoutMs)) {
             toolRan = true;
         } else {
             failure = error;
@@ -219,11 +218,11 @@ domain::PreviewData renderRange(const QString &path, int firstPage, int lastPage
     }
     if (!toolRan && !mutool.isEmpty()) {
         toolAvailable = true;
-        if (runTool(mutool,
-                    QStringList{QStringLiteral("draw"), QStringLiteral("-F"), QStringLiteral("txt"),
-                                QStringLiteral("-o"), QStringLiteral("-"), path,
-                                QStringLiteral("%1-%2").arg(first).arg(last)},
-                    &output, &error, kRenderTimeoutMs)) {
+        QStringList args;
+        args << QStringLiteral("draw") << QStringLiteral("-F") << QStringLiteral("txt")
+             << QStringLiteral("-o") << QStringLiteral("-") << path
+             << (QStringLiteral("%1-%2").arg(first).arg(last));
+        if (runTool(mutool, args, &output, &error, kRenderTimeoutMs)) {
             toolRan = true;
         } else {
             failure = error;

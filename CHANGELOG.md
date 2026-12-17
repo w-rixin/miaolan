@@ -1,5 +1,9 @@
 # 变更记录
 
+## 2.5.8 — 2026-12-17
+
+- 修复 2.5.7 编译错误：PreviewPdf.cpp 中 `QStringList` 初始化列表与表达式混合导致 Qt 5.12 下重载歧义，改为 `<<` 逐个追加
+
 ## 2.5.7 — 2026-12-17
 
 - 修复 2.5.6 编译错误：QuickSearchController.cpp 调用 `splitSearchNeedles`/`normalizeQuery` 未加 `services::` 命名空间限定
