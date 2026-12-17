@@ -96,10 +96,8 @@ quint64 LanTransferManager::sendFile(const QString &address, quint16 port,
     if (task) {
         task->peerName = peerName;
     }
+    // 连接结果由 session 的 connected/error/disconnected 信号驱动；连接失败会自动走 fail 流程。
     socket->connectToHost(QHostAddress(address), port);
-    if (socket->state() == QAbstractSocket::UnconnectedState) {
-        session->fail(QStringLiteral("无法连接对端 %1:%2").arg(address).arg(port));
-    }
     return session->taskId();
 }
 
