@@ -4,6 +4,7 @@
 #include "infra/PathUtils.h"
 #include "services/filesystem/ArchiveNavigator.h"
 
+#include <QDateTime>
 #include <QDir>
 #include <QFileInfoList>
 
