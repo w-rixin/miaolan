@@ -82,6 +82,13 @@ void LanTransferSession::handleOffer(const LanFrame &frame)
         fail(QStringLiteral("收到非法文件大小"));
         return;
     }
+    // 安全闸门：拒绝目录穿越/绝对路径/盘符/NUL 的恶意 relPath，不静默改写。
+    if (isUnsafeLanRelPath(m_relPath)) {
+        const QString reason = QStringLiteral("拒绝不安全的相对路径：%1").arg(m_relPath);
+        writeFrame(ackHeader(false, reason), QByteArray());
+        fail(reason);
+        return;
+    }
     m_state = domain::LanTransferState::Transferring;
     prepareReceiverTarget(nullptr);
     if (!m_file) {
@@ -112,6 +119,14 @@ void LanTransferSession::prepareReceiverTarget(qint64 *resumeOut)
     }
     m_partPath = m_filePath + QStringLiteral(".part");
     m_metaPath = m_filePath + QStringLiteral(".meta");
+
+    // 安全闸门：校验最终目标确在接收箱内，且路径链上无符号链接（防逃逸）。
+    if (!isLanPathInsideInbox(inbox, m_filePath)) {
+        const QString reason = QStringLiteral("目标路径越出接收箱或含符号链接，已拒绝");
+        writeFrame(ackHeader(false, reason), QByteArray());
+        fail(reason);
+        return;
+    }
 
     // relPath 可能含子目录（目录 flatten 传输），落盘前须先建齐父目录。
     const QString parentDir = QFileInfo(m_filePath).absolutePath();

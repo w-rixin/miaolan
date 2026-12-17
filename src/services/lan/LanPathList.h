@@ -24,6 +24,14 @@ QVector<LanFileSpec> flattenLanPaths(const QStringList &paths);
 // 丢弃 . / .. 片段；结果为空时回退为 "未命名文件"。
 QString safeLanRelPath(const QString &raw);
 
+// 安全闸门：判断原始 relPath 是否"恶意"（含 .. 片段、绝对路径/盘符、NUL 字符）。
+// 接收端在落盘前用它拒绝伪造 Offer，而不是静默改写；true 表示应拒绝整个传输。
+bool isUnsafeLanRelPath(const QString &raw);
+
+// 安全闸门：判断 targetPath（绝对路径）是否安全落在 inboxDir 内。
+// 同时校验从 inbox 到目标的每一级目录都不是符号链接，防止接收箱内预置符号链接逃逸。
+bool isLanPathInsideInbox(const QString &inboxDir, const QString &targetPath);
+
 // 续传匹配键：同一 relPath + size 视为同一个逻辑文件，用于 .part 与 sidecar 比对。
 QString lanResumeKey(const QString &relPath, qint64 size);
 

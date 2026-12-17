@@ -32,6 +32,9 @@ private slots:
     void taskIdMonotonic();
     void parentPath();
     void transferDefaults();
+    void unsafeRelPathRejected();
+    void inboxEscapeRejected();
+    void symlinkNotFollowed();
 };
 
 void TestLan::crc32KnownValues()
@@ -226,6 +229,84 @@ void TestLan::transferDefaults()
     QCOMPARE(task.speedBps, static_cast<qint64>(0));
     QCOMPARE(task.state, LanTransferState::Queued);
     QVERIFY(task.error.isEmpty());
+}
+
+void TestLan::unsafeRelPathRejected()
+{
+    using namespace miaolan::services::lan;
+    // 目录穿越、绝对路径、盘符、NUL 均视为恶意，须拒绝；正常相对路径放行。
+    QVERIFY(isUnsafeLanRelPath(QStringLiteral("../../etc/x")));
+    QVERIFY(isUnsafeLanRelPath(QStringLiteral("dir/../../../secret")));
+    QVERIFY(isUnsafeLanRelPath(QStringLiteral("/etc/passwd")));
+    QVERIFY(isUnsafeLanRelPath(QStringLiteral("C:/Windows/x")));
+    QVERIFY(isUnsafeLanRelPath(QString::fromUtf8("a/b\0c", 5)));
+    QVERIFY(!isUnsafeLanRelPath(QStringLiteral("folder/sub/a.txt")));
+    QVERIFY(!isUnsafeLanRelPath(QStringLiteral("报告 (1).pdf")));
+}
+
+void TestLan::inboxEscapeRejected()
+{
+    using namespace miaolan::services::lan;
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString inbox = dir.path() + QStringLiteral("/inbox");
+    QVERIFY(QDir().mkpath(inbox));
+
+    QVERIFY(isLanPathInsideInbox(inbox, inbox + QStringLiteral("/a/b.txt")));
+    // 纯文本层面越界（非规范化前缀比较）。
+    QVERIFY(!isLanPathInsideInbox(inbox, dir.path() + QStringLiteral("/outside.txt")));
+
+    // 接收箱内预置符号链接指向外部目录，目标经该链接落地须被拒绝。
+    const QString outside = dir.path() + QStringLiteral("/outside");
+    QVERIFY(QDir().mkpath(outside));
+    const QString link = inbox + QStringLiteral("/link");
+    QVERIFY(QFile::link(outside, link));
+    QVERIFY(!isLanPathInsideInbox(inbox, link + QStringLiteral("/secret.txt")));
+}
+
+void TestLan::symlinkNotFollowed()
+{
+    using namespace miaolan::services::lan;
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString root = dir.path();
+    // 真实文件与真实目录。
+    QFile real(root + QStringLiteral("/real.txt"));
+    QVERIFY(real.open(QIODevice::WriteOnly));
+    real.write("data");
+    real.close();
+
+    // 顶层符号链接指向目录：flatten 不应跟随它展开内部文件。
+    const QString targetDir = root + QStringLiteral("/target");
+    QVERIFY(QDir().mkpath(targetDir));
+    QFile inner(targetDir + QStringLiteral("/secret.txt"));
+    QVERIFY(inner.open(QIODevice::WriteOnly));
+    inner.write("secret");
+    inner.close();
+    QVERIFY(QFile::link(targetDir, root + QStringLiteral("/linked_dir")));
+
+    // 目录内同时放一个真实文件和一个符号链接文件：只应发送真实文件。
+    QVERIFY(QDir().mkpath(root + QStringLiteral("/folder")));
+    QFile kept(root + QStringLiteral("/folder/kept.txt"));
+    QVERIFY(kept.open(QIODevice::WriteOnly));
+    kept.write("kept");
+    kept.close();
+    QVERIFY(QFile::link(root + QStringLiteral("/real.txt"),
+                        root + QStringLiteral("/folder/link_file.txt")));
+
+    const QVector<LanFileSpec> specs = flattenLanPaths(QStringList()
+                                                       << (root + QStringLiteral("/linked_dir"))
+                                                       << (root + QStringLiteral("/folder")));
+    bool sawKept = false;
+    for (const LanFileSpec &spec : specs) {
+        QVERIFY2(!spec.relPath.contains(QStringLiteral("linked_dir")), "不应跟随顶层符号链接");
+        QVERIFY2(!spec.relPath.contains(QStringLiteral("link_file")), "不应跟随目录内符号链接");
+        QVERIFY2(!spec.relPath.contains(QStringLiteral("secret.txt")), "不应发送符号链接目标内容");
+        if (spec.relPath.contains(QStringLiteral("kept.txt"))) {
+            sawKept = true;
+        }
+    }
+    QVERIFY(sawKept); // 真实文件仍须正常发送，避免空集合让断言失效。
 }
 
 QTEST_GUILESS_MAIN(TestLan)

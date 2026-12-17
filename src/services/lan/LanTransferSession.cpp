@@ -183,6 +183,13 @@ void LanTransferSession::onReadyRead()
 
 void LanTransferSession::handleAck(const LanFrame &frame)
 {
+    // 接收端显式拒绝（如恶意 relPath）：透传原因并终止，不再继续发送。
+    if (frame.header.contains(QStringLiteral("ok"))
+        && !frame.header.value(QStringLiteral("ok")).toBool(true)) {
+        const QString reason = frame.header.value(QStringLiteral("why")).toString();
+        fail(reason.isEmpty() ? QStringLiteral("接收端拒绝传输") : reason);
+        return;
+    }
     const int seq = frame.header.value(QStringLiteral("seq")).toInt(-999);
     if (m_role == Role::Sender) {
         if (seq == -1) {
