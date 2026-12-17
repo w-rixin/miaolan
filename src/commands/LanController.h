@@ -41,8 +41,11 @@ public:
     QVector<domain::LanPeer> peers() const;
     QVector<domain::LanTransfer> tasks() const;
     QString inboxDir() const;
+    void setInboxDir(const QString &dir);
     bool autoAccept() const { return m_autoAccept; }
     void setAutoAccept(bool enabled);
+    bool notify() const { return m_notify; }
+    void setNotify(bool enabled);
     QString deviceId() const { return m_deviceId; }
 
     // 发送单文件到指定设备（在线设备）。返回任务 ID，0 表示未发起。
@@ -51,14 +54,17 @@ public:
     // 返回发起的任务数。
     int sendFiles(const QString &peerId, const QStringList &filePaths, QString *error = nullptr);
     void cancelAll();
+    // 失败任务重试：复用原任务参数重新入队；成功返回 true。
+    bool retryTransfer(quint64 taskId, QString *error = nullptr);
 
     // 同时进行的发送任务数（1–8），持久化到设置。
     int maxConcurrent() const { return m_maxConcurrent; }
     void setMaxConcurrent(int value);
 
-    // 供设置页读取的端口。
+    // 供设置页读取/修改的端口（重启后生效）。
     quint16 udpPort() const { return m_udpPort; }
     quint16 tcpPort() const { return m_tcpPort; }
+    void setPorts(quint16 udp, quint16 tcp);
 
 signals:
     void peersChanged();
@@ -80,6 +86,7 @@ private:
     QString m_displayName;
     QString m_inboxDir;
     bool m_autoAccept = true;
+    bool m_notify = true;
     int m_maxConcurrent = 2;
     quint16 m_udpPort = 28716;
     quint16 m_tcpPort = 28715;

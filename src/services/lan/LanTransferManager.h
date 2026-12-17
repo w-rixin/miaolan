@@ -44,6 +44,8 @@ public:
 
     QVector<domain::LanTransfer> tasks() const;
     void cancelAll();
+    // 失败任务重试：用保留的连接参数重新入队（仅限发送失败的已结束任务）。
+    bool retryTransfer(quint64 taskId);
 
 signals:
     void transferChanged(const domain::LanTransfer &task);
@@ -85,7 +87,13 @@ private:
     QHash<quint64, LanTransferSession *> m_sessions;
     QHash<quint64, domain::LanTransfer> m_tasks;
     QHash<quint64, PendingSend> m_pendingInfo; // 已入队任务的连接信息，供断线重连续传
+    QHash<quint64, PendingSend> m_failedInfo;  // 最终失败任务的参数，供手动重试
     QVector<PendingSend> m_pending;
+    struct SpeedSample {
+        qint64 done = 0;
+        qint64 msecs = 0;
+    };
+    QHash<quint64, SpeedSample> m_speedSamples; // 速度采样：上次进度字节与时间
 };
 
 } // namespace lan

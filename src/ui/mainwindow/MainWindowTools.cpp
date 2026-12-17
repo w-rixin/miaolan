@@ -28,7 +28,6 @@
 
 namespace miaolan {
 namespace ui {
-
 void MainWindow::registerToolsMenu()
 {
     QMenu *toolsMenu = m_menuBar->addMenu(tr("工具(&T)"));
@@ -44,8 +43,9 @@ void MainWindow::registerToolsMenu()
     QAction *hotkeyAction = toolsMenu->addAction(tr("全局热键…"));
     hotkeyAction->setToolTip(tr("设置全局快捷键，在任意应用下按下即可唤起秒览"));
     connect(hotkeyAction, &QAction::triggered, this, &MainWindow::openGlobalHotkeyDialog);
-    QAction *fileTypeAction = toolsMenu->addAction(tr("文件类型…"));
-    connect(fileTypeAction, &QAction::triggered, this, &MainWindow::openFileTypeSettings);
+    connect(toolsMenu->addAction(tr("文件类型…")), &QAction::triggered, this,
+            &MainWindow::openFileTypeSettings);
+    addLanSettingsAction();
     if (m_fileTypes) {
         connect(m_fileTypes, &commands::FileTypeController::rulesChanged, this,
                 &MainWindow::refreshPanesForFileTypes);

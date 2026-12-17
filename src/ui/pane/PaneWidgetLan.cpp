@@ -37,6 +37,7 @@ void PaneWidget::setupLanButton(QBoxLayout *statusRow, QButtonGroup *modeGroup)
 
 void PaneWidget::setLanController(commands::LanController *controller)
 {
+    m_lanController = controller;
     if (m_fileView) {
         m_fileView->setLanController(controller);
     }

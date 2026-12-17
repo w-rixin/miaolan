@@ -154,5 +154,18 @@ QString displayName(const QString &path)
     return cleaned.mid(slash + 1);
 }
 
+QString parent(const QString &path)
+{
+    const QString cleaned = clean(path);
+    const int slash = cleaned.lastIndexOf(QLatin1Char('/'));
+    if (slash < 0) {
+        return QString();
+    }
+    if (slash == 0) {
+        return QStringLiteral("/");
+    }
+    return cleaned.left(slash);
+}
+
 } // namespace path
 } // namespace miaolan

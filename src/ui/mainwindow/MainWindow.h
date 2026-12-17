@@ -152,6 +152,8 @@ private:
     void openSendTargetsDialog();
     void openGlobalHotkeyDialog();
     void openFileTypeSettings();
+    void openLanSettings();
+    void addLanSettingsAction();
     void openScriptDialog();
     void openSyncDialog();
     void openRemoteDialog();

@@ -20,5 +20,8 @@ QString child(const QString &dir, const QString &name);
 // 路径末级名称（根目录 "/" 返回 "/"；空路径返回空串）。
 QString displayName(const QString &path);
 
+// 纯字符串取父目录（不访问文件系统、不解析符号链接）；无分隔符时返回空串。
+QString parent(const QString &path);
+
 } // namespace path
 } // namespace miaolan

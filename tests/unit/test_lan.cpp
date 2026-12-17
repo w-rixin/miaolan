@@ -1,4 +1,5 @@
 #include "domain/LanModels.h"
+#include "infra/PathUtils.h"
 #include "services/lan/LanPathList.h"
 #include "services/lan/LanProtocol.h"
 
@@ -29,6 +30,8 @@ private slots:
     void flattenFiles();
     void inboxCandidates();
     void taskIdMonotonic();
+    void parentPath();
+    void transferDefaults();
 };
 
 void TestLan::crc32KnownValues()
@@ -205,6 +208,24 @@ void TestLan::taskIdMonotonic()
     const quint64 b = nextLanTaskId();
     QVERIFY(a > 0);
     QVERIFY(b > a);
+}
+
+void TestLan::parentPath()
+{
+    using namespace miaolan::path;
+    QCOMPARE(parent(QStringLiteral("/a/b/c.txt")), QStringLiteral("/a/b"));
+    QCOMPARE(parent(QStringLiteral("C:/x/y.txt")), QStringLiteral("C:/x"));
+    QCOMPARE(parent(QStringLiteral("/root.txt")), QStringLiteral("/"));
+    QCOMPARE(parent(QStringLiteral("file.txt")), QString());
+}
+
+void TestLan::transferDefaults()
+{
+    using namespace miaolan::domain;
+    LanTransfer task;
+    QCOMPARE(task.speedBps, static_cast<qint64>(0));
+    QCOMPARE(task.state, LanTransferState::Queued);
+    QVERIFY(task.error.isEmpty());
 }
 
 QTEST_GUILESS_MAIN(TestLan)

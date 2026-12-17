@@ -50,6 +50,7 @@ struct LanTransfer {
     QString fileName;     // 展示文件名
     qint64 totalBytes = 0;
     qint64 doneBytes = 0;
+    qint64 speedBps = 0;  // 实时速度（字节/秒），由传输管理器按进度采样计算
     QString error;        // 失败原因（state=Failed 时有效）
 };
 

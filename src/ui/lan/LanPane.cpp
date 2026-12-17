@@ -1,13 +1,17 @@
 #include "ui/lan/LanPane.h"
 
+#include "commands/FileActions.h"
 #include "commands/LanController.h"
 #include "domain/LanModels.h"
+#include "infra/FormatUtils.h"
 #include "ui/lan/LanDropZone.h"
+#include "ui/lan/LanInboxList.h"
 
 #include <QDesktopServices>
 #include <QLabel>
 #include <QListWidget>
 #include <QListWidgetItem>
+#include <QMenu>
 #include <QPushButton>
 #include <QSplitter>
 #include <QUrl>
@@ -39,8 +43,11 @@ LanPane::LanPane(QWidget *parent)
     splitter->addWidget(m_dropZone);
     connect(m_dropZone, &LanDropZone::sendRequested, this, &LanPane::onSendRequested);
 
-    m_transferList = new QListWidget(splitter);
+    m_transferList = new LanInboxList(splitter);
     m_transferList->setObjectName(QStringLiteral("lanTransferList"));
+    m_transferList->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(m_transferList, &QListWidget::customContextMenuRequested, this,
+            &LanPane::onTransferContextMenu);
     splitter->addWidget(m_transferList);
     splitter->setStretchFactor(0, 2);
     splitter->setStretchFactor(1, 2);
@@ -141,20 +148,39 @@ void LanPane::refreshTransfers(const domain::LanTransfer &task)
     if (!m_controller) {
         return;
     }
-    // 全量重建保证顺序与状态一致；条目量小（单文件直传 M1），成本可接受。
+    // 全量重建保证顺序与状态一致；条目量小，成本可接受。
     m_transferList->clear();
     const QVector<domain::LanTransfer> tasks = m_controller->tasks();
     for (const domain::LanTransfer &item : tasks) {
         auto *row = new QListWidgetItem(m_transferList);
         row->setData(Qt::UserRole, item.id);
+        const bool received = item.direction == domain::LanDirection::Incoming;
+        if (received && item.state == domain::LanTransferState::Done
+            && commands::FileActions::inspect(item.filePath).exists) {
+            // 完成的接收条目携带本地路径，供拖拽归档到另一栏。
+            row->setData(Qt::UserRole + 1, item.filePath);
+        }
         const QString direction = domain::lanDirectionTitle(item.direction);
         const QString state = domain::lanTransferStateTitle(item.state);
         int percent = 0;
         if (item.totalBytes > 0) {
             percent = static_cast<int>(item.doneBytes * 100 / item.totalBytes);
         }
-        row->setText(tr("[%1] %2 → %3  %4%  %5").arg(direction, item.fileName, item.peerName)
-                         .arg(percent).arg(state));
+        QString detail = tr("[%1] %2 → %3  %4%  %5")
+                             .arg(direction, item.fileName, item.peerName)
+                             .arg(percent)
+                             .arg(state);
+        if (item.state == domain::LanTransferState::Transferring && item.speedBps > 0) {
+            detail += tr("  ·  %1/s").arg(infra::formatByteSize(item.speedBps));
+            if (item.doneBytes < item.totalBytes) {
+                const qint64 seconds = (item.totalBytes - item.doneBytes) / item.speedBps;
+                detail += tr("  剩余 %1 秒").arg(seconds);
+            }
+        }
+        row->setText(detail);
+        row->setToolTip(item.error.isEmpty()
+                            ? item.filePath
+                            : QStringLiteral("%1\n%2").arg(item.filePath, item.error));
     }
     Q_UNUSED(task);
 }

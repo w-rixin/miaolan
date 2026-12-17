@@ -50,6 +50,9 @@ void LanController::loadSettings()
     m_autoAccept = object.contains(QStringLiteral("autoAccept"))
                        ? object.value(QStringLiteral("autoAccept")).toBool(true)
                        : true;
+    m_notify = object.contains(QStringLiteral("notify"))
+                   ? object.value(QStringLiteral("notify")).toBool(true)
+                   : true;
     const int concurrent = object.value(QStringLiteral("maxConcurrent")).toInt(2);
     m_maxConcurrent = concurrent < 1 ? 1 : (concurrent > 8 ? 8 : concurrent);
     const int udp = object.value(QStringLiteral("udpPort")).toInt(28716);
@@ -68,6 +71,7 @@ void LanController::persist()
     object.insert(QStringLiteral("displayName"), m_displayName);
     object.insert(QStringLiteral("inboxDir"), m_inboxDir);
     object.insert(QStringLiteral("autoAccept"), m_autoAccept);
+    object.insert(QStringLiteral("notify"), m_notify);
     object.insert(QStringLiteral("maxConcurrent"), m_maxConcurrent);
     object.insert(QStringLiteral("udpPort"), static_cast<int>(m_udpPort));
     object.insert(QStringLiteral("tcpPort"), static_cast<int>(m_tcpPort));
@@ -165,6 +169,29 @@ void LanController::setAutoAccept(bool enabled)
     persist();
 }
 
+void LanController::setNotify(bool enabled)
+{
+    if (m_notify == enabled) {
+        return;
+    }
+    m_notify = enabled;
+    persist();
+}
+
+void LanController::setInboxDir(const QString &dir)
+{
+    const QString trimmed = dir.trimmed();
+    if (trimmed.isEmpty() || trimmed == m_inboxDir) {
+        return;
+    }
+    m_inboxDir = trimmed;
+    QDir().mkpath(m_inboxDir);
+    if (m_transfer) {
+        m_transfer->setInboxDir(m_inboxDir);
+    }
+    persist();
+}
+
 void LanController::setMaxConcurrent(int value)
 {
     m_maxConcurrent = value < 1 ? 1 : (value > 8 ? 8 : value);
@@ -253,6 +280,29 @@ void LanController::cancelAll()
     if (m_transfer) {
         m_transfer->cancelAll();
     }
+}
+
+void LanController::setPorts(quint16 udp, quint16 tcp)
+{
+    const quint16 newUdp = udp > 1023 ? udp : static_cast<quint16>(28716);
+    const quint16 newTcp = tcp > 1023 ? tcp : static_cast<quint16>(28715);
+    if (newUdp == m_udpPort && newTcp == m_tcpPort) {
+        return;
+    }
+    m_udpPort = newUdp;
+    m_tcpPort = newTcp;
+    persist();
+}
+
+bool LanController::retryTransfer(quint64 taskId, QString *error)
+{
+    if (!m_transfer || !m_transfer->retryTransfer(taskId)) {
+        if (error) {
+            *error = QStringLiteral("任务不存在或状态不允许重试");
+        }
+        return false;
+    }
+    return true;
 }
 
 } // namespace commands

@@ -206,6 +206,7 @@ add_library(miaolan_core STATIC
     src/ui/dialogs/ImageViewerDialog.cpp
     src/ui/dialogs/IndexSettingsDialog.cpp
     src/ui/dialogs/IndexSettingsDialogRemote.cpp
+    src/ui/dialogs/LanSettingsDialog.cpp
     src/ui/dialogs/LayoutManagerDialog.cpp
     src/ui/dialogs/MetadataDialog.cpp
     src/ui/dialogs/OpenWithDialog.cpp
@@ -229,7 +230,9 @@ add_library(miaolan_core STATIC
     src/ui/fileview/FileListModelMeta.cpp
     src/ui/fileview/FileView.cpp
     src/ui/lan/LanDropZone.cpp
+    src/ui/lan/LanInboxList.cpp
     src/ui/lan/LanPane.cpp
+    src/ui/lan/LanPaneActions.cpp
     src/ui/fileview/FileViewAppearance.cpp
     src/ui/fileview/FileViewEmptyState.cpp
     src/ui/fileview/FileViewFade.cpp
@@ -274,6 +277,7 @@ add_library(miaolan_core STATIC
     src/ui/pane/PaneWidgetAppearance.cpp
     src/ui/pane/PaneWidgetFilter.cpp
     src/ui/pane/PaneWidgetActions.cpp
+    src/ui/pane/PaneWidgetActionsLan.cpp
     src/ui/pane/PaneWidgetLan.cpp
     src/ui/pane/PaneWidgetArchive.cpp
     src/ui/pane/PaneWidgetTabs.cpp

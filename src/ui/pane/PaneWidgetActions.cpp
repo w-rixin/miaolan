@@ -132,6 +132,7 @@ void PaneWidget::onContextMenuRequested(const QPoint &globalPos, int entryIndex)
         addTo(copyAs, QStringLiteral("edit.copy_dir_path"), tr("所在文件夹路径"));
         add(QStringLiteral("file.rename"), tr("重命名"));
         add(QStringLiteral("edit.select_same_type"), tr("选择同类项"));
+        appendLanSendToMenu(&menu, selected);
 
         bool onlyDirs = ctrl && !selected.isEmpty();
         if (onlyDirs) {

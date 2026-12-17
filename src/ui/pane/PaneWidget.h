@@ -91,6 +91,7 @@ private:
     void connectMillerSignals();
     void connectExtraSignals(commands::PaneController *ctrl);
     void setupLanButton(QBoxLayout *statusRow, QButtonGroup *modeGroup);
+    void appendLanSendToMenu(QMenu *menu, const QStringList &paths);
     void showTabContextMenu(const QPoint &pos);
     void syncSelectionFromController();
     void schedulePreviewUpdate();
@@ -113,6 +114,7 @@ private:
     QToolButton *m_iconsButton = nullptr;
     QToolButton *m_columnsButton = nullptr;
     QToolButton *m_transferButton = nullptr;
+    commands::LanController *m_lanController = nullptr;
     PreviewPanel *m_previewPanel = nullptr;
     QTimer *m_previewTimer = nullptr;
     bool m_syncingSelection = false;

@@ -4,6 +4,7 @@
 #include "services/lan/LanTransferSession.h"
 
 #include <QDir>
+#include <QElapsedTimer>
 #include <QFileInfo>
 #include <QHostAddress>
 #include <QTcpServer>
@@ -59,6 +60,8 @@ void LanTransferManager::stop()
     ++m_generation;
     m_pending.clear();
     m_pendingInfo.clear();
+    m_failedInfo.clear();
+    m_speedSamples.clear();
     if (!m_running) {
         return;
     }
@@ -212,12 +215,51 @@ domain::LanTransfer *LanTransferManager::findTask(quint64 taskId)
     return it == m_tasks.end() ? nullptr : &it.value();
 }
 
+bool LanTransferManager::retryTransfer(quint64 taskId)
+{
+    domain::LanTransfer *task = findTask(taskId);
+    if (!m_running || !task || task->direction != domain::LanDirection::Outgoing
+        || task->state != domain::LanTransferState::Failed) {
+        return false;
+    }
+    auto failed = m_failedInfo.find(taskId);
+    if (failed == m_failedInfo.end()) {
+        return false;
+    }
+    PendingSend retry = failed.value();
+    retry.retryCount = 0;
+    task->state = domain::LanTransferState::Queued;
+    task->error.clear();
+    task->speedBps = 0;
+    emit transferChanged(*task);
+    m_pendingInfo.insert(taskId, retry);
+    m_failedInfo.remove(taskId);
+    m_pending.append(retry);
+    pumpQueue();
+    return true;
+}
+
 void LanTransferManager::onSessionProgress(quint64 taskId, qint64 done, qint64 total)
 {
     domain::LanTransfer *task = findTask(taskId);
     if (!task) {
         return;
     }
+    // 速度采样：用单调时钟计算相邻两次进度的字节增量，平滑掉 TCP 分块抖动。
+    static QElapsedTimer clock;
+    if (!clock.isValid()) {
+        clock.start();
+    }
+    const qint64 now = clock.elapsed();
+    SpeedSample sample = m_speedSamples.value(taskId);
+    if (sample.msecs > 0 && now > sample.msecs) {
+        const qint64 deltaBytes = qMax<qint64>(0, done - sample.done);
+        const qint64 deltaMs = qMin<qint64>(now - sample.msecs, 2000);
+        task->speedBps = deltaBytes * 1000 / qMax<qint64>(1, deltaMs);
+    }
+    sample.done = done;
+    sample.msecs = now;
+    m_speedSamples.insert(taskId, sample);
     task->state = domain::LanTransferState::Transferring;
     task->doneBytes = done;
     task->totalBytes = total;
@@ -233,6 +275,8 @@ void LanTransferManager::onSessionFinished(quint64 taskId, const QString &localP
         return;
     }
     m_pendingInfo.remove(taskId);
+    m_failedInfo.remove(taskId);
+    m_speedSamples.remove(taskId);
     task->state = domain::LanTransferState::Done;
     task->doneBytes = task->totalBytes;
     task->filePath = localPath;
@@ -272,9 +316,15 @@ void LanTransferManager::onSessionFailed(quint64 taskId, const QString &error)
             pumpQueue();
         });
     } else {
+        // 仅发送任务保留重连参数，供 UI 手动重试；接收失败由发送端重连驱动。
+        if (info != m_pendingInfo.end()) {
+            m_failedInfo.insert(taskId, info.value());
+        }
         m_pendingInfo.remove(taskId);
+        m_speedSamples.remove(taskId);
         task->state = domain::LanTransferState::Failed;
         task->error = error;
+        task->speedBps = 0;
         emit transferChanged(*task);
     }
     releaseSlot(taskId);
@@ -288,6 +338,8 @@ void LanTransferManager::onSessionCancelled(quint64 taskId)
         return;
     }
     m_pendingInfo.remove(taskId);
+    m_failedInfo.remove(taskId);
+    m_speedSamples.remove(taskId);
     task->state = domain::LanTransferState::Cancelled;
     emit transferChanged(*task);
     releaseSlot(taskId);
@@ -309,6 +361,7 @@ void LanTransferManager::cancelAll()
     ++m_generation;
     m_pending.clear();
     m_pendingInfo.clear();
+    m_failedInfo.clear();
     for (auto it = m_tasks.begin(); it != m_tasks.end(); ++it) {
         if (it.value().state == domain::LanTransferState::Queued) {
             it.value().state = domain::LanTransferState::Cancelled;
