@@ -129,6 +129,7 @@ private:
     void openLayoutManager();
     void onLayoutApplied();
     void registerToolsMenu();
+    void registerSessionCommand();
     void syncToolsMenu();
     void rebuildSendToMenu();
     void sendSelectionTo(const QString &id);
@@ -208,6 +209,7 @@ private:
     QAction *m_dualAction = nullptr;
     QAction *m_hiddenAction = nullptr;
     QAction *m_previewAction = nullptr;
+    QAction *m_restoreSessionAction = nullptr;
     QShortcut *m_searchEscape = nullptr;
     QPointer<QDialog> m_taskQueueDialog;
     QPointer<QDialog> m_operationHistoryDialog;

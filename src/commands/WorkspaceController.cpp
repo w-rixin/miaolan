@@ -6,6 +6,7 @@
 #include "commands/PreviewController.h"
 #include "commands/RemoteController.h"
 #include "commands/TreeController.h"
+#include "infra/PathUtils.h"
 #include "services/browse/PlacesProvider.h"
 #include "services/filesystem/DirectoryLoader.h"
 #include "services/operations/OperationEngine.h"
@@ -84,7 +85,12 @@ WorkspaceController::WorkspaceController(services::DirectoryLoader *loader,
         connect(paneController, &PaneController::tabListChanged, this,
                 [this]() { emit layoutChanged(); });
         connect(paneController, &PaneController::currentTabChanged, this,
-                [this]() { emit layoutChanged(); });
+                [this, paneController]() {
+                    emit layoutChanged();
+                    if (m_linkBrowse && !m_linking && m_dualPane) {
+                        syncLinkedBrowse(paneController);
+                    }
+                });
         connect(paneController, &PaneController::viewStateChanged, this,
                 [this]() { emit layoutChanged(); });
         connect(paneController, &PaneController::historyChanged, this,
@@ -143,6 +149,46 @@ void WorkspaceController::setDualPane(bool dual)
     }
     emit dualPaneChanged(m_dualPane);
     emit layoutChanged();
+}
+
+void WorkspaceController::setLinkBrowse(bool enabled)
+{
+    if (m_linkBrowse == enabled) {
+        return;
+    }
+    m_linkBrowse = enabled;
+    emit layoutChanged();
+}
+
+void WorkspaceController::syncLinkedBrowse(PaneController *source)
+{
+    if (!m_dualPane || !source) {
+        return;
+    }
+    PaneController *other = source == m_panes[0] ? m_panes[1] : m_panes[0];
+    if (!other || other->isRemoteTab() || source->isRemoteTab()) {
+        return;
+    }
+    const QString current = path::clean(source->currentTab().path);
+    if (current.isEmpty()) {
+        return;
+    }
+    const QString name = path::displayName(current);
+    const QString otherDir = path::clean(other->currentTab().path);
+    if (name.isEmpty() || otherDir.isEmpty()) {
+        return;
+    }
+    const QString candidate = path::child(otherDir, name);
+    if (candidate == other->currentTab().path) {
+        return;
+    }
+    QDir dir(otherDir);
+    if (!dir.exists(name)) {
+        return;
+    }
+    m_linking = true;
+    other->openPath(candidate);
+    m_linking = false;
 }
 
 bool WorkspaceController::isFavorite(const QString &path) const
@@ -312,6 +358,9 @@ void WorkspaceController::registerCommands(CommandRegistry *registry)
     }, key("Ctrl+H"));
     registry->registerCommand(QStringLiteral("pane.toggle_dual"), tr("双栏模式"),
                               [this]() { setDualPane(!m_dualPane); });
+    registry->registerCommand(QStringLiteral("view.link_browse"), tr("双栏联动浏览"), [this]() {
+        setLinkBrowse(!m_linkBrowse);
+    });
     registry->registerCommand(QStringLiteral("view.toggle_preview"), tr("预览面板"), [this]() {
         setPreviewVisible(!m_previewVisible);
     }, key("Ctrl+P"));

@@ -1,5 +1,6 @@
 #include "ui/mainwindow/MainWindow.h"
 
+#include "commands/AppearanceController.h"
 #include "commands/CommandRegistry.h"
 #include "commands/PaneController.h"
 #include "commands/ToolbarController.h"
@@ -106,6 +107,18 @@ void MainWindow::connectSignals()
     connect(m_searchEscape, &QShortcut::activated, this, &MainWindow::leaveSearchPage);
 }
 
+void MainWindow::registerSessionCommand()
+{
+    m_commands->registerCommand(QStringLiteral("app.restore_session"), tr("启动时恢复上次会话"),
+                                [this]() {
+                                    if (m_appearance) {
+                                        m_appearance->setRestoreSession(
+                                            !m_appearance->restoreSession());
+                                        syncCommandStates();
+                                    }
+                                });
+}
+
 void MainWindow::syncCommandStates()
 {
     if (!m_workspace || !m_dualAction || !m_hiddenAction) {
@@ -122,6 +135,14 @@ void MainWindow::syncCommandStates()
     if (m_previewAction) {
         QSignalBlocker blockPreview(m_previewAction);
         m_previewAction->setChecked(m_workspace->previewVisible());
+    }
+    if (m_restoreSessionAction && m_appearance) {
+        QSignalBlocker blockRestore(m_restoreSessionAction);
+        m_restoreSessionAction->setChecked(m_appearance->restoreSession());
+    }
+    if (QAction *linkAction = m_commandActions.value(QStringLiteral("view.link_browse"))) {
+        QSignalBlocker blockLink(linkAction);
+        linkAction->setChecked(m_workspace->linkBrowse());
     }
 }
 

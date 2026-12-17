@@ -1,5 +1,11 @@
 # 变更记录
 
+## 2.5.1 — 2026-12-17
+
+- B 批续（2 项：会话恢复开关、双栏联动浏览）
+  - 会话恢复开关：`AppearanceController` 增加 `restoreSession()`/`setRestoreSession()`（独立 `session.restore` 键，默认开启）；`Application` 关闭时不再载入上次的标签/路径/分栏与窗口几何；视图菜单新增可勾选命令 `app.restore_session`「启动时恢复上次会话」，状态实时同步
+  - 双栏联动浏览：`WorkspaceController` 增加 `linkBrowse()`/`setLinkBrowse()` 与 `syncLinkedBrowse()`——一栏进入本地目录时，若另一栏当前目录下存在同名子目录则自动跟随进入（远程标签不联动，`m_linking` 防止递归）；视图菜单新增可勾选命令 `view.link_browse`「双栏联动浏览」
+
 ## 2.4.9 — 2026-12-17
 
 - 修复 2.4.8 编译错误：CompressDialog.cpp 使用 `QPushButton` 未包含 `<QPushButton>`；OperationHistoryDialog.cpp 补 `<QTableWidgetItem>` include

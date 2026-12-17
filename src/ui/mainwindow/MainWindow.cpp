@@ -68,6 +68,7 @@ MainWindow::MainWindow(commands::WorkspaceController *workspace,
                                 [this]() { openTaskQueueDialog(); });
     m_commands->registerCommand(QStringLiteral("app.operation_history"), tr("操作历史…"),
                                 [this]() { openOperationHistoryDialog(); });
+    registerSessionCommand();
     m_commands->registerCommand(QStringLiteral("search.in_folder"), tr("在当前文件夹中搜索"),
                                 [this]() { searchInCurrentFolder(); });
     m_commands->registerCommand(QStringLiteral("layout.save"), tr("另存当前布局…"),
@@ -162,6 +163,9 @@ void MainWindow::buildMenus()
     viewMenu->addAction(m_hiddenAction);
     viewMenu->addAction(m_dualAction);
     viewMenu->addAction(m_previewAction);
+    m_restoreSessionAction = bindCheckableCommand(QStringLiteral("app.restore_session"));
+    viewMenu->addAction(m_restoreSessionAction);
+    viewMenu->addAction(bindCheckableCommand(QStringLiteral("view.link_browse")));
     registerAppearanceMenu(viewMenu);
     registerLayoutMenu(viewMenu);
 

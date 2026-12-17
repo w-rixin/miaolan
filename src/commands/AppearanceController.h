@@ -23,6 +23,10 @@ public:
     domain::ThemeMode mode() const { return m_mode; }
     domain::ThemeTokens customTokens() const { return m_custom; }
 
+    // 启动时是否恢复上次会话（标签/路径/布局），默认开启。
+    bool restoreSession() const { return m_restoreSession; }
+    void setRestoreSession(bool enabled);
+
     // 切换外观模式：值不变不重复写盘；变化时持久化并发出 themeChanged()。
     void setMode(domain::ThemeMode mode);
     // 设置自定义 token 叠层：非法颜色被丢弃（空串视为未设置）；全空等价清除自定义。
@@ -35,10 +39,12 @@ signals:
 private:
     void load();
     void persist();
+    void persistRestoreSession();
 
     services::SettingsStore *m_settings = nullptr;
     domain::ThemeMode m_mode = domain::ThemeMode::System;
     domain::ThemeTokens m_custom;
+    bool m_restoreSession = true;
 };
 
 } // namespace commands

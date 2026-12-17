@@ -94,9 +94,12 @@ int Application::run()
     m_integration = std::make_unique<commands::IntegrationController>(m_settings.get());
 
     domain::LayoutConfig restored;
-    const QJsonValue layoutValue = m_settings->value(QStringLiteral("layout"));
-    if (layoutValue.isObject()) {
-        restored = domain::LayoutConfig::fromJson(layoutValue.toObject());
+    // 会话恢复开关关闭时不载入上次的标签/路径/分栏，仅恢复默认布局（窗口几何仍单独恢复）。
+    if (m_appearance->restoreSession()) {
+        const QJsonValue layoutValue = m_settings->value(QStringLiteral("layout"));
+        if (layoutValue.isObject()) {
+            restored = domain::LayoutConfig::fromJson(layoutValue.toObject());
+        }
     }
     if (!restored.hasPaneLayout()) {
         restored = domain::LayoutConfig();

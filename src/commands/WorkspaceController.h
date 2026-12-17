@@ -44,6 +44,10 @@ public:
     bool dualPane() const { return m_dualPane; }
     void setDualPane(bool dual);
 
+    // 双栏联动浏览：一栏进入目录时，另一栏若有同名子目录则跟随。
+    bool linkBrowse() const { return m_linkBrowse; }
+    void setLinkBrowse(bool enabled);
+
     bool isFavorite(const QString &path) const;
     void toggleFavorite(const QString &path);
     QList<domain::Place> places() const;
@@ -85,6 +89,7 @@ signals:
 private:
     void saveFavorites();
     PaneController *activePaneController() const;
+    void syncLinkedBrowse(PaneController *source);
 
     services::Favorites *m_favorites = nullptr;
     CommandRegistry *m_registry = nullptr;
@@ -98,6 +103,8 @@ private:
     int m_activePane = 0;
     bool m_dualPane = true;
     bool m_previewVisible = false;
+    bool m_linkBrowse = false;
+    bool m_linking = false;
     QStringList m_recentPaths;
 };
 

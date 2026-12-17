@@ -13,6 +13,8 @@ namespace {
 const char kAppearanceKey[] = "appearance";
 const char kModeKey[] = "mode";
 const char kCustomKey[] = "custom";
+const char kSessionKey[] = "session";
+const char kRestoreKey[] = "restore";
 
 } // namespace
 
@@ -48,6 +50,20 @@ void AppearanceController::clearCustomTokens()
     setCustomTokens(domain::ThemeTokens());
 }
 
+bool AppearanceController::restoreSession() const
+{
+    return m_restoreSession;
+}
+
+void AppearanceController::setRestoreSession(bool enabled)
+{
+    if (m_restoreSession == enabled) {
+        return;
+    }
+    m_restoreSession = enabled;
+    persistRestoreSession();
+}
+
 void AppearanceController::load()
 {
     m_mode = domain::ThemeMode::System;
@@ -65,6 +81,11 @@ void AppearanceController::load()
     if (customValue.isObject()) {
         m_custom = domain::ThemeTokens::fromJson(customValue.toObject());
     }
+    const QJsonValue sessionValue = m_settings->value(QString::fromLatin1(kSessionKey));
+    if (sessionValue.isObject()) {
+        m_restoreSession =
+            sessionValue.toObject().value(QString::fromLatin1(kRestoreKey)).toBool(true);
+    }
 }
 
 void AppearanceController::persist()
@@ -79,6 +100,20 @@ void AppearanceController::persist()
     QString error;
     if (!m_settings->save(&error)) {
         qWarning().noquote() << QStringLiteral("保存外观设置失败：%1").arg(error);
+    }
+}
+
+void AppearanceController::persistRestoreSession()
+{
+    if (!m_settings) {
+        return;
+    }
+    QJsonObject object;
+    object.insert(QString::fromLatin1(kRestoreKey), m_restoreSession);
+    m_settings->setValue(QString::fromLatin1(kSessionKey), object);
+    QString error;
+    if (!m_settings->save(&error)) {
+        qWarning().noquote() << QStringLiteral("保存会话设置失败：%1").arg(error);
     }
 }
 
