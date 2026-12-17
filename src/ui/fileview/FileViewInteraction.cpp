@@ -102,6 +102,7 @@ void FileView::setDirectoryPath(const QString &dir)
         playNavigateFade();
     }
     m_model->setDirectoryPath(dir);
+    m_miller->setRootPath(dir);
 }
 
 void FileView::setDragSourceId(const QString &id)

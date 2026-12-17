@@ -8,6 +8,7 @@
         <file alias="icons/nav-refresh.svg">resources/icons/nav-refresh.svg</file>
         <file alias="icons/view-details.svg">resources/icons/view-details.svg</file>
         <file alias="icons/view-icons.svg">resources/icons/view-icons.svg</file>
+        <file alias="icons/view-columns.svg">resources/icons/view-columns.svg</file>
         <file alias="icons/win-min.svg">resources/icons/win-min.svg</file>
         <file alias="icons/win-max.svg">resources/icons/win-max.svg</file>
         <file alias="icons/win-restore.svg">resources/icons/win-restore.svg</file>

@@ -1,7 +1,9 @@
 #include "ui/fileview/FileView.h"
 
+#include "domain/ColumnEntry.h"
 #include "ui/fileview/FileItemDelegate.h"
 #include "ui/fileview/IconGridDelegate.h"
+#include "ui/fileview/MillerView.h"
 
 #include <QAbstractItemView>
 #include <QAction>
@@ -12,6 +14,8 @@
 #include <QStackedWidget>
 #include <QTableView>
 #include <QVBoxLayout>
+
+#include <utility>
 
 namespace miaolan {
 namespace ui {
@@ -86,9 +90,14 @@ FileView::FileView(QWidget *parent)
     connect(m_icons->selectionModel(), &QItemSelectionModel::selectionChanged, this,
             &FileView::onViewSelectionChanged);
 
+    m_miller = new MillerView(this);
+    connect(m_miller, &MillerView::fileActivated, this, &FileView::millerFileActivated);
+    connect(m_miller, &MillerView::directoryActivated, this, &FileView::millerDirectoryActivated);
+
     m_stack = new QStackedWidget(this);
     m_stack->addWidget(m_details);
     m_stack->addWidget(m_icons);
+    m_stack->addWidget(m_miller);
     setupEmptyState();
 
     auto *layout = new QVBoxLayout(this);
@@ -115,7 +124,19 @@ bool FileView::beginRenameByName(const QString &name)
 
 void FileView::setViewMode(domain::ViewMode mode)
 {
-    m_stack->setCurrentIndex(mode == domain::ViewMode::Icons ? 1 : 0);
+    int index = 0;
+    if (mode == domain::ViewMode::Icons) {
+        index = 1;
+    } else if (mode == domain::ViewMode::Columns) {
+        index = 2;
+    }
+    m_stack->setCurrentIndex(index);
+}
+
+void FileView::setMillerEntryProvider(
+    std::function<QList<domain::ColumnEntry>(const QString &)> provider)
+{
+    m_miller->setEntryProvider(std::move(provider));
 }
 
 void FileView::setMetadataController(commands::MetadataController *metadata)

@@ -60,6 +60,7 @@ private slots:
     void typeFilter();
     void groupByKind();
     void stateSerialization();
+    void columnsViewModeSerialization();
     void emptyOrder();
 };
 
@@ -357,6 +358,21 @@ void TestBrowse::stateSerialization()
     const TabState clamped = TabState::fromJson(bad);
     QCOMPARE(static_cast<int>(clamped.sortField), static_cast<int>(SortField::Name));
     QCOMPARE(static_cast<int>(clamped.viewMode), static_cast<int>(ViewMode::Details));
+}
+
+void TestBrowse::columnsViewModeSerialization()
+{
+    TabState tab;
+    tab.path = QStringLiteral("/home/demo");
+    tab.viewMode = ViewMode::Columns;
+    const TabState restored = TabState::fromJson(tab.toJson());
+    QCOMPARE(static_cast<int>(restored.viewMode), 2);
+    QCOMPARE(restored.viewMode, ViewMode::Columns);
+
+    // 越界值（>2）应钳制回 Details，确保新增档位不影响合法性校验。
+    QJsonObject tooLarge;
+    tooLarge.insert(QStringLiteral("viewMode"), 7);
+    QCOMPARE(TabState::fromJson(tooLarge).viewMode, ViewMode::Details);
 }
 
 void TestBrowse::emptyOrder()

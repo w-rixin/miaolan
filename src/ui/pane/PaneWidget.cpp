@@ -145,12 +145,17 @@ void PaneWidget::buildUi()
     m_iconsButton = makeToggle(tr("大图标"), tr("大图标视图"));
     m_iconsButton->setIcon(QIcon(QStringLiteral(":/icons/view-icons.svg")));
     m_iconsButton->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    m_columnsButton = makeToggle(tr("分栏"), tr("分栏视图（逐级展开子目录）"));
+    m_columnsButton->setIcon(QIcon(QStringLiteral(":/icons/view-columns.svg")));
+    m_columnsButton->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
     auto *modeGroup = new QButtonGroup(this);
     modeGroup->setExclusive(true);
     modeGroup->addButton(m_detailsButton);
     modeGroup->addButton(m_iconsButton);
+    modeGroup->addButton(m_columnsButton);
     statusRow->addWidget(m_detailsButton);
     statusRow->addWidget(m_iconsButton);
+    statusRow->addWidget(m_columnsButton);
     contentLayout->addWidget(makeSeparatorLine(content));
     contentLayout->addLayout(statusRow);
 
@@ -220,6 +225,7 @@ void PaneWidget::connectSignals()
     connect(m_fileView, &FileView::contextMenuRequested, this,
             &PaneWidget::onContextMenuRequested);
     connect(m_fileView, &FileView::filesDropped, this, &PaneWidget::onFilesDropped);
+    connectMillerSignals();
     if (commands::RemoteController *remote =
             m_workspace ? m_workspace->remoteController() : nullptr) {
         connect(remote, &commands::RemoteController::transferFinished, this,
@@ -249,6 +255,8 @@ void PaneWidget::connectSignals()
             [ctrl]() { ctrl->setViewMode(domain::ViewMode::Details); });
     connect(m_iconsButton, &QToolButton::clicked, this,
             [ctrl]() { ctrl->setViewMode(domain::ViewMode::Icons); });
+    connect(m_columnsButton, &QToolButton::clicked, this,
+            [ctrl]() { ctrl->setViewMode(domain::ViewMode::Columns); });
 
     connect(ctrl, &commands::PaneController::tabListChanged, this, &PaneWidget::refreshTabs);
     connect(ctrl, &commands::PaneController::currentTabChanged, this,

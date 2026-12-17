@@ -351,6 +351,8 @@ void WorkspaceController::registerCommands(CommandRegistry *registry)
                               withViewMode(domain::ViewMode::Details), key("Ctrl+1"));
     registry->registerCommand(QStringLiteral("view.mode.icons"), tr("大图标"),
                               withViewMode(domain::ViewMode::Icons), key("Ctrl+2"));
+    registry->registerCommand(QStringLiteral("view.mode.columns"), tr("分栏视图"),
+                              withViewMode(domain::ViewMode::Columns), key("Ctrl+3"));
     registry->registerCommand(QStringLiteral("view.toggle_hidden"), tr("显示隐藏文件"), [this]() {
         if (PaneController *target = activePaneController()) {
             target->setShowHidden(!target->currentTab().showHidden);

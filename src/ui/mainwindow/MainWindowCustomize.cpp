@@ -62,6 +62,8 @@ void MainWindow::registerMenuBarCorner()
             QStringLiteral("view.mode.details"));
     addIcon(QStringLiteral(":/icons/view-icons.svg"), tr("大图标"),
             QStringLiteral("view.mode.icons"));
+    addIcon(QStringLiteral(":/icons/view-columns.svg"), tr("分栏视图"),
+            QStringLiteral("view.mode.columns"));
     if (m_previewAction) {
         m_previewAction->setText(tr("预览窗口"));
         m_previewAction->setIcon(QIcon());

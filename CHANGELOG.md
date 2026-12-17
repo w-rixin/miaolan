@@ -1,5 +1,10 @@
 # 变更记录
 
+## 2.6.6 — 2026-12-17
+
+- 新增分栏视图（Miller columns）：第三档视图模式（Ctrl+3 / 视图菜单 / 状态行「分栏」按钮），一列列向右逐级展开子目录；单击目录展开下一级、双击目录进入、单击文件打开，支持本地目录与压缩包内浏览，横向滚动容纳深层路径。
+- 视图模式纳入标签页会话持久化（详细信息/大图标/分栏三档），越界值钳制回详细信息。
+
 ## 2.6.5 — 2026-12-17
 
 - 修复 2.6.3 两处编译错误：`FileViewAppearance.cpp` 误用受保护的 `scheduleDelayedItemsLayout()`（改为依赖 setGridSize 自动布局）；`FileViewFade.cpp` 中 `QPropertyAnimation` 属性名用 `QStringLiteral` 无法匹配 `QByteArray`（改用 `QByteArrayLiteral`）

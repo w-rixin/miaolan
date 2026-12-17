@@ -1,5 +1,6 @@
 #pragma once
 
+#include "domain/ColumnEntry.h"
 #include "domain/LayoutConfig.h"
 #include "domain/Place.h"
 
@@ -53,6 +54,9 @@ public:
     QList<domain::Place> places() const;
     // 列出指定目录的直接子目录名（排序、最多 limit 条），供侧栏收藏文件夹展开使用。
     QStringList subdirectories(const QString &path, int limit = 300) const;
+    // 列出指定目录的直接子项（目录在前、按名排序；支持压缩包伪路径），供分栏视图逐级展开使用。
+    // 每个子项的 path 为可直接导航的完整路径（本地绝对路径或 archive: 伪路径）。
+    QList<domain::ColumnEntry> directoryEntries(const QString &path) const;
     // 最近访问过的本地目录（最新在前，最多 10 条），供地址栏下拉快速切换。
     QStringList recentPaths() const { return m_recentPaths; }
     void noteVisitedPath(const QString &path);

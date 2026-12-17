@@ -83,6 +83,7 @@ private:
     commands::PaneController *controller() const;
     void buildUi();
     void connectSignals();
+    void connectMillerSignals();
     void connectExtraSignals(commands::PaneController *ctrl);
     void showTabContextMenu(const QPoint &pos);
     void syncSelectionFromController();
@@ -104,6 +105,7 @@ private:
     QComboBox *m_groupCombo = nullptr;
     QToolButton *m_detailsButton = nullptr;
     QToolButton *m_iconsButton = nullptr;
+    QToolButton *m_columnsButton = nullptr;
     PreviewPanel *m_previewPanel = nullptr;
     QTimer *m_previewTimer = nullptr;
     bool m_syncingSelection = false;

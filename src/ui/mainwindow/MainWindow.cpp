@@ -156,6 +156,7 @@ void MainWindow::buildMenus()
     QMenu *viewMenu = m_menuBar->addMenu(tr("视图(&V)"));
     viewMenu->addAction(bindCommand(QStringLiteral("view.mode.details")));
     viewMenu->addAction(bindCommand(QStringLiteral("view.mode.icons")));
+    viewMenu->addAction(bindCommand(QStringLiteral("view.mode.columns")));
     viewMenu->addSeparator();
     m_hiddenAction = bindCheckableCommand(QStringLiteral("view.toggle_hidden"));
     m_dualAction = bindCheckableCommand(QStringLiteral("pane.toggle_dual"));

@@ -85,6 +85,7 @@ add_library(miaolan_core STATIC
     src/commands/TreeController.cpp
     src/commands/ToolbarController.cpp
     src/commands/WorkspaceController.cpp
+    src/commands/WorkspaceControllerColumns.cpp
     src/commands/WorkspaceControllerLayout.cpp
     src/domain/AttributeChanges.cpp
     src/domain/FileTypeRule.cpp
@@ -222,6 +223,8 @@ add_library(miaolan_core STATIC
     src/ui/fileview/FileViewInteraction.cpp
     src/ui/fileview/EmptyStateWidget.cpp
     src/ui/fileview/IconGridDelegate.cpp
+    src/ui/fileview/MillerView.cpp
+    src/ui/fileview/MillerViewColumns.cpp
     src/ui/fileview/IconProvider.cpp
     src/ui/fileview/MetadataVisuals.cpp
     src/ui/MenuIcons.cpp
@@ -252,6 +255,7 @@ add_library(miaolan_core STATIC
     src/ui/pane/AddressBarCompletion.cpp
     src/ui/pane/AddressBarHistory.cpp
     src/ui/pane/PaneWidget.cpp
+    src/ui/pane/PaneWidgetMiller.cpp
     src/ui/pane/PaneWidgetAppearance.cpp
     src/ui/pane/PaneWidgetFilter.cpp
     src/ui/pane/PaneWidgetActions.cpp

@@ -53,6 +53,7 @@ QVector<ShortcutPreset> builtinShortcutPresets()
         {"nav.close_tab", ""},
         {"view.mode.details", ""},
         {"view.mode.icons", ""},
+        {"view.mode.columns", ""},
         {"view.toggle_hidden", ""},
         {"edit.invert_selection", ""},
     });

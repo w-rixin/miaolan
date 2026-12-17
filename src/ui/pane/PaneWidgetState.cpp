@@ -168,8 +168,10 @@ void PaneWidget::refreshViewState()
     {
         QSignalBlocker blockerDetails(m_detailsButton);
         QSignalBlocker blockerIcons(m_iconsButton);
+        QSignalBlocker blockerColumns(m_columnsButton);
         m_detailsButton->setChecked(tab.viewMode == domain::ViewMode::Details);
         m_iconsButton->setChecked(tab.viewMode == domain::ViewMode::Icons);
+        m_columnsButton->setChecked(tab.viewMode == domain::ViewMode::Columns);
     }
     if (m_filterEdit->text() != tab.quickFilter && !m_filterTimer->isActive()) {
         QSignalBlocker blocker(m_filterEdit);

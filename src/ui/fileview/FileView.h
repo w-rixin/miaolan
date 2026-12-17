@@ -1,5 +1,6 @@
 #pragma once
 
+#include "domain/ColumnEntry.h"
 #include "domain/ViewTypes.h"
 #include "ui/fileview/FileListModel.h"
 
@@ -7,6 +8,8 @@
 #include <QStringList>
 #include <QVector>
 #include <QWidget>
+
+#include <functional>
 
 class QAbstractItemView;
 class QEvent;
@@ -26,6 +29,7 @@ class MetadataController;
 namespace ui {
 class EmptyStateWidget;
 class IconGridDelegate;
+class MillerView;
 
 // 文件视图容器：详细信息（QTableView，支持组头/列配置/排序点击）与大图标（QListView）两页共用同一模型。
 // 选择同步（文件名集合）、右键菜单与拖放由独立交互文件处理。
@@ -41,6 +45,9 @@ public:
     QListView *iconsView() const { return m_icons; }
 
     void setViewMode(domain::ViewMode mode);
+    // 注入分栏视图的目录数据提供者（命令层实现，UI 不直接做文件 IO）。
+    void setMillerEntryProvider(
+        std::function<QList<domain::ColumnEntry>(const QString &)> provider);
     // 应用行高（详情视图）与大图标边长；iconSide<=0 时按当前密度取默认。
     void applyViewAppearance(int rowHeight, int iconSide);
     // 设置目录切换淡入开关。
@@ -73,6 +80,9 @@ signals:
     void selectionChanged();
     void contextMenuRequested(const QPoint &globalPos, int entryIndex);
     void filesDropped(const QStringList &paths, const QString &targetDir, bool copy);
+    // 分栏视图：单击文件/双击条目请求打开，双击目录请求进入。
+    void millerFileActivated(const QString &path);
+    void millerDirectoryActivated(const QString &path);
 
 protected:
     bool eventFilter(QObject *watched, QEvent *event) override;
@@ -102,6 +112,7 @@ private:
     QStackedWidget *m_stack = nullptr;
     QTableView *m_details = nullptr;
     QListView *m_icons = nullptr;
+    MillerView *m_miller = nullptr;
     IconGridDelegate *m_iconDelegate = nullptr;
     EmptyStateWidget *m_emptyState = nullptr;
     QWidget *m_fadeOverlay = nullptr;
