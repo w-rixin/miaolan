@@ -7,6 +7,7 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
+#include <QIODevice>
 #include <QFileInfo>
 #include <QTemporaryDir>
 #include <QStringList>

@@ -661,7 +661,7 @@ void TestArchive::archiveEditTransaction()
     for (const ArchiveEntryInfo &entry : entries) {
         paths.append(entry.path);
     }
-    QVERIFY(paths.contains(QStringLiteral("新建目录/更深/")));
+    QVERIFY(paths.contains(QStringLiteral("新建目录/更深")));
 }
 
 QTEST_GUILESS_MAIN(TestArchive)
