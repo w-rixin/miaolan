@@ -109,6 +109,7 @@ void MainWindow::buildMenus()
     fileMenu->addAction(bindCommand(QStringLiteral("file.batch_rename")));
     fileMenu->addAction(bindCommand(QStringLiteral("file.extract_here")));
     fileMenu->addAction(bindCommand(QStringLiteral("file.extract_to_folder")));
+    fileMenu->addAction(bindCommand(QStringLiteral("file.archive_import")));
     QMenu *compressMenu = fileMenu->addMenu(tr("压缩(&C)"));
     compressMenu->addAction(bindCommand(QStringLiteral("file.compress")));
     compressMenu->addSeparator();

@@ -65,6 +65,7 @@ quint64 OperationEngine::retry(int index)
     task.newName = original.newName;
     task.newNames = original.newNames;
     task.newContent = original.newContent;
+    task.archivePlan = original.archivePlan;
     task.conflictPolicy = domain::ConflictChoice::Ask;
     switch (original.kind) {
     case domain::OpKind::Copy:
@@ -76,6 +77,7 @@ quint64 OperationEngine::retry(int index)
     case domain::OpKind::BatchRename:
     case domain::OpKind::Rename:
     case domain::OpKind::ExtractArchive:
+    case domain::OpKind::ArchiveEdit:
         break;
     case domain::OpKind::Undo:
         return 0;

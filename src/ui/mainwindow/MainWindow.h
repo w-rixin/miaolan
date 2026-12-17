@@ -119,6 +119,14 @@ private:
     commands::FileActions *fileActions() const;
     QStringList selectedPathsOrWarn();
     bool ensureWritableLocation();
+    // 压缩包内编辑：当前面板为压缩包伪路径时接管对应动作，返回是否已处理。
+    bool tryArchiveNewFolder();
+    bool tryArchiveNewFile(int kind); // kind<0 表示空白文件，否则为 NewDocKind
+    bool tryArchiveRename();
+    bool tryArchiveDelete(bool permanent);
+    bool tryArchivePaste();
+    bool tryArchiveImport();
+    void registerArchiveImportCommand();
     void registerFileCommands();
     void registerFindToolsMenu(QMenu *searchMenu);
     void registerAppearanceMenu(QMenu *viewMenu);

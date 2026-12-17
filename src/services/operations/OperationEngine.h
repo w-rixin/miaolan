@@ -38,6 +38,7 @@ struct OperationTask {
     QString newName;
     QStringList newNames; // BatchRename：与 sources 一一对应的新名称
     QByteArray newContent; // NewFile：新文件的初始内容（空表示空白文件）
+    domain::ArchiveEditPlan archivePlan; // ArchiveEdit：编辑计划
     UndoRecord undoRecord;
     // 目标已存在时的预设处理策略；Ask 表示交给 UI 弹窗决定（同步等批量场景可预设为 Overwrite）。
     domain::ConflictChoice conflictPolicy = domain::ConflictChoice::Ask;
@@ -88,6 +89,8 @@ public:
     // 解压压缩包（archivePath 可为本地路径或压缩包伪路径）；subfolderName 非空时解压到 destDir 下该子目录。
     quint64 extractArchive(const QString &archivePath, const QString &destDir,
                            const QString &subfolderName = QString());
+    // 压缩包原地编辑事务（解压→编辑→重打包→原子替换）。
+    quint64 archiveEdit(const domain::ArchiveEditPlan &plan);
 
     bool canUndo() const { return !m_undoStack.isEmpty(); }
     QString undoDescription() const;
@@ -141,6 +144,7 @@ private:
     void runCreate(const OperationTask &task, EngineControl &control, TaskOutcome &outcome);
     void runBatchRename(const OperationTask &task, EngineControl &control, TaskOutcome &outcome);
     void runExtract(const OperationTask &task, EngineControl &control, TaskOutcome &outcome);
+    void runArchiveEdit(const OperationTask &task, EngineControl &control, TaskOutcome &outcome);
     void undoBatchRename(const UndoRecord &record, EngineControl &control, TaskOutcome &outcome);
     void runUndo(const OperationTask &task, EngineControl &control, TaskOutcome &outcome);
 

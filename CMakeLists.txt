@@ -54,6 +54,7 @@ add_library(miaolan_core STATIC
     src/commands/FileActionsAttributes.cpp
     src/commands/FileActionsConvert.cpp
     src/commands/FileActionsArchive.cpp
+    src/commands/FileActionsArchiveEdit.cpp
     src/commands/FileTypeController.cpp
     src/commands/FindToolsController.cpp
     src/commands/GlobalHotkeyController.cpp
@@ -131,6 +132,7 @@ add_library(miaolan_core STATIC
     src/services/filesystem/ArchiveReaderExtract.cpp
     src/services/filesystem/ArchiveReaderSupport.cpp
     src/services/filesystem/ArchiveWriter.cpp
+    src/services/filesystem/ArchiveEditor.cpp
     src/services/filesystem/AttributeEditor.cpp
     src/services/filesystem/DirectoryLoader.cpp
     src/services/filesystem/DirectorySizeCounter.cpp
@@ -144,6 +146,7 @@ add_library(miaolan_core STATIC
     src/services/operations/OperationWorker.cpp
     src/services/operations/OperationWorkerAux.cpp
     src/services/operations/OperationWorkerExtract.cpp
+    src/services/operations/OperationWorkerArchive.cpp
     src/services/operations/OperationWorkerRename.cpp
     src/services/preview/CompoundFile.cpp
     src/services/preview/PreviewArchive.cpp
@@ -234,6 +237,7 @@ add_library(miaolan_core STATIC
     src/ui/mainwindow/MainWindowTitle.cpp
     src/ui/mainwindow/MainWindowAppearance.cpp
     src/ui/mainwindow/MainWindowArchive.cpp
+    src/ui/mainwindow/MainWindowArchiveEdit.cpp
     src/ui/mainwindow/MainWindowBatchRename.cpp
     src/ui/mainwindow/MainWindowCommands.cpp
     src/ui/mainwindow/MainWindowCustomize.cpp
@@ -259,6 +263,7 @@ add_library(miaolan_core STATIC
     src/ui/pane/PaneWidgetAppearance.cpp
     src/ui/pane/PaneWidgetFilter.cpp
     src/ui/pane/PaneWidgetActions.cpp
+    src/ui/pane/PaneWidgetArchive.cpp
     src/ui/pane/PaneWidgetTabs.cpp
     src/ui/pane/PaneWidgetPreview.cpp
     src/ui/pane/PaneWidgetRemote.cpp

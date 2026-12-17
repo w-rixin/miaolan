@@ -160,6 +160,17 @@ quint64 OperationEngine::extractArchive(const QString &archivePath, const QStrin
     return enqueue(task);
 }
 
+quint64 OperationEngine::archiveEdit(const domain::ArchiveEditPlan &plan)
+{
+    if (plan.archiveFile.isEmpty() || plan.actions.isEmpty()) {
+        return 0;
+    }
+    OperationTask task;
+    task.kind = domain::OpKind::ArchiveEdit;
+    task.archivePlan = plan;
+    return enqueue(task);
+}
+
 QString OperationEngine::undoDescription() const
 {
     return m_undoStack.isEmpty() ? QString() : m_undoStack.last().description;
@@ -277,6 +288,10 @@ QString OperationEngine::taskDescription(const OperationTask &task, bool active)
         return prefix + QStringLiteral("批量重命名 %1 个项目").arg(task.sources.size());
     case domain::OpKind::ExtractArchive:
         return prefix + QStringLiteral("解压 %1").arg(path::displayName(task.sources.value(0)));
+    case domain::OpKind::ArchiveEdit:
+        return prefix + QStringLiteral("编辑压缩包 %1（%2 项）")
+                            .arg(path::displayName(task.archivePlan.archiveFile))
+                            .arg(task.archivePlan.actions.size());
     case domain::OpKind::Undo:
         return prefix + QStringLiteral("撤销：%1").arg(task.undoRecord.description);
     }

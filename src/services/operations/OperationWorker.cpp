@@ -125,6 +125,9 @@ TaskOutcome OperationEngine::executeTask(const OperationTask &task, EngineContro
     case domain::OpKind::ExtractArchive:
         runExtract(task, control, outcome);
         break;
+    case domain::OpKind::ArchiveEdit:
+        runArchiveEdit(task, control, outcome);
+        break;
     case domain::OpKind::Undo:
         runUndo(task, control, outcome);
         break;

@@ -37,6 +37,9 @@ void MainWindow::populateNewMenu(QMenu *menu)
 
 void MainWindow::newDocumentAction(int kind)
 {
+    if (tryArchiveNewFile(kind)) {
+        return;
+    }
     commands::PaneController *pane = activePane();
     if (!pane || !fileActions()) {
         return;

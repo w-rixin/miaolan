@@ -91,6 +91,7 @@ void MainWindow::registerFileCommands()
         [this]() { extractArchiveAction(false); });
     add(QStringLiteral("file.extract_to_folder"), tr("解压到文件夹"),
         [this]() { extractArchiveAction(true); });
+    registerArchiveImportCommand();
     add(QStringLiteral("file.trash"), tr("删除到回收站"), [this]() { trashSelectionAction(); },
         key("Delete"));
     add(QStringLiteral("file.delete"), tr("永久删除"), [this]() { deleteSelectionAction(); },
@@ -228,6 +229,7 @@ void MainWindow::showPropertiesAction()
 
 void MainWindow::newFolderAction()
 {
+    if (tryArchiveNewFolder()) return;
     commands::PaneController *pane = activePane();
     if (pane && pane->isRemoteTab()) {
         if (PaneWidget *widget = activePaneWidget()) {
@@ -248,6 +250,7 @@ void MainWindow::newFolderAction()
 
 void MainWindow::newFileAction()
 {
+    if (tryArchiveNewFile(-1)) return;
     commands::PaneController *pane = activePane();
     if (!pane || !fileActions() || !ensureWritableLocation()) {
         return;

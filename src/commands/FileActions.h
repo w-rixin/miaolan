@@ -108,6 +108,16 @@ public:
     bool isArchiveDirectory(const QString &pseudoPath) const;
     void extractArchive(const QString &archivePath, const QString &destDir,
                         const QString &subfolderName = QString());
+    // 压缩包内原地编辑（事务回写，返回任务 id）。
+    quint64 archiveCreateFolder(const QString &pseudoDir, const QString &name);
+    quint64 archiveCreateFile(const QString &pseudoDir, const QString &name,
+                              const QByteArray &content = QByteArray());
+    quint64 archiveRename(const QString &pseudoPath, const QString &newName);
+    quint64 archiveRemove(const QStringList &pseudoPaths);
+    quint64 archiveImport(const QStringList &localPaths, const QString &pseudoDir);
+    // 包内新建带模板内容的文档；导入系统剪贴板中的本地文件。
+    quint64 archiveCreateDocument(const QString &pseudoDir, const QString &name, NewDocKind kind);
+    quint64 archiveImportClipboard(const QString &pseudoDir);
 
     // 打开与属性
     bool openPath(const QString &path, QString *error) const;

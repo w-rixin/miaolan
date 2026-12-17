@@ -22,6 +22,7 @@ QIcon MenuIcons::forCommand(const QString &commandId)
         names.insert(QStringLiteral("file.compress"), QStringLiteral("archive-insert"));
         names.insert(QStringLiteral("file.extract_here"), QStringLiteral("archive-extract"));
         names.insert(QStringLiteral("file.extract_to_folder"), QStringLiteral("archive-extract"));
+        names.insert(QStringLiteral("file.archive_import"), QStringLiteral("archive-insert"));
         names.insert(QStringLiteral("file.burn"), QStringLiteral("media-optical"));
         names.insert(QStringLiteral("file.checksum"), QStringLiteral("document-verify"));
         names.insert(QStringLiteral("file.undo"), QStringLiteral("edit-undo"));

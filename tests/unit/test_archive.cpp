@@ -1,6 +1,8 @@
 #include "commands/FileActions.h"
+#include "domain/ArchiveEdit.h"
 #include "domain/FileEntry.h"
 #include "infra/PathUtils.h"
+#include "services/filesystem/ArchiveEditor.h"
 #include "services/filesystem/ArchiveNavigator.h"
 #include "services/filesystem/ArchiveReader.h"
 #include "services/filesystem/ArchiveWriter.h"
@@ -190,6 +192,7 @@ private slots:
     void previewInsideArchive();
     void compressAndTemplates();
     void enhancedTextPreview();
+    void archiveEditTransaction();
 
 private:
     QString m_root;
@@ -550,6 +553,115 @@ void TestArchive::enhancedTextPreview()
     QVERIFY(md.text.contains(QStringLiteral("标题")));
     QVERIFY(md.text.contains(QStringLiteral("粗体")));
     QVERIFY(!md.text.contains(QStringLiteral("**")));
+}
+
+void TestArchive::archiveEditTransaction()
+{
+    QString format;
+    QString formatError;
+    QVERIFY(ArchiveEditor::writableFormat(m_zip, &format, &formatError));
+    QCOMPARE(format, QStringLiteral("zip"));
+    QVERIFY(!ArchiveEditor::writableFormat(m_root + QStringLiteral("/x.rar"), nullptr,
+                                           &formatError));
+    QVERIFY(formatError.contains(QStringLiteral("不支持")));
+
+    // 本地待导入文件。
+    const QString incoming = m_root + QStringLiteral("/incoming.txt");
+    QVERIFY(writeBytes(incoming, QByteArray("IMPORTED")));
+
+    domain::ArchiveEditPlan plan;
+    plan.archiveFile = m_zip;
+    domain::ArchiveEditAction folder;
+    folder.kind = domain::ArchiveEditKind::CreateFolder;
+    folder.path = QString();
+    folder.name = QStringLiteral("新建目录");
+    plan.actions.append(folder);
+    domain::ArchiveEditAction file;
+    file.kind = domain::ArchiveEditKind::CreateFile;
+    file.path = QStringLiteral("新建目录");
+    file.name = QStringLiteral("空白.txt");
+    plan.actions.append(file);
+    domain::ArchiveEditAction imported;
+    imported.kind = domain::ArchiveEditKind::Import;
+    imported.path = QStringLiteral("新建目录");
+    imported.source = incoming;
+    plan.actions.append(imported);
+    domain::ArchiveEditAction renamed;
+    renamed.kind = domain::ArchiveEditKind::Rename;
+    renamed.path = QStringLiteral("root.txt");
+    renamed.name = QStringLiteral("renamed.txt");
+    plan.actions.append(renamed);
+    domain::ArchiveEditAction removed;
+    removed.kind = domain::ArchiveEditKind::Remove;
+    removed.path = QStringLiteral("dir/sub/b.txt");
+    plan.actions.append(removed);
+
+    QString error;
+    QVERIFY2(ArchiveEditor::edit(plan, nullptr, nullptr, &error), qPrintable(error));
+
+    QStringList paths;
+    QList<ArchiveEntryInfo> entries;
+    QVERIFY2(ArchiveReader::list(m_zip, &entries, &error), qPrintable(error));
+    for (const ArchiveEntryInfo &entry : entries) {
+        paths.append(entry.path);
+    }
+    QVERIFY(paths.contains(QStringLiteral("新建目录/空白.txt")));
+    QVERIFY(paths.contains(QStringLiteral("新建目录/incoming.txt")));
+    QVERIFY(paths.contains(QStringLiteral("renamed.txt")));
+    QVERIFY(!paths.contains(QStringLiteral("root.txt")));
+    QVERIFY(!paths.contains(QStringLiteral("dir/sub/b.txt")));
+    QVERIFY(paths.contains(QStringLiteral("dir/中文.txt")));
+    QByteArray data;
+    QVERIFY2(ArchiveReader::readEntry(m_zip, QStringLiteral("新建目录/incoming.txt"), 0, &data,
+                                      &error),
+             qPrintable(error));
+    QCOMPARE(data, QByteArray("IMPORTED"));
+    QVERIFY2(ArchiveReader::readEntry(m_zip, QStringLiteral("新建目录/空白.txt"), 0, &data, &error),
+             qPrintable(error));
+    QCOMPARE(data, QByteArray());
+
+    // 取消应回滚且原包不变。
+    domain::ArchiveEditPlan cancelPlan;
+    cancelPlan.archiveFile = m_zip;
+    domain::ArchiveEditAction cancelAction;
+    cancelAction.kind = domain::ArchiveEditKind::Remove;
+    cancelAction.path = QStringLiteral("renamed.txt");
+    cancelPlan.actions.append(cancelAction);
+    QVERIFY(!ArchiveEditor::edit(cancelPlan, nullptr, []() { return true; }, &error));
+    QCOMPARE(error, QStringLiteral("已取消"));
+    QVERIFY2(ArchiveReader::list(m_zip, &entries, &error), qPrintable(error));
+    paths.clear();
+    for (const ArchiveEntryInfo &entry : entries) {
+        paths.append(entry.path);
+    }
+    QVERIFY(paths.contains(QStringLiteral("renamed.txt")));
+
+    // 非法名称在应用阶段被拒绝，原包不变。
+    domain::ArchiveEditPlan badPlan;
+    badPlan.archiveFile = m_zip;
+    domain::ArchiveEditAction bad;
+    bad.kind = domain::ArchiveEditKind::CreateFolder;
+    bad.path = QString();
+    bad.name = QStringLiteral("../evil");
+    badPlan.actions.append(bad);
+    QVERIFY(!ArchiveEditor::edit(badPlan, nullptr, nullptr, &error));
+
+    // 命令层计划构建与引擎排队（完成后自动刷新链路）。
+    OperationEngine engine;
+    QSignalSpy finished(&engine, &OperationEngine::taskFinished);
+    commands::FileActions actions(&engine, nullptr);
+    const quint64 taskId = actions.archiveCreateFolder(
+        ArchiveNavigator::makePath(m_zip, QStringLiteral("新建目录")), QStringLiteral("更深"));
+    QVERIFY(taskId != 0);
+    QVariantList outcome;
+    QVERIFY(waitForTask(finished, taskId, &outcome));
+    QVERIFY2(outcome.at(1).toBool(), qPrintable(outcome.at(3).toString()));
+    QVERIFY2(ArchiveReader::list(m_zip, &entries, &error), qPrintable(error));
+    paths.clear();
+    for (const ArchiveEntryInfo &entry : entries) {
+        paths.append(entry.path);
+    }
+    QVERIFY(paths.contains(QStringLiteral("新建目录/更深/")));
 }
 
 QTEST_GUILESS_MAIN(TestArchive)

@@ -33,6 +33,9 @@ void MainWindow::cutSelectionAction()
 
 void MainWindow::pasteSelectionAction()
 {
+    if (tryArchivePaste()) {
+        return;
+    }
     commands::PaneController *pane = activePane();
     if (pane && pane->isRemoteTab()) {
         if (PaneWidget *widget = activePaneWidget()) {
@@ -47,7 +50,13 @@ void MainWindow::pasteSelectionAction()
 
 void MainWindow::renameSelectionAction()
 {
+    // 压缩包内为事务式重建，需走专门的重命名入口（内联编辑只适用于普通目录）。
     commands::PaneController *pane = activePane();
+    if (pane && !pane->isRemoteTab()
+        && commands::FileActions::isArchivePseudoPath(pane->currentTab().path)) {
+        tryArchiveRename();
+        return;
+    }
     if (pane && pane->isRemoteTab()) {
         if (PaneWidget *widget = activePaneWidget()) {
             widget->renameRemoteSelection();
@@ -84,6 +93,9 @@ void MainWindow::renameSelectionAction()
 
 void MainWindow::trashSelectionAction()
 {
+    if (tryArchiveDelete(false)) {
+        return;
+    }
     commands::PaneController *pane = activePane();
     if (pane && pane->isRemoteTab()) {
         if (PaneWidget *widget = activePaneWidget()) {
@@ -100,6 +112,9 @@ void MainWindow::trashSelectionAction()
 
 void MainWindow::deleteSelectionAction()
 {
+    if (tryArchiveDelete(true)) {
+        return;
+    }
     commands::PaneController *pane = activePane();
     if (pane && pane->isRemoteTab()) {
         if (PaneWidget *widget = activePaneWidget()) {

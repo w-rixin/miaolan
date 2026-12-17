@@ -1,5 +1,7 @@
 #pragma once
 
+#include "domain/ArchiveEdit.h"
+
 #include <QString>
 #include <QStringList>
 #include <QtGlobal>
@@ -18,6 +20,7 @@ enum class OpKind {
     NewFile,
     BatchRename,
     ExtractArchive,
+    ArchiveEdit,
     Undo,
 };
 

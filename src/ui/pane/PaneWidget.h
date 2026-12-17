@@ -113,6 +113,7 @@ private:
     QSet<quint64> m_pendingRemote;
 
     void showRemoteContextMenu(const QPoint &globalPos, int entryIndex);
+    void showArchiveContextMenu(const QPoint &globalPos, int entryIndex);
     void appendUploadToRemoteAction(QMenu *menu);
     void uploadSelectedToRemotePane();
     void uploadFilesToCurrentRemote();

@@ -54,6 +54,10 @@ void PaneWidget::onContextMenuRequested(const QPoint &globalPos, int entryIndex)
         showRemoteContextMenu(globalPos, entryIndex);
         return;
     }
+    if (ctrl && commands::FileActions::isArchivePseudoPath(ctrl->currentTab().path)) {
+        showArchiveContextMenu(globalPos, entryIndex);
+        return;
+    }
     // 右键某面板时先激活它，确保「全选/占位命令」等作用于该面板。
     if (m_workspace) {
         m_workspace->setActivePane(m_paneIndex);
@@ -228,7 +232,17 @@ void PaneWidget::onFilesDropped(const QStringList &paths, const QString &targetD
         return;
     }
     if (commands::FileActions::isArchivePseudoPath(targetDir)) {
-        return; // 压缩包内为只读浏览
+        // 拖入压缩包内：从本地文件/目录导入并重打包（仅接受本地路径）。
+        QStringList localPaths;
+        for (const QString &path : paths) {
+            if (!commands::FileActions::isArchivePseudoPath(path)) {
+                localPaths.append(path);
+            }
+        }
+        if (m_workspace && m_workspace->fileActions() && !localPaths.isEmpty()) {
+            m_workspace->fileActions()->archiveImport(localPaths, targetDir);
+        }
+        return;
     }
     if (m_workspace && m_workspace->fileActions()) {
         m_workspace->fileActions()->dropPaths(paths, targetDir, copy);
