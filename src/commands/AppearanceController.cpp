@@ -50,11 +50,6 @@ void AppearanceController::clearCustomTokens()
     setCustomTokens(domain::ThemeTokens());
 }
 
-bool AppearanceController::restoreSession() const
-{
-    return m_restoreSession;
-}
-
 void AppearanceController::setRestoreSession(bool enabled)
 {
     if (m_restoreSession == enabled) {
