@@ -38,6 +38,9 @@ void MainWindow::registerToolsMenu()
     QAction *queueAction = bindCommand(QStringLiteral("app.task_queue"));
     queueAction->setToolTip(tr("查看正在执行与排队中的文件操作任务，可暂停、继续或取消"));
     toolsMenu->addAction(queueAction);
+    QAction *historyAction = bindCommand(QStringLiteral("app.operation_history"));
+    historyAction->setToolTip(tr("查看已完成的文件操作记录，可重试失败的任务"));
+    toolsMenu->addAction(historyAction);
     QAction *hotkeyAction = toolsMenu->addAction(tr("全局热键…"));
     hotkeyAction->setToolTip(tr("设置全局快捷键，在任意应用下按下即可唤起秒览"));
     connect(hotkeyAction, &QAction::triggered, this, &MainWindow::openGlobalHotkeyDialog);

@@ -139,6 +139,7 @@ private:
     void openSyncDialog();
     void openRemoteDialog();
     void openTaskQueueDialog();
+    void openOperationHistoryDialog();
     void openRemoteInPane();
     void refreshPanesForFileTypes();
     void searchInCurrentFolder();
@@ -164,6 +165,7 @@ private:
     void newDocumentAction(int kind);
     void populateNewMenu(QMenu *menu);
     void compressSelectionAction(const QString &format);
+    void compressDialogAction();
     void burnSelectionAction();
     void checksumAction();
     void selectByPatternAction();
@@ -208,6 +210,7 @@ private:
     QAction *m_previewAction = nullptr;
     QShortcut *m_searchEscape = nullptr;
     QPointer<QDialog> m_taskQueueDialog;
+    QPointer<QDialog> m_operationHistoryDialog;
     ToastWidget *m_toast = nullptr;
     QHash<quint64, QString> m_taskDescriptions;
 };

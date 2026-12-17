@@ -5,6 +5,7 @@
 #include "commands/PaneController.h"
 #include "commands/WorkspaceController.h"
 #include "ui/dialogs/BurnDialog.h"
+#include "ui/dialogs/CompressDialog.h"
 
 #include <QAction>
 #include <QApplication>
@@ -102,6 +103,56 @@ void MainWindow::compressSelectionAction(const QString &format)
     QString error;
     const bool ok = commands::FileActions::compress(paths, pane->currentTab().path, format, &output,
                                                    &error, onProgress, cancelled);
+    progress.close();
+    if (!ok) {
+        if (progress.wasCanceled()) {
+            return;
+        }
+        QMessageBox::warning(this, tr("压缩失败"), error);
+        return;
+    }
+    pane->refresh();
+}
+
+void MainWindow::compressDialogAction()
+{
+    commands::PaneController *pane = activePane();
+    if (!pane || !fileActions() || !ensureWritableLocation()) {
+        return;
+    }
+    const QStringList paths = selectedPathsOrWarn();
+    if (paths.isEmpty()) {
+        return;
+    }
+    CompressDialog dialog(this);
+    if (dialog.exec() != QDialog::Accepted) {
+        return;
+    }
+    QProgressDialog progress(tr("正在压缩…"), tr("取消"), 0, 100, this);
+    progress.setWindowTitle(tr("压缩"));
+    progress.setWindowModality(Qt::WindowModal);
+    progress.setMinimumDuration(0);
+    progress.setAutoClose(false);
+    progress.setAutoReset(false);
+    progress.setValue(0);
+    progress.show();
+
+    const auto onProgress = [&progress](qint64 done, qint64 total, const QString &name) {
+        QCoreApplication::processEvents();
+        if (total > 0) {
+            progress.setValue(static_cast<int>(done * 100 / total));
+        }
+        progress.setLabelText(tr("正在压缩：%1").arg(name));
+    };
+    const auto cancelled = [&progress]() {
+        QCoreApplication::processEvents();
+        return progress.wasCanceled();
+    };
+    QString output;
+    QString error;
+    const bool ok = commands::FileActions::compress(paths, pane->currentTab().path, dialog.format(),
+                                                    dialog.level(), dialog.password(), &output,
+                                                    &error, onProgress, cancelled);
     progress.close();
     if (!ok) {
         if (progress.wasCanceled()) {

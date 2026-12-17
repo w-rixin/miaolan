@@ -1,5 +1,11 @@
 # 变更记录
 
+## 2.4.8 — 2026-12-17
+
+- B 批续（2 项：压缩对话框增强、操作历史）
+  - 压缩对话框增强：`ArchiveWriter` 新增 7z 写入（按格式名选择 libarchive writer）、压缩级别 0-9（compression-level 选项）、ZIP 密码（ZipCrypto，仅 zip 生效）；新增 `CompressDialog`（格式 zip/7z/tar.gz/tar、级别五档、密码仅 zip 可填、显示密码）；命令 `file.compress`「压缩…」加入文件菜单压缩子菜单与选中右键菜单，保留原「压缩为 ZIP/tar.gz」快捷项
+  - 操作历史：`domain::OperationRecord`（时间/描述/成功或取消/错误/原始任务参数），`OperationEngine` 完成即记录（最近 100 条，Undo 不可重试）、新增 history()/retry(index)/clearHistory()/historyChanged() 信号；`FileActions` 转发 operationHistory()/retryOperation()/clearOperationHistory()；新增 `OperationHistoryDialog`（表格列出时间/操作/结果/说明，重试所选、清空记录）；命令 `app.operation_history`「操作历史…」加入工具菜单
+
 ## 2.4.6 — 2026-12-17
 
 - 修复 2.4.5 编译错误：FileListModelMeta.cpp 使用 `domain::Column::Size` 未包含 `domain/ViewTypes.h`，补 include

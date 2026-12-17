@@ -73,8 +73,8 @@ bool collectEntries(const QString &diskPath, const QString &archiveName, QList<P
 
 bool ArchiveWriter::isSupportedFormat(const QString &format)
 {
-    return format == QStringLiteral("zip") || format == QStringLiteral("tar.gz")
-           || format == QStringLiteral("tar");
+    return format == QStringLiteral("zip") || format == QStringLiteral("7z")
+           || format == QStringLiteral("tar.gz") || format == QStringLiteral("tar");
 }
 
 bool ArchiveWriter::compress(const QStringList &sources, const QString &archivePath,
@@ -82,6 +82,17 @@ bool ArchiveWriter::compress(const QStringList &sources, const QString &archiveP
                              const std::function<void(qint64, qint64, const QString &)> &progress,
                              const std::function<bool()> &cancelled, QString *error)
 {
+    CompressOptions options;
+    options.format = format;
+    return compress(sources, archivePath, options, progress, cancelled, error);
+}
+
+bool ArchiveWriter::compress(const QStringList &sources, const QString &archivePath,
+                             const CompressOptions &options,
+                             const std::function<void(qint64, qint64, const QString &)> &progress,
+                             const std::function<bool()> &cancelled, QString *error)
+{
+    const QString format = options.format;
     if (!isSupportedFormat(format)) {
         if (error) {
             *error = QStringLiteral("不支持的压缩格式：%1").arg(format);
@@ -123,13 +134,37 @@ bool ArchiveWriter::compress(const QStringList &sources, const QString &archiveP
         }
         return false;
     }
+    bool compressed = false;
     if (format == QStringLiteral("zip")) {
         archive_write_set_format_zip(handle);
+        compressed = true;
+    } else if (format == QStringLiteral("7z")) {
+        // 按名称设置格式，避免对具体 libarchive 版本符号的直接链接依赖。
+        if (archive_write_set_format_by_name(handle, "7zip") != ARCHIVE_OK) {
+            if (error) {
+                *error = QStringLiteral("当前 libarchive 版本不支持写入 7z，请改用 zip");
+            }
+            archive_write_free(handle);
+            return false;
+        }
+        compressed = true;
     } else {
         archive_write_set_format_pax_restricted(handle);
         if (format == QStringLiteral("tar.gz")) {
             archive_write_add_filter_gzip(handle);
+            compressed = true;
         }
+    }
+    // 压缩级别 0-9 映射到 libarchive 的 compression-level 选项；设置失败不影响主流程。
+    if (compressed && options.level >= 0 && options.level <= 9) {
+        const QByteArray levelOption =
+            QStringLiteral("compression-level=%1").arg(options.level).toUtf8();
+        archive_write_set_options(handle, levelOption.constData());
+    }
+    // 密码加密：libarchive 仅对 zip 写入可靠支持（ZipCrypto）。
+    if (format == QStringLiteral("zip") && !options.password.isEmpty()) {
+        const QByteArray pass = options.password.toUtf8();
+        archive_write_set_passphrase(handle, pass.constData());
     }
     const QByteArray encodedArchive = QFile::encodeName(archivePath);
     if (archive_write_open_filename(handle, encodedArchive.constData()) != ARCHIVE_OK) {

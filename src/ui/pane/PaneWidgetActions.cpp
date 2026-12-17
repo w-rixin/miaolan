@@ -158,6 +158,8 @@ void PaneWidget::onContextMenuRequested(const QPoint &globalPos, int entryIndex)
             add(QStringLiteral("file.extract_to_folder"), tr("解压到文件夹"));
         }
         QMenu *compress = menu.addMenu(tr("压缩"));
+        addTo(compress, QStringLiteral("file.compress"), tr("压缩…"));
+        compress->addSeparator();
         addTo(compress, QStringLiteral("file.compress_zip"), tr("压缩为 ZIP (.zip)"));
         addTo(compress, QStringLiteral("file.compress_targz"), tr("压缩为 tar.gz (.tar.gz)"));
         add(QStringLiteral("file.burn"), tr("刻录 / 制作镜像…"));

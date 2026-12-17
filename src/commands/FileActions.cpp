@@ -38,6 +38,8 @@ FileActions::FileActions(services::OperationEngine *engine, WorkspaceController 
             &FileActions::queueChanged);
     connect(m_engine, &services::OperationEngine::undoStateChanged, this,
             &FileActions::undoStateChanged);
+    connect(m_engine, &services::OperationEngine::historyChanged, this,
+            &FileActions::historyChanged);
 }
 
 QStringList FileActions::cleaned(const QStringList &paths) const

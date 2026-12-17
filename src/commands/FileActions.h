@@ -72,9 +72,15 @@ public:
     static QString documentExtension(NewDocKind kind);
     static QString documentDefaultName(NewDocKind kind);
 
-    // 压缩：在 destDir 生成唯一命名的压缩包（format: zip / tar.gz / tar），返回实际路径。
+    // 压缩：在 destDir 生成唯一命名的压缩包（format: zip / 7z / tar.gz / tar），返回实际路径。
     static bool compress(const QStringList &paths, const QString &destDir, const QString &format,
                          QString *outputArchive, QString *error,
+                         const std::function<void(qint64, qint64, const QString &)> &progress = {},
+                         const std::function<bool()> &cancelled = {});
+    // 带选项的压缩：level 为 0-9（-1 为默认），password 仅对 zip 生效。
+    static bool compress(const QStringList &paths, const QString &destDir, const QString &format,
+                         int level, const QString &password, QString *outputArchive,
+                         QString *error,
                          const std::function<void(qint64, qint64, const QString &)> &progress = {},
                          const std::function<bool()> &cancelled = {});
     // 刻录/ISO 镜像：探测光驱与可用工具并调用外部刻录工具。
@@ -136,6 +142,10 @@ public:
     bool canUndo() const;
     QString undoDescription() const;
     void undo();
+    // 操作历史（查看与重试）。
+    QList<domain::OperationRecord> operationHistory() const;
+    quint64 retryOperation(int index);
+    void clearOperationHistory();
     void pauseTask(quint64 taskId);
     void resumeTask(quint64 taskId);
     void cancelTask(quint64 taskId);
@@ -151,6 +161,7 @@ signals:
     void queueChanged();
     void clipboardChanged();
     void undoStateChanged();
+    void historyChanged();
 
 private:
     void setClipboard(const QStringList &paths, bool cut);

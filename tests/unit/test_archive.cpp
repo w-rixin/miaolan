@@ -502,6 +502,32 @@ void TestArchive::compressAndTemplates()
         QVERIFY(!entries.isEmpty());
     }
     QVERIFY(DocumentTemplate::content(DocumentKind::Markdown).contains("标题"));
+
+    // 7z 格式写入与读取（libarchive 按名称选择格式）。
+    QVERIFY(ArchiveWriter::isSupportedFormat(QStringLiteral("7z")));
+    const QString sevenZip = m_root + QStringLiteral("/out.7z");
+    CompressOptions sevenOpts;
+    sevenOpts.format = QStringLiteral("7z");
+    sevenOpts.level = 6;
+    // 某些 libarchive 构建未启用 7zip 写入；此时接口应给出明确错误而非崩溃。
+    const bool sevenOk = ArchiveWriter::compress(QStringList{srcDir}, sevenZip, sevenOpts, nullptr,
+                                                 nullptr, &error);
+    if (sevenOk) {
+        QVERIFY2(ArchiveReader::list(sevenZip, &entries, &error), qPrintable(error));
+        QVERIFY(!entries.isEmpty());
+    } else {
+        QVERIFY(error.contains(QStringLiteral("7z")));
+    }
+
+    // zip 密码：带密码写入后仍可列出目录（ZipCrypto 加密）。
+    const QString encZip = m_root + QStringLiteral("/secured.zip");
+    CompressOptions encOpts;
+    encOpts.format = QStringLiteral("zip");
+    encOpts.password = QStringLiteral("secret");
+    encOpts.level = 6;
+    QVERIFY2(ArchiveWriter::compress(QStringList{srcDir}, encZip, encOpts, nullptr, nullptr, &error),
+             qPrintable(error));
+    QVERIFY(QFile::exists(encZip));
 }
 
 QTEST_GUILESS_MAIN(TestArchive)

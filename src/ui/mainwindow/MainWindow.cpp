@@ -66,6 +66,8 @@ MainWindow::MainWindow(commands::WorkspaceController *workspace,
                                 QKeySequence(QStringLiteral("Ctrl+Shift+F")));
     m_commands->registerCommand(QStringLiteral("app.task_queue"), tr("任务队列…"),
                                 [this]() { openTaskQueueDialog(); });
+    m_commands->registerCommand(QStringLiteral("app.operation_history"), tr("操作历史…"),
+                                [this]() { openOperationHistoryDialog(); });
     m_commands->registerCommand(QStringLiteral("search.in_folder"), tr("在当前文件夹中搜索"),
                                 [this]() { searchInCurrentFolder(); });
     m_commands->registerCommand(QStringLiteral("layout.save"), tr("另存当前布局…"),
@@ -107,6 +109,8 @@ void MainWindow::buildMenus()
     fileMenu->addAction(bindCommand(QStringLiteral("file.extract_here")));
     fileMenu->addAction(bindCommand(QStringLiteral("file.extract_to_folder")));
     QMenu *compressMenu = fileMenu->addMenu(tr("压缩(&C)"));
+    compressMenu->addAction(bindCommand(QStringLiteral("file.compress")));
+    compressMenu->addSeparator();
     compressMenu->addAction(bindCommand(QStringLiteral("file.compress_zip")));
     compressMenu->addAction(bindCommand(QStringLiteral("file.compress_targz")));
     fileMenu->addAction(bindCommand(QStringLiteral("file.burn")));

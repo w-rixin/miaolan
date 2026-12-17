@@ -13,6 +13,16 @@ bool FileActions::compress(const QStringList &paths, const QString &destDir, con
                            const std::function<void(qint64, qint64, const QString &)> &progress,
                            const std::function<bool()> &cancelled)
 {
+    return compress(paths, destDir, format, -1, QString(), outputArchive, error, progress,
+                    cancelled);
+}
+
+bool FileActions::compress(const QStringList &paths, const QString &destDir, const QString &format,
+                           int level, const QString &password, QString *outputArchive,
+                           QString *error,
+                           const std::function<void(qint64, qint64, const QString &)> &progress,
+                           const std::function<bool()> &cancelled)
+{
     if (outputArchive) {
         outputArchive->clear();
     }
@@ -51,7 +61,8 @@ bool FileActions::compress(const QStringList &paths, const QString &destDir, con
         }
         return false;
     }
-    const QString suffix = format == QStringLiteral("zip") ? QStringLiteral(".zip")
+    const QString suffix = format == QStringLiteral("zip")   ? QStringLiteral(".zip")
+                           : format == QStringLiteral("7z")   ? QStringLiteral(".7z")
                            : format == QStringLiteral("tar.gz") ? QStringLiteral(".tar.gz")
                                                                  : QStringLiteral(".tar");
     QString base = sources.size() == 1 ? path::displayName(sources.first())
@@ -70,7 +81,12 @@ bool FileActions::compress(const QStringList &paths, const QString &destDir, con
         }
         return false;
     }
-    if (!services::ArchiveWriter::compress(sources, candidate, format, progress, cancelled, error)) {
+    services::CompressOptions options;
+    options.format = format;
+    options.level = level;
+    options.password = password;
+    if (!services::ArchiveWriter::compress(sources, candidate, options, progress, cancelled,
+                                           error)) {
         return false;
     }
     if (outputArchive) {

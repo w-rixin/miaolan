@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QString>
+#include <QStringList>
 #include <QtGlobal>
 
 namespace miaolan {
@@ -39,6 +40,21 @@ struct OperationTaskInfo {
     QString description;
     bool active = false;
     bool paused = false;
+};
+
+// 操作历史记录项：任务完成后留档，供「操作历史」面板查看与重试。
+struct OperationRecord {
+    quint64 id = 0;
+    QString description;
+    QString time;          // 本地化时间字符串
+    bool success = false;
+    bool cancelled = false;
+    QString error;
+    OpKind kind = OpKind::Copy; // 用于重试；Undo 不重试
+    QStringList sources;        // 重试所需原始参数
+    QString destination;
+    QString newName;
+    QStringList newNames;
 };
 
 } // namespace domain

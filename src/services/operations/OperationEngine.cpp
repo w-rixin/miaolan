@@ -320,6 +320,14 @@ void OperationEngine::startNext()
     }
     const quint64 taskId = m_queue.dequeue();
     const OperationTask task = m_tasks.take(taskId);
+    // 保留原始任务参数供操作历史重试使用（Undo 类型不重试，无需保留）。
+    if (task.kind != domain::OpKind::Undo) {
+        m_retryTasks.insert(taskId, task);
+        m_retryOrder.append(taskId);
+        while (m_retryOrder.size() > 100) {
+            m_retryTasks.remove(m_retryOrder.takeFirst());
+        }
+    }
     auto control = std::make_shared<EngineControl>();
     control->taskId = taskId;
     m_controls.insert(taskId, control);
@@ -355,6 +363,7 @@ void OperationEngine::onTaskFinished(quint64 taskId, const TaskOutcome &outcome)
         }
         emit undoStateChanged();
     }
+    recordHistory(taskId, outcome);
     emit taskFinished(taskId, outcome.success, outcome.cancelled, outcome.error);
     startNext();
     emit queueChanged();

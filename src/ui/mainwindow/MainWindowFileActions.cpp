@@ -110,6 +110,7 @@ void MainWindow::registerFileCommands()
         [this]() { newDocumentAction(static_cast<int>(commands::FileActions::NewDocKind::Excel)); });
     add(QStringLiteral("file.new_pptx"), tr("PowerPoint 演示文稿"),
         [this]() { newDocumentAction(static_cast<int>(commands::FileActions::NewDocKind::PowerPoint)); });
+    add(QStringLiteral("file.compress"), tr("压缩…"), [this]() { compressDialogAction(); });
     add(QStringLiteral("file.compress_zip"), tr("压缩为 ZIP"), [this]() { compressSelectionAction(QStringLiteral("zip")); });
     add(QStringLiteral("file.compress_targz"), tr("压缩为 tar.gz"), [this]() { compressSelectionAction(QStringLiteral("tar.gz")); });
     add(QStringLiteral("file.burn"), tr("刻录 / 制作镜像…"), [this]() { burnSelectionAction(); });

@@ -98,6 +98,10 @@ public:
     quint64 activeTaskId() const { return m_activeId; }
     // 当前队列快照：首项为运行中任务（如有），其后按 FIFO 顺序列出等待中任务。
     QList<domain::OperationTaskInfo> tasks() const;
+    // 操作历史（最近 100 条，新的在前）。
+    QList<domain::OperationRecord> history() const;
+    quint64 retry(int index);
+    void clearHistory();
 
     void pause(quint64 taskId);
     void resume(quint64 taskId);
@@ -116,12 +120,15 @@ signals:
     void taskFinished(quint64 taskId, bool success, bool cancelled, const QString &error);
     void queueChanged();
     void undoStateChanged();
+    void historyChanged();
 
 private:
     static QString taskDescription(const OperationTask &task, bool active);
     quint64 enqueue(const OperationTask &task);
     void startNext();
     void onTaskFinished(quint64 taskId, const TaskOutcome &outcome);
+    // 记录操作历史（OperationEngineHistory.cpp）。
+    void recordHistory(quint64 taskId, const TaskOutcome &outcome);
 
     // 工作线程执行体（OperationWorker.cpp）。
     TaskOutcome executeTask(const OperationTask &task, EngineControl &control);
@@ -142,6 +149,10 @@ private:
     QHash<quint64, std::shared_ptr<EngineControl>> m_controls;
     QQueue<quint64> m_queue;
     QList<UndoRecord> m_undoStack;
+    QList<domain::OperationRecord> m_history;
+    // 重试记录所需的原始任务参数（按 taskId 索引，完成后保留至历史淘汰）。
+    QHash<quint64, OperationTask> m_retryTasks;
+    QList<quint64> m_retryOrder;
     quint64 m_nextId = 0;
     quint64 m_activeId = 0;
     QString m_activeDescription;
