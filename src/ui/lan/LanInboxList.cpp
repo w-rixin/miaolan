@@ -41,11 +41,11 @@ void LanInboxList::startDrag(Qt::DropActions supportedActions)
         QListWidget::startDrag(supportedActions);
         return;
     }
-    auto *data = new QMimeData();
-    data->setUrls(urls);
-    data->setText(labels.join(QLatin1Char('\n')));
+    auto *mime = new QMimeData();
+    mime->setUrls(urls);
+    mime->setText(labels.join(QLatin1Char('\n')));
     auto *drag = new QDrag(this);
-    drag->setMimeData(data);
+    drag->setMimeData(mime);
     drag->exec(supportedActions, Qt::CopyAction);
 }
 

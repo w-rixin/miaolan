@@ -1,5 +1,9 @@
 # 变更记录
 
+## 3.0.0 — 2026-12-18
+
+- 修复 2.9.9 编译错误：`LanInboxList::startDrag` 中局部变量 `data` 与 `QListWidget::data()` 成员冲突触发 `-Wshadow`（`-Werror`）；改名为 `mime`。按项目版本规则 patch 满 10 进位，2.9.9 +1 → 3.0.0。
+
 ## 2.9.9 — 2026-12-18
 
 - 修复 2.9.8 编译错误：Qt 5.12 下 `QListWidget::mimeData(items)` 与 `supportedDragActions()` 均非虚函数，不能标 `override`；改为重写虚函数 `startDrag()`，在拖动接收完成条目时手动构造带本地文件 URL 的 `QMimeData` 并启动 `QDrag`。
