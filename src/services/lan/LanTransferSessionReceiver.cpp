@@ -113,6 +113,13 @@ void LanTransferSession::prepareReceiverTarget(qint64 *resumeOut)
     m_partPath = m_filePath + QStringLiteral(".part");
     m_metaPath = m_filePath + QStringLiteral(".meta");
 
+    // relPath 可能含子目录（目录 flatten 传输），落盘前须先建齐父目录。
+    const QString parentDir = QFileInfo(m_filePath).absolutePath();
+    if (!QDir().mkpath(parentDir)) {
+        fail(QStringLiteral("无法创建接收目录：%1").arg(parentDir));
+        return;
+    }
+
     m_file = new QFile(m_partPath, this);
     const QIODevice::OpenMode mode = resume ? (QIODevice::WriteOnly | QIODevice::Append)
                                             : (QIODevice::WriteOnly | QIODevice::Truncate);
