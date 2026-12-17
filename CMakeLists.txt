@@ -216,11 +216,17 @@ add_library(miaolan_core STATIC
     src/ui/fileview/FileListModel.cpp
     src/ui/fileview/FileListModelMeta.cpp
     src/ui/fileview/FileView.cpp
+    src/ui/fileview/FileViewAppearance.cpp
+    src/ui/fileview/FileViewEmptyState.cpp
+    src/ui/fileview/FileViewFade.cpp
     src/ui/fileview/FileViewInteraction.cpp
+    src/ui/fileview/EmptyStateWidget.cpp
     src/ui/fileview/IconGridDelegate.cpp
     src/ui/fileview/IconProvider.cpp
     src/ui/fileview/MetadataVisuals.cpp
+    src/ui/MenuIcons.cpp
     src/ui/mainwindow/MainWindow.cpp
+    src/ui/mainwindow/MainWindowDensity.cpp
     src/ui/mainwindow/FlatMenuBar.cpp
     src/ui/mainwindow/MainWindowTitle.cpp
     src/ui/mainwindow/MainWindowAppearance.cpp
@@ -246,6 +252,7 @@ add_library(miaolan_core STATIC
     src/ui/pane/AddressBarCompletion.cpp
     src/ui/pane/AddressBarHistory.cpp
     src/ui/pane/PaneWidget.cpp
+    src/ui/pane/PaneWidgetAppearance.cpp
     src/ui/pane/PaneWidgetFilter.cpp
     src/ui/pane/PaneWidgetActions.cpp
     src/ui/pane/PaneWidgetTabs.cpp

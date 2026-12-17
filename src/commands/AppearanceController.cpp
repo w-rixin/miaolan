@@ -6,6 +6,8 @@
 #include <QJsonObject>
 #include <QJsonValue>
 
+#include <algorithm>
+
 namespace miaolan {
 namespace commands {
 namespace {
@@ -15,6 +17,10 @@ const char kModeKey[] = "mode";
 const char kCustomKey[] = "custom";
 const char kSessionKey[] = "session";
 const char kRestoreKey[] = "restore";
+const char kViewKey[] = "view";
+const char kDensityKey[] = "density";
+const char kIconSideKey[] = "iconSide";
+const char kNavigateFadeKey[] = "navigateFade";
 
 } // namespace
 
@@ -50,6 +56,37 @@ void AppearanceController::clearCustomTokens()
     setCustomTokens(domain::ThemeTokens());
 }
 
+void AppearanceController::setDensity(int density)
+{
+    density = qBound(0, density, 2);
+    if (m_density == density) {
+        return;
+    }
+    m_density = density;
+    persistView();
+    emit viewDensityChanged();
+}
+
+void AppearanceController::setIconSide(int side)
+{
+    side = side <= 0 ? 0 : qBound(20, side, 128);
+    if (m_iconSide == side) {
+        return;
+    }
+    m_iconSide = side;
+    persistView();
+    emit viewDensityChanged();
+}
+
+void AppearanceController::setNavigateFade(bool enabled)
+{
+    if (m_navigateFade == enabled) {
+        return;
+    }
+    m_navigateFade = enabled;
+    persistView();
+}
+
 void AppearanceController::setRestoreSession(bool enabled)
 {
     if (m_restoreSession == enabled) {
@@ -81,6 +118,17 @@ void AppearanceController::load()
         m_restoreSession =
             sessionValue.toObject().value(QString::fromLatin1(kRestoreKey)).toBool(true);
     }
+    const QJsonValue viewValue = m_settings->value(QString::fromLatin1(kViewKey));
+    if (viewValue.isObject()) {
+        const QJsonObject view = viewValue.toObject();
+        const int density = view.value(QString::fromLatin1(kDensityKey)).toInt(1);
+        m_density = qBound(0, density, 2);
+        m_iconSide = view.value(QString::fromLatin1(kIconSideKey)).toInt(0);
+        if (m_iconSide > 0) {
+            m_iconSide = qBound(20, m_iconSide, 128);
+        }
+        m_navigateFade = view.value(QString::fromLatin1(kNavigateFadeKey)).toBool(true);
+    }
 }
 
 void AppearanceController::persist()
@@ -95,6 +143,22 @@ void AppearanceController::persist()
     QString error;
     if (!m_settings->save(&error)) {
         qWarning().noquote() << QStringLiteral("保存外观设置失败：%1").arg(error);
+    }
+}
+
+void AppearanceController::persistView()
+{
+    if (!m_settings) {
+        return;
+    }
+    QJsonObject object;
+    object.insert(QString::fromLatin1(kDensityKey), m_density);
+    object.insert(QString::fromLatin1(kIconSideKey), m_iconSide);
+    object.insert(QString::fromLatin1(kNavigateFadeKey), m_navigateFade);
+    m_settings->setValue(QString::fromLatin1(kViewKey), object);
+    QString error;
+    if (!m_settings->save(&error)) {
+        qWarning().noquote() << QStringLiteral("保存视图设置失败：%1").arg(error);
     }
 }
 

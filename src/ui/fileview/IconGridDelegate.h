@@ -15,8 +15,12 @@ class IconGridDelegate : public QStyledItemDelegate
 public:
     explicit IconGridDelegate(QObject *parent = nullptr);
 
-    // 图标网格单元的固定尺寸（与 FileView 的 gridSize 保持一致）。
-    static QSize cellSize();
+    // 默认图标网格单元尺寸（标准档位）。
+    static QSize defaultCellSize();
+    // 根据大图标边长计算网格单元尺寸（与 FileView 的 gridSize 保持一致）。
+    static QSize cellSizeForIconSide(int side);
+    // 设置当前单元尺寸；由 FileView 在应用密度/滚轮缩放时调用。
+    void setCellSize(const QSize &size);
 
     void paint(QPainter *painter, const QStyleOptionViewItem &option,
                const QModelIndex &index) const override;
@@ -25,6 +29,9 @@ public:
     void setEditorData(QWidget *editor, const QModelIndex &index) const override;
     void updateEditorGeometry(QWidget *editor, const QStyleOptionViewItem &option,
                               const QModelIndex &index) const override;
+
+private:
+    QSize m_cellSize;
 };
 
 } // namespace ui

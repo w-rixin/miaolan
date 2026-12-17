@@ -16,5 +16,37 @@ enum class Column { Name = 0, Size = 1, Type = 2, Modified = 3 };
 // 详细信息视图的列数（Name/Size/Type/Modified）。
 constexpr int kColumnCount = 4;
 
+// 行高/图标密度档位：0 紧凑、1 标准、2 宽松。
+constexpr int kDensityCompact = 0;
+constexpr int kDensityNormal = 1;
+constexpr int kDensityRelaxed = 2;
+
+inline int rowHeightForDensity(int density)
+{
+    switch (density) {
+    case kDensityCompact:
+        return 20;
+    case kDensityRelaxed:
+        return 32;
+    default:
+        return 24;
+    }
+}
+
+inline int iconSideForDensity(int density)
+{
+    switch (density) {
+    case kDensityCompact:
+        return 36;
+    case kDensityRelaxed:
+        return 64;
+    default:
+        return 48;
+    }
+}
+
+constexpr int kIconSideMin = 20;
+constexpr int kIconSideMax = 128;
+
 } // namespace domain
 } // namespace miaolan

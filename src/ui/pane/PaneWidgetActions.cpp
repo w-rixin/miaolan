@@ -5,10 +5,12 @@
 #include "commands/PaneController.h"
 #include "commands/WorkspaceController.h"
 #include "domain/FileEntry.h"
+#include "ui/MenuIcons.h"
 #include "ui/dialogs/MetadataDialog.h"
 #include "ui/fileview/FileView.h"
 
 #include <QAction>
+#include <QIcon>
 #include <QMenu>
 #include <QMessageBox>
 #include <QSet>
@@ -70,12 +72,14 @@ void PaneWidget::onContextMenuRequested(const QPoint &globalPos, int entryIndex)
         "QMenu { padding: 2px; } QMenu::item { padding: 3px 20px 3px 8px; }"));
     auto add = [this, &menu](const QString &id, const QString &text) {
         QAction *action = menu.addAction(text);
+        action->setIcon(MenuIcons::forCommand(id));
         connect(action, &QAction::triggered, this,
                 [this, id]() { m_workspace->executeCommand(id); });
         return action;
     };
     auto addTo = [this](QMenu *target, const QString &id, const QString &text) {
         QAction *action = target->addAction(text);
+        action->setIcon(MenuIcons::forCommand(id));
         connect(action, &QAction::triggered, this,
                 [this, id]() { m_workspace->executeCommand(id); });
         return action;
@@ -142,7 +146,8 @@ void PaneWidget::onContextMenuRequested(const QPoint &globalPos, int entryIndex)
         const QString terminalDir = onlyDirs ? selected.first()
                                              : (ctrl ? ctrl->currentTab().path : QString());
         QAction *terminalAction =
-            menu.addAction(onlyDirs ? tr("在终端中打开") : tr("在所在文件夹打开终端"));
+            menu.addAction(MenuIcons::forCommand(QStringLiteral("tools.open_terminal")),
+                           onlyDirs ? tr("在终端中打开") : tr("在所在文件夹打开终端"));
         connect(terminalAction, &QAction::triggered, this,
                 [openTerminalAt, terminalDir]() { openTerminalAt(terminalDir); });
         menu.addSeparator();
@@ -174,7 +179,8 @@ void PaneWidget::onContextMenuRequested(const QPoint &globalPos, int entryIndex)
                 && m_workspace->fileActions()->inspect(selected.first()).isDir)) {
             checksumItem->setEnabled(false);
         }
-        QAction *metadataAction = menu.addAction(tr("标注与外观…"));
+        QAction *metadataAction = menu.addAction(
+            MenuIcons::forCommand(QStringLiteral("file.properties")), tr("标注与外观…"));
         connect(metadataAction, &QAction::triggered, this, &PaneWidget::openMetadataDialog);
     } else {
         // 空白区域菜单：新建、粘贴、撤销与选择类操作。

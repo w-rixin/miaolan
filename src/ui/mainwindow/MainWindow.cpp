@@ -167,6 +167,7 @@ void MainWindow::buildMenus()
     viewMenu->addAction(m_restoreSessionAction);
     viewMenu->addAction(bindCheckableCommand(QStringLiteral("view.link_browse")));
     registerAppearanceMenu(viewMenu);
+    registerDensityMenu(viewMenu);
     registerLayoutMenu(viewMenu);
 
     QMenu *searchMenu = m_menuBar->addMenu(tr("查找(&S)"));

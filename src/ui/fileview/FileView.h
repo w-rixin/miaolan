@@ -10,7 +10,11 @@
 
 class QAbstractItemView;
 class QEvent;
+class QGraphicsOpacityEffect;
 class QListView;
+class QPropertyAnimation;
+class QWidget;
+class QResizeEvent;
 class QMimeData;
 class QStackedWidget;
 class QTableView;
@@ -20,6 +24,8 @@ namespace commands {
 class MetadataController;
 }
 namespace ui {
+class EmptyStateWidget;
+class IconGridDelegate;
 
 // 文件视图容器：详细信息（QTableView，支持组头/列配置/排序点击）与大图标（QListView）两页共用同一模型。
 // 选择同步（文件名集合）、右键菜单与拖放由独立交互文件处理。
@@ -35,6 +41,10 @@ public:
     QListView *iconsView() const { return m_icons; }
 
     void setViewMode(domain::ViewMode mode);
+    // 应用行高（详情视图）与大图标边长；iconSide<=0 时按当前密度取默认。
+    void applyViewAppearance(int rowHeight, int iconSide);
+    // 设置目录切换淡入开关。
+    void setNavigateFade(bool enabled);
     void setSortState(domain::SortField field, domain::SortOrder order);
     void applyColumnLayout(const QVector<int> &widths, const QVector<int> &hiddenColumns);
     int selectedEntryCount() const;
@@ -58,14 +68,18 @@ signals:
     // 鼠标侧键（后退/前进按钮）。
     void backRequested();
     void forwardRequested();
+    // Ctrl+滚轮调整大图标大小：delta>0 放大，<0 缩小。
+    void iconSizeWheeled(int delta);
     void selectionChanged();
     void contextMenuRequested(const QPoint &globalPos, int entryIndex);
     void filesDropped(const QStringList &paths, const QString &targetDir, bool copy);
 
 protected:
     bool eventFilter(QObject *watched, QEvent *event) override;
+    void resizeEvent(QResizeEvent *event) override;
 
 private slots:
+    void onModelReset();
     void onDetailsDoubleClicked(const QModelIndex &index);
     void onIconsDoubleClicked(const QModelIndex &index);
     void onHeaderClicked(int section);
@@ -75,6 +89,9 @@ private slots:
 
 private:
     static bool isSortableColumn(int column);
+    void setupEmptyState();
+    void setupFade();
+    void playNavigateFade();
     void emitActivated(const QModelIndex &index);
     QAbstractItemView *activeView() const;
     void handleContextMenu(QAbstractItemView *view, const QPoint &position);
@@ -85,6 +102,12 @@ private:
     QStackedWidget *m_stack = nullptr;
     QTableView *m_details = nullptr;
     QListView *m_icons = nullptr;
+    IconGridDelegate *m_iconDelegate = nullptr;
+    EmptyStateWidget *m_emptyState = nullptr;
+    QWidget *m_fadeOverlay = nullptr;
+    QGraphicsOpacityEffect *m_fadeEffect = nullptr;
+    QPropertyAnimation *m_fadeAnimation = nullptr;
+    bool m_navigateFade = true;
     QVector<int> m_hiddenColumns;
     bool m_applyingColumns = false;
     bool m_syncingSelection = false;

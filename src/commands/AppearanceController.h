@@ -23,6 +23,16 @@ public:
     domain::ThemeMode mode() const { return m_mode; }
     domain::ThemeTokens customTokens() const { return m_custom; }
 
+    // 文件视图密度档位（0 紧凑 / 1 标准 / 2 宽松）。
+    int density() const { return m_density; }
+    void setDensity(int density);
+    // 大图标边长（像素，0 表示跟随密度档位默认值）；Ctrl+滚轮调整后持久化。
+    int iconSide() const { return m_iconSide; }
+    void setIconSide(int side);
+    // 目录切换淡入过渡（低配机器可关闭），默认开启。
+    bool navigateFade() const { return m_navigateFade; }
+    void setNavigateFade(bool enabled);
+
     // 启动时是否恢复上次会话（标签/路径/布局），默认开启。
     bool restoreSession() const { return m_restoreSession; }
     void setRestoreSession(bool enabled);
@@ -35,16 +45,21 @@ public:
 
 signals:
     void themeChanged();
+    void viewDensityChanged();
 
 private:
     void load();
     void persist();
+    void persistView();
     void persistRestoreSession();
 
     services::SettingsStore *m_settings = nullptr;
     domain::ThemeMode m_mode = domain::ThemeMode::System;
     domain::ThemeTokens m_custom;
     bool m_restoreSession = true;
+    int m_density = 1;
+    int m_iconSide = 0;
+    bool m_navigateFade = true;
 };
 
 } // namespace commands

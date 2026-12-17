@@ -42,6 +42,10 @@ public:
     bool isActive() const { return m_active; }
     void setPreviewVisible(bool visible);
     void openMetadataDialog();
+    // 应用视图密度：rowHeight 详情行高，iconSide 大图标边长（<=0 取档位默认）。
+    void applyViewAppearance(int rowHeight, int iconSide);
+    void setNavigateFade(bool enabled);
+    FileView *fileView() const { return m_fileView; }
 
     // 远程面板操作（主窗口命令与右键菜单共用）：打开/下载、上传、新建/重命名/删除、粘贴上传。
     void openRemoteSelection();

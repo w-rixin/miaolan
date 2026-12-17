@@ -17,6 +17,7 @@
 #include <QStackedWidget>
 #include <QTableView>
 #include <QUrl>
+#include <QWheelEvent>
 
 #include <algorithm>
 
@@ -97,6 +98,9 @@ void FileView::onViewSelectionChanged()
 
 void FileView::setDirectoryPath(const QString &dir)
 {
+    if (m_model->directoryPath() != dir) {
+        playNavigateFade();
+    }
     m_model->setDirectoryPath(dir);
 }
 
@@ -190,6 +194,14 @@ bool FileView::eventFilter(QObject *watched, QEvent *event)
         return QWidget::eventFilter(watched, event);
     }
 
+    if (event->type() == QEvent::Wheel) {
+        const auto *wheel = static_cast<QWheelEvent *>(event);
+        if (wheel && (wheel->modifiers() & Qt::ControlModifier)
+            && m_stack->currentIndex() == 1) {
+            emit iconSizeWheeled(wheel->angleDelta().y() > 0 ? 1 : -1);
+            return true;
+        }
+    }
     if (event->type() == QEvent::MouseButtonPress) {
         const auto *mouseEvent = static_cast<QMouseEvent *>(event);
         if (mouseEvent && mouseEvent->button() == Qt::BackButton) {

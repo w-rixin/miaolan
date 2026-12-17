@@ -65,20 +65,31 @@ int textTopFor(const QRect &iconRect)
 } // namespace
 
 IconGridDelegate::IconGridDelegate(QObject *parent)
-    : QStyledItemDelegate(parent)
+    : QStyledItemDelegate(parent), m_cellSize(defaultCellSize())
 {
 }
 
-QSize IconGridDelegate::cellSize()
+QSize IconGridDelegate::defaultCellSize()
 {
-    return QSize(104, 100);
+    return cellSizeForIconSide(48);
+}
+
+QSize IconGridDelegate::cellSizeForIconSide(int side)
+{
+    // 单元宽度随图标边长线性增长，但保证至少能容纳两行文件名。
+    return QSize(qMax(72, side + 56), qMax(80, side + 52));
+}
+
+void IconGridDelegate::setCellSize(const QSize &size)
+{
+    m_cellSize = size;
 }
 
 QSize IconGridDelegate::sizeHint(const QStyleOptionViewItem &option, const QModelIndex &index) const
 {
     Q_UNUSED(option);
     Q_UNUSED(index);
-    return cellSize();
+    return m_cellSize;
 }
 
 void IconGridDelegate::paint(QPainter *painter, const QStyleOptionViewItem &option,

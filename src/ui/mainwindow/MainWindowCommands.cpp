@@ -111,6 +111,9 @@ void MainWindow::connectSignals()
     m_searchEscape = new QShortcut(QKeySequence(Qt::Key_Escape), this);
     m_searchEscape->setEnabled(false);
     connect(m_searchEscape, &QShortcut::activated, this, &MainWindow::leaveSearchPage);
+
+    connectDensitySignals();
+    applyViewDensity();
 }
 
 void MainWindow::registerSessionCommand()

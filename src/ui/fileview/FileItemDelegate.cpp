@@ -3,12 +3,44 @@
 #include "ui/fileview/FileListModel.h"
 #include "ui/fileview/RenameEditor.h"
 
+#include <QApplication>
+#include <QBrush>
+#include <QColor>
 #include <QFontMetrics>
 #include <QLineEdit>
 #include <QPainter>
+#include <QPalette>
+#include <QStyle>
+#include <QStyleOptionViewItem>
 
 namespace miaolan {
 namespace ui {
+
+namespace {
+
+constexpr int kRowCornerRadius = 4;
+
+// 绘制条目行的圆角背景：斑马纹为整行交替底色，悬停为半透明高亮，选中为高亮底。
+// 内容（图标/文字/颜色标签）仍由基类绘制，这里只处理背景形状。
+QColor rowBackground(const QStyleOptionViewItem &opt, const QPalette &palette)
+{
+    const bool selected = (opt.state & QStyle::State_Selected) != 0;
+    const bool hovered = (opt.state & QStyle::State_MouseOver) != 0;
+    if (selected) {
+        return palette.color(QPalette::Highlight);
+    }
+    if (hovered) {
+        QColor fill = palette.color(QPalette::Highlight);
+        fill.setAlpha(48);
+        return fill;
+    }
+    if (opt.features & QStyleOptionViewItem::Alternate) {
+        return palette.color(QPalette::AlternateBase);
+    }
+    return QColor();
+}
+
+} // namespace
 
 FileItemDelegate::FileItemDelegate(QObject *parent)
     : QStyledItemDelegate(parent)
@@ -19,7 +51,35 @@ void FileItemDelegate::paint(QPainter *painter, const QStyleOptionViewItem &opti
                              const QModelIndex &index) const
 {
     if (!index.data(FileListModel::GroupRowRole).toBool()) {
-        QStyledItemDelegate::paint(painter, option, index);
+        QStyleOptionViewItem opt = option;
+        initStyleOption(&opt, index);
+
+        const bool selected = (opt.state & QStyle::State_Selected) != 0;
+        const QColor background = rowBackground(opt, opt.palette);
+
+        // 先把调色板背景色与选中态置空，交给本函数绘制圆角底；基类只画图标与文字。
+        QPalette contentPalette = opt.palette;
+        contentPalette.setColor(QPalette::Base, QColor(0, 0, 0, 0));
+        contentPalette.setColor(QPalette::AlternateBase, QColor(0, 0, 0, 0));
+        if (selected) {
+            contentPalette.setColor(QPalette::Text, opt.palette.color(QPalette::HighlightedText));
+        }
+        opt.palette = contentPalette;
+        opt.state &= ~QStyle::State_Selected;
+        // 交出 hover 背景绘制权，避免系统半透明底与本委托圆角底叠加。
+        opt.state &= ~QStyle::State_MouseOver;
+
+        painter->save();
+        if (background.isValid()) {
+            painter->setRenderHint(QPainter::Antialiasing, true);
+            painter->setPen(Qt::NoPen);
+            painter->setBrush(QBrush(background));
+            painter->drawRoundedRect(opt.rect.adjusted(1, 1, -1, -1), kRowCornerRadius,
+                                     kRowCornerRadius);
+        }
+        painter->restore();
+
+        QStyledItemDelegate::paint(painter, opt, index);
         return;
     }
 

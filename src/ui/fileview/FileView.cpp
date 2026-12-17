@@ -49,6 +49,7 @@ FileView::FileView(QWidget *parent)
     m_details->setDragDropMode(QAbstractItemView::DragDrop);
     m_details->setDefaultDropAction(Qt::CopyAction);
     m_details->setContextMenuPolicy(Qt::CustomContextMenu);
+    m_details->viewport()->setAttribute(Qt::WA_Hover, true);
     m_details->viewport()->setAcceptDrops(true);
     m_details->viewport()->installEventFilter(this);
     connect(m_details, &QWidget::customContextMenuRequested, this,
@@ -62,8 +63,10 @@ FileView::FileView(QWidget *parent)
     m_icons->setViewMode(QListView::IconMode);
     m_icons->setIconSize(QSize(48, 48));
     // 大图标固定网格 + 自绘委托（最多两行居中文件名），不再依赖 QListView 图标模式的默认文字排版。
-    m_icons->setGridSize(IconGridDelegate::cellSize());
-    m_icons->setItemDelegate(new IconGridDelegate(m_icons));
+    m_icons->setGridSize(IconGridDelegate::defaultCellSize());
+    m_iconDelegate = new IconGridDelegate(m_icons);
+    m_icons->setItemDelegate(m_iconDelegate);
+    setupFade();
     m_icons->setResizeMode(QListView::Adjust);
     m_icons->setMovement(QListView::Static);
     m_icons->setUniformItemSizes(true);
@@ -86,6 +89,7 @@ FileView::FileView(QWidget *parent)
     m_stack = new QStackedWidget(this);
     m_stack->addWidget(m_details);
     m_stack->addWidget(m_icons);
+    setupEmptyState();
 
     auto *layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
