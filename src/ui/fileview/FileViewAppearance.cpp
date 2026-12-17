@@ -28,7 +28,7 @@ void FileView::applyViewAppearance(int rowHeight, int iconSide)
     if (m_iconDelegate) {
         m_iconDelegate->setCellSize(cell);
     }
-    m_icons->scheduleDelayedItemsLayout();
+    // setGridSize/setIconSize 已使视图重新布局；此处无需手动触发受保护的布局刷新。
 }
 
 } // namespace ui

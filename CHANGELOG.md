@@ -1,5 +1,9 @@
 # 变更记录
 
+## 2.6.5 — 2026-12-17
+
+- 修复 2.6.3 两处编译错误：`FileViewAppearance.cpp` 误用受保护的 `scheduleDelayedItemsLayout()`（改为依赖 setGridSize 自动布局）；`FileViewFade.cpp` 中 `QPropertyAnimation` 属性名用 `QStringLiteral` 无法匹配 `QByteArray`（改用 `QByteArrayLiteral`）
+
 ## 2.6.3 — 2026-12-17
 
 - C 批界面优化（5 项）

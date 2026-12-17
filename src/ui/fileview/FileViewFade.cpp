@@ -1,6 +1,7 @@
 #include "ui/fileview/FileView.h"
 
 #include <QApplication>
+#include <QByteArray>
 #include <QColor>
 #include <QGraphicsEffect>
 #include <QGraphicsOpacityEffect>
@@ -22,7 +23,7 @@ void FileView::setupFade()
     m_fadeOverlay->setGraphicsEffect(m_fadeEffect);
     m_fadeOverlay->setVisible(false);
 
-    m_fadeAnimation = new QPropertyAnimation(m_fadeEffect, QStringLiteral("opacity"), this);
+    m_fadeAnimation = new QPropertyAnimation(m_fadeEffect, QByteArrayLiteral("opacity"), this);
     m_fadeAnimation->setDuration(140);
     m_fadeAnimation->setStartValue(0.45);
     m_fadeAnimation->setEndValue(0.0);
