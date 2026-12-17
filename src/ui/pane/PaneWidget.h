@@ -8,6 +8,8 @@
 #include <QStringList>
 #include <QWidget>
 
+class QBoxLayout;
+class QButtonGroup;
 class QComboBox;
 class QLabel;
 class QLineEdit;
@@ -88,7 +90,7 @@ private:
     void connectSignals();
     void connectMillerSignals();
     void connectExtraSignals(commands::PaneController *ctrl);
-    void setupLanButton(class QBoxLayout *statusRow, class QButtonGroup *modeGroup);
+    void setupLanButton(QBoxLayout *statusRow, QButtonGroup *modeGroup);
     void showTabContextMenu(const QPoint &pos);
     void syncSelectionFromController();
     void schedulePreviewUpdate();

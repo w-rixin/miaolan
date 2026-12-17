@@ -1,5 +1,9 @@
 # 变更记录
 
+## 2.8.2 — 2026-12-17
+
+- 修复 2.8.1 编译错误：PaneWidget.h 的 setupLanButton 用内联 `class QButtonGroup` 前向声明，被误解析进 `miaolan::ui` 命名空间，与全局 `QButtonGroup` 冲突；改为在全局命名空间前置声明并去掉参数内联 class。
+
 ## 2.8.1 — 2026-12-17
 
 - 修复 2.8.0 编译错误：LanPane.cpp 实例化 QLabel 但未显式 include（Qt 5.12 静态编译要求每个 cpp 自含所用类型），补 `<QLabel>`。
