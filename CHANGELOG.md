@@ -1,5 +1,9 @@
 # 变更记录
 
+## 2.5.7 — 2026-12-17
+
+- 修复 2.5.6 编译错误：QuickSearchController.cpp 调用 `splitSearchNeedles`/`normalizeQuery` 未加 `services::` 命名空间限定
+
 ## 2.5.6 — 2026-12-17
 
 - 三项交互与预览改进

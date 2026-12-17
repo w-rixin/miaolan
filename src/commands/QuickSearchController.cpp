@@ -277,7 +277,7 @@ void QuickSearchController::previewPath(const QString &path)
     }
     if (m_previewController) {
         // 把当前检索词传给预览，文本预览据此高亮命中的关键字。
-        const QStringList terms = splitSearchNeedles(normalizeQuery(m_query));
+        const QStringList terms = services::splitSearchNeedles(services::normalizeQuery(m_query));
         m_previewController->requestPreview(path, terms);
     }
 }
