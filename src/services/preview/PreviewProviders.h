@@ -10,6 +10,9 @@ namespace services {
 namespace preview {
 
 domain::PreviewData makeTextPreview(const QString &path);
+// CSV/TSV 表格文本预览（按分隔符对齐为等宽列）；Markdown 去标记后的正文预览。
+domain::PreviewData makeCsvPreview(const QString &path, bool tabSeparated);
+domain::PreviewData makeMarkdownPreview(const QString &path);
 domain::PreviewData makeImagePreview(const QString &path);
 domain::PreviewData makeDocumentPreview(const QString &path, const QString &suffix);
 domain::PreviewData makePdfPreview(const QString &path);

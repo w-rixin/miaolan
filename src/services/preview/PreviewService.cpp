@@ -77,6 +77,12 @@ domain::PreviewData PreviewService::buildPreview(const QString &path)
     if (ArchiveReader::isArchiveFileName(info.fileName())) {
         return preview::makeArchivePreview(path);
     }
+    if (suffix == QStringLiteral("csv") || suffix == QStringLiteral("tsv")) {
+        return preview::makeCsvPreview(path, suffix == QStringLiteral("tsv"));
+    }
+    if (suffix == QStringLiteral("md") || suffix == QStringLiteral("markdown")) {
+        return preview::makeMarkdownPreview(path);
+    }
     return preview::makeTextPreview(path);
 }
 

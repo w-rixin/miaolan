@@ -189,6 +189,7 @@ private slots:
     void extractCancelAndTraversal();
     void previewInsideArchive();
     void compressAndTemplates();
+    void enhancedTextPreview();
 
 private:
     QString m_root;
@@ -528,6 +529,27 @@ void TestArchive::compressAndTemplates()
     QVERIFY2(ArchiveWriter::compress(QStringList{srcDir}, encZip, encOpts, nullptr, nullptr, &error),
              qPrintable(error));
     QVERIFY(QFile::exists(encZip));
+}
+
+void TestArchive::enhancedTextPreview()
+{
+    // CSV：按分隔符对齐为等宽列，保留表头与行列信息。
+    const QString csvPath = m_root + QStringLiteral("/data.csv");
+    QVERIFY(writeBytes(csvPath, QByteArray("name,age\n张三,30\n李四,7\n")));
+    const PreviewData csv = PreviewService::buildPreview(csvPath);
+    QCOMPARE(static_cast<int>(csv.kind), static_cast<int>(PreviewKind::Text));
+    QVERIFY(csv.text.contains(QStringLiteral("张三")));
+    QVERIFY(csv.text.contains(QStringLiteral("age")));
+    QVERIFY(csv.message.contains(QStringLiteral("3 行")));
+
+    // Markdown：去除标题/粗体/列表标记，保留正文文字。
+    const QString mdPath = m_root + QStringLiteral("/note.md");
+    QVERIFY(writeBytes(mdPath, QByteArray("# 标题\n\n- 项目 **粗体**\n")));
+    const PreviewData md = PreviewService::buildPreview(mdPath);
+    QCOMPARE(static_cast<int>(md.kind), static_cast<int>(PreviewKind::Text));
+    QVERIFY(md.text.contains(QStringLiteral("标题")));
+    QVERIFY(md.text.contains(QStringLiteral("粗体")));
+    QVERIFY(!md.text.contains(QStringLiteral("**")));
 }
 
 QTEST_GUILESS_MAIN(TestArchive)

@@ -267,6 +267,91 @@ domain::PreviewData makeDocumentPreview(const QString &path, const QString &suff
     return unsupported(title, QStringLiteral("不支持的文档类型"));
 }
 
+domain::PreviewData makeCsvPreview(const QString &path, bool tabSeparated)
+{
+    const QString title = path::displayName(path);
+    QByteArray data;
+    if (!readFileLimited(path, kTextReadLimit, &data)) {
+        return unsupported(title, QStringLiteral("无法读取 CSV 文件或文件过大"));
+    }
+    const QString text = infra::decodeTextBytes(data);
+    const QChar separator = tabSeparated ? QLatin1Char('\t') : QLatin1Char(',');
+    QStringList lines = text.split(QLatin1Char('\n'), QString::KeepEmptyParts);
+    while (!lines.isEmpty() && lines.last().trimmed().isEmpty()) {
+        lines.removeLast();
+    }
+    QList<QStringList> rows;
+    QList<int> widths;
+    for (const QString &rawLine : lines) {
+        const QString line = rawLine.endsWith(QLatin1Char('\r')) ? rawLine.chopped(1) : rawLine;
+        const QStringList cells = line.split(separator, QString::KeepEmptyParts);
+        for (int i = 0; i < cells.size(); ++i) {
+            while (widths.size() <= i) {
+                widths.append(0);
+            }
+            widths[i] = qMax(widths[i], cells.at(i).size());
+        }
+        rows.append(cells);
+    }
+    const int columnCount = widths.size();
+    if (columnCount == 0 || rows.isEmpty()) {
+        return unsupported(title, QStringLiteral("CSV 文件为空"));
+    }
+    QString rendered;
+    for (const QStringList &row : rows) {
+        QString line;
+        for (int i = 0; i < row.size(); ++i) {
+            if (i > 0) {
+                line += QStringLiteral("  ");
+            }
+            line += row.at(i).leftJustified(widths.value(i, 0));
+        }
+        rendered += line + QLatin1Char('\n');
+    }
+    domain::PreviewData result;
+    result.kind = domain::PreviewKind::Text;
+    result.title = title;
+    result.text = truncateText(rendered);
+    result.message = QStringLiteral("共 %1 行 · %2 列").arg(rows.size()).arg(columnCount);
+    return result;
+}
+
+domain::PreviewData makeMarkdownPreview(const QString &path)
+{
+    const QString title = path::displayName(path);
+    QByteArray data;
+    if (!readFileLimited(path, kTextReadLimit, &data)) {
+        return unsupported(title, QStringLiteral("无法读取 Markdown 文件或文件过大"));
+    }
+    const QString text = infra::decodeTextBytes(data);
+    static const QRegularExpression heading(QStringLiteral("^\\s{0,3}#{1,6}\\s*"));
+    static const QRegularExpression listMark(QStringLiteral("^\\s*([-*+]|>)\\s+"));
+    static const QRegularExpression fences(QStringLiteral("^\\s*(```|~~~)"));
+    QString rendered;
+    const QStringList lines = text.split(QLatin1Char('\n'), QString::KeepEmptyParts);
+    for (QString line : lines) {
+        if (line.endsWith(QLatin1Char('\r'))) {
+            line.chop(1);
+        }
+        if (fences.match(line).hasMatch()) {
+            continue; // 跳过代码块围栏标记
+        }
+        line.replace(QStringLiteral("**"), QString());
+        line.replace(QStringLiteral("__"), QString());
+        line.replace(QRegularExpression(QStringLiteral("`([^`]+)`")), QStringLiteral("\\1"));
+        line.replace(QRegularExpression(QStringLiteral("\\[([^]]+)\\]\\([^)]*\\)")),
+                     QStringLiteral("\\1"));
+        line.remove(heading);
+        line.remove(listMark);
+        rendered += line + QLatin1Char('\n');
+    }
+    domain::PreviewData result;
+    result.kind = domain::PreviewKind::Text;
+    result.title = title;
+    result.text = truncateText(rendered);
+    return result;
+}
+
 } // namespace preview
 } // namespace services
 } // namespace miaolan

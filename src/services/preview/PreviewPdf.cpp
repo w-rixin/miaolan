@@ -18,6 +18,7 @@ namespace preview {
 namespace {
 
 constexpr int kPreviewCharLimit = 64 * 1024;
+constexpr int kMaxRenderPages = 5; // 单次最多渲染的 PDF 页数
 
 domain::PreviewData unsupportedPdf(const QString &title, const QString &message)
 {
@@ -75,60 +76,92 @@ int pdfPageCount(const QString &path)
 domain::PreviewData makePdfPreview(const QString &path)
 {
     const QString title = path::displayName(path);
-    // 优先渲染首页为图片预览：依次尝试 pdftoppm（poppler）、mutool（mupdf）、gs（ghostscript）。
+    const int documentPages = pdfPageCount(path);
+    const int renderLimit = documentPages > 0 ? qMin(documentPages, kMaxRenderPages)
+                                              : kMaxRenderPages;
+    // 优先渲染前若干页为图片预览：依次尝试 pdftoppm（poppler）、mutool（mupdf）、gs（ghostscript）。
     QTemporaryDir temp(QDir::tempPath() + QStringLiteral("/miaolan_pdf_XXXXXX"));
     if (temp.isValid()) {
-        struct Attempt {
+        struct ToolAttempt {
             QString program;
-            QStringList arguments;
-            QString outputPath;
+            QList<QStringList> pageArgs;
+            QList<QString> outFiles;
         };
-        QList<Attempt> attempts;
+        QList<ToolAttempt> attempts;
         const QString pdftoppm = QStandardPaths::findExecutable(QStringLiteral("pdftoppm"));
         const QString mutool = QStandardPaths::findExecutable(QStringLiteral("mutool"));
         const QString gs = QStandardPaths::findExecutable(QStringLiteral("gs"));
         if (!pdftoppm.isEmpty()) {
-            attempts.append({pdftoppm,
-                             {QStringLiteral("-png"), QStringLiteral("-f"), QStringLiteral("1"),
-                              QStringLiteral("-l"), QStringLiteral("1"), QStringLiteral("-r"),
-                              QStringLiteral("110"), QStringLiteral("-singlefile"), path,
-                              temp.path() + QStringLiteral("/poppler")},
-                             temp.path() + QStringLiteral("/poppler.png")});
+            ToolAttempt attempt;
+            attempt.program = pdftoppm;
+            for (int page = 1; page <= renderLimit; ++page) {
+                const QString out = temp.path() + QStringLiteral("/poppler_%1").arg(page);
+                attempt.pageArgs.append(
+                    {QStringLiteral("-png"), QStringLiteral("-f"), QString::number(page),
+                     QStringLiteral("-l"), QString::number(page), QStringLiteral("-r"),
+                     QStringLiteral("110"), QStringLiteral("-singlefile"), path, out});
+                attempt.outFiles.append(out + QStringLiteral(".png"));
+            }
+            attempts.append(attempt);
         }
         if (!mutool.isEmpty()) {
-            const QString out = temp.path() + QStringLiteral("/mutool.png");
-            attempts.append({mutool,
-                             {QStringLiteral("draw"), QStringLiteral("-r"), QStringLiteral("110"),
-                              QStringLiteral("-o"), out, path, QStringLiteral("1")},
-                             out});
+            ToolAttempt attempt;
+            attempt.program = mutool;
+            for (int page = 1; page <= renderLimit; ++page) {
+                const QString out = temp.path() + QStringLiteral("/mutool_%1.png").arg(page);
+                attempt.pageArgs.append(
+                    {QStringLiteral("draw"), QStringLiteral("-r"), QStringLiteral("110"),
+                     QStringLiteral("-o"), out, path, QString::number(page)});
+                attempt.outFiles.append(out);
+            }
+            attempts.append(attempt);
         }
         if (!gs.isEmpty()) {
-            const QString out = temp.path() + QStringLiteral("/gs.png");
-            attempts.append({gs,
-                             {QStringLiteral("-q"), QStringLiteral("-dNOPAUSE"),
-                              QStringLiteral("-dBATCH"), QStringLiteral("-dSAFER"),
-                              QStringLiteral("-sDEVICE=png16m"), QStringLiteral("-r110"),
-                              QStringLiteral("-dFirstPage=1"), QStringLiteral("-dLastPage=1"),
-                              QStringLiteral("-sOutputFile=%1").arg(out), path},
-                             out});
-        }
-        for (const Attempt &attempt : attempts) {
-            QString output;
-            QString error;
-            if (!runTool(attempt.program, attempt.arguments, &output, &error, 15000)) {
-                continue;
+            ToolAttempt attempt;
+            attempt.program = gs;
+            for (int page = 1; page <= renderLimit; ++page) {
+                const QString out = temp.path() + QStringLiteral("/gs_%1.png").arg(page);
+                attempt.pageArgs.append(
+                    {QStringLiteral("-q"), QStringLiteral("-dNOPAUSE"),
+                     QStringLiteral("-dBATCH"), QStringLiteral("-dSAFER"),
+                     QStringLiteral("-sDEVICE=png16m"), QStringLiteral("-r110"),
+                     QStringLiteral("-dFirstPage=%1").arg(page),
+                     QStringLiteral("-dLastPage=%1").arg(page),
+                     QStringLiteral("-sOutputFile=%1").arg(out), path});
+                attempt.outFiles.append(out);
             }
-            QImage image;
-            if (!image.load(attempt.outputPath) || image.isNull()) {
+            attempts.append(attempt);
+        }
+        for (const ToolAttempt &attempt : attempts) {
+            QList<QImage> images;
+            bool allOk = true;
+            for (int page = 0; page < attempt.pageArgs.size(); ++page) {
+                QString output;
+                QString error;
+                if (!runTool(attempt.program, attempt.pageArgs.at(page), &output, &error, 15000)) {
+                    allOk = false;
+                    break;
+                }
+                QImage image;
+                if (!image.load(attempt.outFiles.at(page)) || image.isNull()) {
+                    allOk = false;
+                    break;
+                }
+                images.append(image);
+            }
+            if (!allOk || images.isEmpty()) {
                 continue;
             }
             domain::PreviewData data;
             data.kind = domain::PreviewKind::Image;
             data.title = title;
-            data.image = image;
-            const int pages = pdfPageCount(path);
-            if (pages > 1) {
-                data.message = QStringLiteral("仅预览第 1 页（共 %1 页）").arg(pages);
+            data.image = images.first();
+            data.pages = images;
+            data.totalPages = documentPages > 0 ? documentPages : images.size();
+            if (data.totalPages > images.size()) {
+                data.message = QStringLiteral("共 %1 页，已加载前 %2 页预览")
+                                   .arg(data.totalPages)
+                                   .arg(images.size());
             }
             return data;
         }
