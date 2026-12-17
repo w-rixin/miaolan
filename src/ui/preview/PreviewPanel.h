@@ -3,8 +3,11 @@
 #include "domain/PreviewData.h"
 
 #include <QPixmap>
+#include <QPair>
+#include <QVector>
 #include <QWidget>
 
+class QHBoxLayout;
 class QLabel;
 class QPlainTextEdit;
 class QPushButton;
@@ -12,6 +15,7 @@ class QScrollArea;
 class QStackedWidget;
 class QResizeEvent;
 class QTreeWidget;
+class QVBoxLayout;
 class QWheelEvent;
 
 namespace miaolan {
@@ -29,6 +33,10 @@ public:
     void setPreview(const domain::PreviewData &preview);
     void clear();
 
+signals:
+    // 请求渲染下一批 PDF 页（1 起、闭区间）；由宿主转发给预览控制器。
+    void morePagesRequested(int firstPage, int lastPage);
+
 protected:
     void resizeEvent(QResizeEvent *event) override;
     void wheelEvent(QWheelEvent *event) override;
@@ -39,10 +47,18 @@ private slots:
     void zoomIn();
     void zoomOut();
     void zoomFit();
+    void loadMorePages();
+    void prevMatch();
+    void nextMatch();
 
 private:
     void updateImagePixmap();
     void updatePageControls();
+    void buildMoreButton(QHBoxLayout *controls);
+    void updateMoreButton();
+    void buildTextMatchBar(QVBoxLayout *textLayout);
+    void applyTextHighlights();
+    void updateMatchNav();
 
     QLabel *m_titleLabel = nullptr;
     QLabel *m_footerLabel = nullptr;
@@ -60,6 +76,14 @@ private:
     QPushButton *m_zoomInButton = nullptr;
     QPushButton *m_zoomOutButton = nullptr;
     QPushButton *m_zoomFitButton = nullptr;
+    QPushButton *m_moreButton = nullptr;
+    QWidget *m_matchBar = nullptr;
+    QPushButton *m_prevMatchButton = nullptr;
+    QPushButton *m_nextMatchButton = nullptr;
+    QLabel *m_matchLabel = nullptr;
+    QVector<QPair<int, int>> m_matchRanges; // 文本中的 [start, length) 匹配位置
+    int m_activeMatch = -1;
+    bool m_loadingMore = false;
     QPixmap m_sourcePixmap;
     domain::PreviewData m_preview;
     int m_pageIndex = 0;

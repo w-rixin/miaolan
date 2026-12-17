@@ -25,6 +25,8 @@ public:
     static domain::PreviewData buildPreview(const QString &path);
 
     void requestPreview(quint64 requestId, const QString &path);
+    // 追加渲染 PDF 的后续页区间（预览面板按需加载更多页）。
+    void requestPreviewRange(quint64 requestId, const QString &path, int firstPage, int lastPage);
 
 signals:
     void previewReady(quint64 requestId, const miaolan::domain::PreviewData &data);

@@ -4,6 +4,7 @@
 #include "commands/RemoteController.h"
 #include "domain/RemoteModels.h"
 #include "services/preview/PreviewService.h"
+#include "services/search/SearchFilter.h"
 #include "services/search/SearchService.h"
 #include "services/settings/SettingsStore.h"
 
@@ -275,7 +276,16 @@ void QuickSearchController::previewPath(const QString &path)
         return;
     }
     if (m_previewController) {
-        m_previewController->requestPreview(path);
+        // 把当前检索词传给预览，文本预览据此高亮命中的关键字。
+        const QStringList terms = splitSearchNeedles(normalizeQuery(m_query));
+        m_previewController->requestPreview(path, terms);
+    }
+}
+
+void QuickSearchController::previewMorePages(int firstPage, int lastPage)
+{
+    if (m_previewController) {
+        m_previewController->requestPreviewRange(firstPage, lastPage);
     }
 }
 

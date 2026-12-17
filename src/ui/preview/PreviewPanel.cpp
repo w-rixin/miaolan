@@ -82,13 +82,20 @@ PreviewPanel::PreviewPanel(QWidget *parent) : QWidget(parent)
     controls->addWidget(m_zoomOutButton);
     controls->addWidget(m_zoomInButton);
     controls->addWidget(m_zoomFitButton);
+    buildMoreButton(controls);
     imageLayout->addWidget(m_imageControls);
     m_stack->addWidget(m_imagePage);
 
-    m_textEdit = new QPlainTextEdit(this);
+    auto *textPage = new QWidget(this);
+    auto *textLayout = new QVBoxLayout(textPage);
+    textLayout->setContentsMargins(0, 0, 0, 0);
+    textLayout->setSpacing(2);
+    buildTextMatchBar(textLayout);
+    m_textEdit = new QPlainTextEdit(textPage);
     m_textEdit->setReadOnly(true);
     m_textEdit->setLineWrapMode(QPlainTextEdit::WidgetWidth);
-    m_stack->addWidget(m_textEdit);
+    textLayout->addWidget(m_textEdit, 1);
+    m_stack->addWidget(textPage);
 
     m_filesTree = new QTreeWidget(this);
     m_filesTree->setRootIsDecorated(false);
@@ -116,9 +123,35 @@ PreviewPanel::PreviewPanel(QWidget *parent) : QWidget(parent)
 
 void PreviewPanel::setPreview(const domain::PreviewData &preview)
 {
+    if (preview.appendPages && preview.kind == domain::PreviewKind::Text
+        && m_preview.kind == domain::PreviewKind::Text) {
+        m_preview.text.append(preview.text);
+        m_preview.totalPages = preview.totalPages;
+        m_preview.message = preview.message;
+        m_loadingMore = false;
+        m_textEdit->setPlainText(m_preview.text);
+        applyTextHighlights();
+        m_footerLabel->setText(preview.message);
+        m_footerLabel->setVisible(!preview.message.isEmpty());
+        return;
+    }
+    if (preview.appendPages && m_preview.kind == domain::PreviewKind::Image
+        && preview.kind == domain::PreviewKind::Image && !preview.pages.isEmpty()) {
+        // 追加批次：保留当前页与缩放，仅把新页并入列表。
+        m_preview.pages.append(preview.pages);
+        m_preview.totalPages = preview.totalPages;
+        m_preview.message = preview.message;
+        m_loadingMore = false;
+        m_footerLabel->setText(preview.message);
+        m_footerLabel->setVisible(!preview.message.isEmpty());
+        updateImagePixmap();
+        updatePageControls();
+        return;
+    }
     m_preview = preview;
     m_pageIndex = 0;
     m_zoom = 1.0;
+    m_loadingMore = false;
     m_titleLabel->setText(preview.title.isEmpty() ? tr("预览") : preview.title);
     m_footerLabel->setText(preview.message);
     m_footerLabel->setVisible(!preview.message.isEmpty());
@@ -131,6 +164,7 @@ void PreviewPanel::setPreview(const domain::PreviewData &preview)
         break;
     case domain::PreviewKind::Text:
         m_textEdit->setPlainText(preview.text);
+        applyTextHighlights();
         m_stack->setCurrentIndex(kTextPage);
         break;
     case domain::PreviewKind::FileList:
@@ -156,51 +190,19 @@ void PreviewPanel::clear()
     m_preview = domain::PreviewData();
     m_pageIndex = 0;
     m_zoom = 1.0;
+    m_loadingMore = false;
     m_titleLabel->setText(tr("预览"));
     m_footerLabel->clear();
     m_footerLabel->setVisible(false);
     m_sourcePixmap = QPixmap();
     m_imageLabel->clear();
     m_textEdit->clear();
+    m_matchRanges.clear();
+    m_activeMatch = -1;
+    updateMatchNav();
     m_filesTree->clear();
     m_messageLabel->setText(tr("未选择文件"));
     m_stack->setCurrentIndex(kMessagePage);
-}
-
-void PreviewPanel::prevPage()
-{
-    if (m_pageIndex > 0) {
-        --m_pageIndex;
-        updateImagePixmap();
-        updatePageControls();
-    }
-}
-
-void PreviewPanel::nextPage()
-{
-    if (m_pageIndex + 1 < m_preview.pages.size()) {
-        ++m_pageIndex;
-        updateImagePixmap();
-        updatePageControls();
-    }
-}
-
-void PreviewPanel::zoomIn()
-{
-    m_zoom = qMin(4.0, m_zoom + 0.25);
-    updateImagePixmap();
-}
-
-void PreviewPanel::zoomOut()
-{
-    m_zoom = qMax(0.25, m_zoom - 0.25);
-    updateImagePixmap();
-}
-
-void PreviewPanel::zoomFit()
-{
-    m_zoom = 1.0;
-    updateImagePixmap();
 }
 
 void PreviewPanel::resizeEvent(QResizeEvent *event)
@@ -231,6 +233,7 @@ void PreviewPanel::updatePageControls()
     m_zoomInButton->setEnabled(count > 0);
     m_zoomOutButton->setEnabled(count > 0);
     m_zoomFitButton->setEnabled(count > 0);
+    updateMoreButton();
     if (multi) {
         m_pageLabel->setText(tr("%1 / %2").arg(m_pageIndex + 1).arg(count));
     } else if (m_preview.totalPages > 0) {

@@ -11,6 +11,7 @@
 class QAction;
 class QActionGroup;
 class QDialog;
+class QEvent;
 class QResizeEvent;
 class QLabel;
 class QShortcut;
@@ -83,6 +84,7 @@ signals:
 protected:
     void closeEvent(QCloseEvent *event) override;
     void resizeEvent(QResizeEvent *event) override;
+    bool eventFilter(QObject *watched, QEvent *event) override;
 
 private slots:
     void showAbout();

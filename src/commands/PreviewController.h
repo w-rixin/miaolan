@@ -4,6 +4,7 @@
 
 #include <QObject>
 #include <QString>
+#include <QStringList>
 
 namespace miaolan {
 namespace services {
@@ -21,6 +22,10 @@ public:
     explicit PreviewController(services::PreviewService *service, QObject *parent = nullptr);
 
     void requestPreview(const QString &path);
+    // 检索页预览：附带匹配词，供文本预览做黄色底纹标识。
+    void requestPreview(const QString &path, const QStringList &highlightTerms);
+    // 追加渲染指定页区间；结果通过 previewUpdated 发出，appendPages 由数据携带。
+    void requestPreviewRange(int firstPage, int lastPage);
     void clear();
     QString currentPath() const { return m_currentPath; }
     quint64 currentSequence() const { return m_sequence; }
@@ -35,6 +40,7 @@ private:
     services::PreviewService *m_service = nullptr;
     quint64 m_sequence = 0;
     QString m_currentPath;
+    QStringList m_highlightTerms;
 };
 
 } // namespace commands

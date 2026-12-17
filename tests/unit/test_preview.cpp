@@ -218,6 +218,7 @@ private slots:
     void previewBuilders();
     void legacyDocPreview();
     void previewControllerKeepsLatest();
+    void previewControllerCarriesHighlightTerms();
 
 private:
     QString m_root;
@@ -415,6 +416,38 @@ void TestPreview::previewControllerKeepsLatest()
         }
     }
     QFAIL("未收到最新预览结果");
+}
+
+void TestPreview::previewControllerCarriesHighlightTerms()
+{
+    PreviewService service;
+    commands::PreviewController controller(&service);
+    QSignalSpy spy(&controller, &commands::PreviewController::previewUpdated);
+    const QString file = m_root + QStringLiteral("/terms.txt");
+    QVERIFY(writeBytes(file, QByteArray("alpha beta gamma")));
+
+    controller.requestPreview(file, QStringList{QStringLiteral("beta"), QStringLiteral("gamma")});
+    const quint64 latest = controller.currentSequence();
+    const bool ready = QTest::qWaitFor(
+        [&spy, latest]() {
+            for (int index = 0; index < spy.count(); ++index) {
+                if (spy.at(index).at(0).toULongLong() == latest) {
+                    return true;
+                }
+            }
+            return false;
+        },
+        15000);
+    QVERIFY(ready);
+    for (int index = 0; index < spy.count(); ++index) {
+        if (spy.at(index).at(0).toULongLong() == latest) {
+            const PreviewData data = spy.at(index).at(1).value<PreviewData>();
+            QCOMPARE(data.highlightTerms.size(), 2);
+            QCOMPARE(data.highlightTerms.first(), QStringLiteral("beta"));
+            return;
+        }
+    }
+    QFAIL("未收到带匹配词的预览结果");
 }
 
 QTEST_GUILESS_MAIN(TestPreview)

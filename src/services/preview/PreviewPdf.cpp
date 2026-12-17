@@ -12,13 +12,18 @@
 #include <QStringList>
 #include <QTemporaryDir>
 
+#include <algorithm>
+
 namespace miaolan {
 namespace services {
 namespace preview {
 namespace {
 
 constexpr int kPreviewCharLimit = 64 * 1024;
-constexpr int kMaxRenderPages = 5; // 单次最多渲染的 PDF 页数
+constexpr int kInitialPages = 6;  // 首次渲染页数：一次进程批量完成
+constexpr int kMorePages = 8;     // 每次「加载更多」追加的页数
+constexpr int kRenderDpi = 96;    // 预览分辨率（原 110），降低后渲染更快
+constexpr int kRenderTimeoutMs = 30000;
 
 domain::PreviewData unsupportedPdf(const QString &title, const QString &message)
 {
@@ -29,8 +34,8 @@ domain::PreviewData unsupportedPdf(const QString &title, const QString &message)
     return data;
 }
 
-bool runTool(const QString &program, const QStringList &arguments, QString *output,
-             QString *error, int timeoutMs = 6000)
+bool runTool(const QString &program, const QStringList &arguments, QString *output, QString *error,
+             int timeoutMs = 6000)
 {
     QProcess process;
     process.start(program, arguments);
@@ -71,85 +76,98 @@ int pdfPageCount(const QString &path)
     return match.hasMatch() ? match.captured(1).toInt() : 0;
 }
 
-} // namespace
+int trailingPageNumber(const QString &fileName)
+{
+    static const QRegularExpression re(QStringLiteral("(\\d+)\\.png$"));
+    const QRegularExpressionMatch match = re.match(fileName);
+    return match.hasMatch() ? match.captured(1).toInt() : 0;
+}
 
-domain::PreviewData makePdfPreview(const QString &path)
+// 按页序号载入某次批量渲染产生的 prefix-N.png 文件。
+QList<QImage> loadRenderedPages(const QString &dirPath, const QString &prefix)
+{
+    QDir dir(dirPath);
+    QStringList files =
+        dir.entryList(QStringList{prefix + QStringLiteral("-*.png")}, QDir::Files, QDir::Name);
+    std::sort(files.begin(), files.end(), [](const QString &left, const QString &right) {
+        return trailingPageNumber(left) < trailingPageNumber(right);
+    });
+    QList<QImage> images;
+    for (const QString &fileName : files) {
+        QImage image;
+        if (image.load(dir.filePath(fileName)) && !image.isNull()) {
+            images.append(image);
+        }
+    }
+    return images;
+}
+
+struct RenderAttempt {
+    QString program;
+    QStringList arguments;
+    QString filePrefix;
+};
+
+domain::PreviewData renderRange(const QString &path, int firstPage, int lastPage, bool append)
 {
     const QString title = path::displayName(path);
     const int documentPages = pdfPageCount(path);
-    const int renderLimit = documentPages > 0 ? qMin(documentPages, kMaxRenderPages)
-                                              : kMaxRenderPages;
-    // 优先渲染前若干页为图片预览：依次尝试 pdftoppm（poppler）、mutool（mupdf）、gs（ghostscript）。
+    const int first = qMax(1, firstPage);
+    const int last = documentPages > 0 ? qMin(lastPage, documentPages) : qMax(first, lastPage);
+
+    // 一次进程渲染整批页面：三种后端均用 -f/-l 或页区间，输出 prefix-N.png。
     QTemporaryDir temp(QDir::tempPath() + QStringLiteral("/miaolan_pdf_XXXXXX"));
     if (temp.isValid()) {
-        struct ToolAttempt {
-            QString program;
-            QList<QStringList> pageArgs;
-            QList<QString> outFiles;
-        };
-        QList<ToolAttempt> attempts;
-        const QString pdftoppm = QStandardPaths::findExecutable(QStringLiteral("pdftoppm"));
-        const QString mutool = QStandardPaths::findExecutable(QStringLiteral("mutool"));
-        const QString gs = QStandardPaths::findExecutable(QStringLiteral("gs"));
-        if (!pdftoppm.isEmpty()) {
-            ToolAttempt attempt;
+        QList<RenderAttempt> attempts;
+        const QString dpi = QString::number(kRenderDpi);
+        const QString pdf = path;
+        const QString range = QStringLiteral("%1-%2").arg(first).arg(last);
+        if (const QString pdftoppm = QStandardPaths::findExecutable(QStringLiteral("pdftoppm"));
+            !pdftoppm.isEmpty()) {
+            RenderAttempt attempt;
             attempt.program = pdftoppm;
-            for (int page = 1; page <= renderLimit; ++page) {
-                const QString out = temp.path() + QStringLiteral("/poppler_%1").arg(page);
-                attempt.pageArgs.append(
-                    {QStringLiteral("-png"), QStringLiteral("-f"), QString::number(page),
-                     QStringLiteral("-l"), QString::number(page), QStringLiteral("-r"),
-                     QStringLiteral("110"), QStringLiteral("-singlefile"), path, out});
-                attempt.outFiles.append(out + QStringLiteral(".png"));
-            }
+            attempt.arguments = {QStringLiteral("-png"), QStringLiteral("-r"), dpi,
+                                 QStringLiteral("-f"),   QString::number(first),
+                                 QStringLiteral("-l"),   QString::number(last),
+                                 pdf, temp.path() + QStringLiteral("/poppler")};
+            attempt.filePrefix = QStringLiteral("poppler");
             attempts.append(attempt);
         }
-        if (!mutool.isEmpty()) {
-            ToolAttempt attempt;
+        if (const QString mutool = QStandardPaths::findExecutable(QStringLiteral("mutool"));
+            !mutool.isEmpty()) {
+            RenderAttempt attempt;
             attempt.program = mutool;
-            for (int page = 1; page <= renderLimit; ++page) {
-                const QString out = temp.path() + QStringLiteral("/mutool_%1.png").arg(page);
-                attempt.pageArgs.append(
-                    {QStringLiteral("draw"), QStringLiteral("-r"), QStringLiteral("110"),
-                     QStringLiteral("-o"), out, path, QString::number(page)});
-                attempt.outFiles.append(out);
-            }
+            attempt.arguments = {QStringLiteral("draw"), QStringLiteral("-r"), dpi,
+                                 QStringLiteral("-o"),
+                                 temp.path() + QStringLiteral("/mutool-%d.png"), pdf, range};
+            attempt.filePrefix = QStringLiteral("mutool");
             attempts.append(attempt);
         }
-        if (!gs.isEmpty()) {
-            ToolAttempt attempt;
+        if (const QString gs = QStandardPaths::findExecutable(QStringLiteral("gs"));
+            !gs.isEmpty()) {
+            RenderAttempt attempt;
             attempt.program = gs;
-            for (int page = 1; page <= renderLimit; ++page) {
-                const QString out = temp.path() + QStringLiteral("/gs_%1.png").arg(page);
-                attempt.pageArgs.append(
-                    {QStringLiteral("-q"), QStringLiteral("-dNOPAUSE"),
-                     QStringLiteral("-dBATCH"), QStringLiteral("-dSAFER"),
-                     QStringLiteral("-sDEVICE=png16m"), QStringLiteral("-r110"),
-                     QStringLiteral("-dFirstPage=%1").arg(page),
-                     QStringLiteral("-dLastPage=%1").arg(page),
-                     QStringLiteral("-sOutputFile=%1").arg(out), path});
-                attempt.outFiles.append(out);
-            }
+            attempt.arguments = {
+                QStringLiteral("-q"),        QStringLiteral("-dNOPAUSE"),
+                QStringLiteral("-dBATCH"),   QStringLiteral("-dSAFER"),
+                QStringLiteral("-sDEVICE=png16m"),
+                QStringLiteral("-r") + dpi,
+                QStringLiteral("-dFirstPage=") + QString::number(first),
+                QStringLiteral("-dLastPage=") + QString::number(last),
+                QStringLiteral("-sOutputFile=") + temp.path() + QStringLiteral("/gs-%d.png"),
+                pdf};
+            attempt.filePrefix = QStringLiteral("gs");
             attempts.append(attempt);
         }
-        for (const ToolAttempt &attempt : attempts) {
-            QList<QImage> images;
-            bool allOk = true;
-            for (int page = 0; page < attempt.pageArgs.size(); ++page) {
-                QString output;
-                QString error;
-                if (!runTool(attempt.program, attempt.pageArgs.at(page), &output, &error, 15000)) {
-                    allOk = false;
-                    break;
-                }
-                QImage image;
-                if (!image.load(attempt.outFiles.at(page)) || image.isNull()) {
-                    allOk = false;
-                    break;
-                }
-                images.append(image);
+        for (const RenderAttempt &attempt : attempts) {
+            QString output;
+            QString error;
+            if (!runTool(attempt.program, attempt.arguments, &output, &error,
+                         kRenderTimeoutMs)) {
+                continue;
             }
-            if (!allOk || images.isEmpty()) {
+            const QList<QImage> images = loadRenderedPages(temp.path(), attempt.filePrefix);
+            if (images.isEmpty()) {
                 continue;
             }
             domain::PreviewData data;
@@ -158,16 +176,28 @@ domain::PreviewData makePdfPreview(const QString &path)
             data.image = images.first();
             data.pages = images;
             data.totalPages = documentPages > 0 ? documentPages : images.size();
-            if (data.totalPages > images.size()) {
-                data.message = QStringLiteral("共 %1 页，已加载前 %2 页预览")
-                                   .arg(data.totalPages)
-                                   .arg(images.size());
+            data.appendPages = append;
+            const int loadedTo = first + images.size() - 1;
+            if (loadedTo < data.totalPages) {
+                data.message = append
+                                   ? QStringLiteral("已加载第 %1–%2 页（共 %3 页）")
+                                         .arg(first)
+                                         .arg(loadedTo)
+                                         .arg(data.totalPages)
+                                   : QStringLiteral("共 %1 页，已加载前 %2 页，可点「加载更多」")
+                                         .arg(data.totalPages)
+                                         .arg(images.size());
+            } else if (append) {
+                data.message = QStringLiteral("已加载第 %1–%2 页（共 %3 页）")
+                                   .arg(first)
+                                   .arg(loadedTo)
+                                   .arg(data.totalPages);
             }
             return data;
         }
     }
 
-    // 无法渲染时退回文本提取预览。
+    // 无法渲染时退回文本提取：按同样的页区间取文本，支持分批追加。
     const QString pdftotext = QStandardPaths::findExecutable(QStringLiteral("pdftotext"));
     const QString mutool = QStandardPaths::findExecutable(QStringLiteral("mutool"));
     QString output;
@@ -178,10 +208,10 @@ domain::PreviewData makePdfPreview(const QString &path)
     if (!pdftotext.isEmpty()) {
         toolAvailable = true;
         if (runTool(pdftotext,
-                    QStringList{QStringLiteral("-f"), QStringLiteral("1"), QStringLiteral("-l"),
-                                QStringLiteral("5"), QStringLiteral("-layout"), path,
+                    QStringList{QStringLiteral("-f"), QString::number(first), QStringLiteral("-l"),
+                                QString::number(last), QStringLiteral("-layout"), path,
                                 QStringLiteral("-")},
-                    &output, &error)) {
+                    &output, &error, kRenderTimeoutMs)) {
             toolRan = true;
         } else {
             failure = error;
@@ -191,8 +221,9 @@ domain::PreviewData makePdfPreview(const QString &path)
         toolAvailable = true;
         if (runTool(mutool,
                     QStringList{QStringLiteral("draw"), QStringLiteral("-F"), QStringLiteral("txt"),
-                                path},
-                    &output, &error, 15000)) {
+                                QStringLiteral("-o"), QStringLiteral("-"), path,
+                                QStringLiteral("%1-%2").arg(first).arg(last)},
+                    &output, &error, kRenderTimeoutMs)) {
             toolRan = true;
         } else {
             failure = error;
@@ -211,10 +242,27 @@ domain::PreviewData makePdfPreview(const QString &path)
     data.kind = domain::PreviewKind::Text;
     data.title = title;
     data.text = output.size() > kPreviewCharLimit ? output.left(kPreviewCharLimit) : output;
+    data.totalPages = documentPages;
+    data.appendPages = append;
     if (data.text.trimmed().isEmpty()) {
         data.message = QStringLiteral("未提取到文本（可能是扫描件）");
+    } else if (append) {
+        data.message = QStringLiteral("已加载第 %1–%2 页文本").arg(first).arg(last);
     }
     return data;
+}
+
+} // namespace
+
+domain::PreviewData makePdfPreview(const QString &path)
+{
+    return renderRange(path, 1, kInitialPages, false);
+}
+
+domain::PreviewData makePdfPreviewRange(const QString &path, int firstPage, int lastPage)
+{
+    const int last = qMax(firstPage, qMin(lastPage, firstPage + kMorePages - 1));
+    return renderRange(path, firstPage, last, true);
 }
 
 } // namespace preview

@@ -102,5 +102,23 @@ void PreviewService::requestPreview(quint64 requestId, const QString &path)
     }));
 }
 
+void PreviewService::requestPreviewRange(quint64 requestId, const QString &path, int firstPage,
+                                         int lastPage)
+{
+    PreviewService *self = this;
+    const std::shared_ptr<std::atomic_bool> alive = m_alive;
+    m_pool->start(new infra::FunctionRunnable([self, alive, requestId, path, firstPage, lastPage]() {
+        const auto data = std::make_shared<domain::PreviewData>(
+            preview::makePdfPreviewRange(path, firstPage, lastPage));
+        if (!alive->load()) {
+            return;
+        }
+        QMetaObject::invokeMethod(
+            self,
+            [self, requestId, data]() { emit self->previewReady(requestId, *data); },
+            Qt::QueuedConnection);
+    }));
+}
+
 } // namespace services
 } // namespace miaolan

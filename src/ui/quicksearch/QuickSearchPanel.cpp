@@ -231,6 +231,12 @@ void QuickSearchPanel::connectSignals()
         connect(selection, &QItemSelectionModel::currentRowChanged, this,
                 &QuickSearchPanel::onCurrentRowChanged);
     }
+    connect(m_previewPanel, &PreviewPanel::morePagesRequested, this,
+            [this](int firstPage, int lastPage) {
+                if (m_controller) {
+                    m_controller->previewMorePages(firstPage, lastPage);
+                }
+            });
 
     auto *enterKey = new QShortcut(QKeySequence(Qt::Key_Return), m_table);
     enterKey->setContext(Qt::WidgetWithChildrenShortcut);

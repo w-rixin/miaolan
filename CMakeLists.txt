@@ -256,6 +256,8 @@ add_library(miaolan_core STATIC
     src/ui/pane/PaneTabBar.cpp
     src/ui/pane/PaneWidgetState.cpp
     src/ui/preview/PreviewPanel.cpp
+    src/ui/preview/PreviewPanelHighlight.cpp
+    src/ui/preview/PreviewPanelPaging.cpp
     src/ui/quicksearch/QuickSearchPanel.cpp
     src/ui/quicksearch/QuickSearchPanelColumns.cpp
     src/ui/quicksearch/QuickSearchPanelPreset.cpp

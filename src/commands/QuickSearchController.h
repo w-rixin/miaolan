@@ -57,6 +57,7 @@ public:
 
     // 预览选中结果。
     void previewPath(const QString &path);
+    void previewMorePages(int firstPage, int lastPage);
     void clearPreview();
 
     // 配置与维护（保存后立即生效并重扫）。

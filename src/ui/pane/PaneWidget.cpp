@@ -38,7 +38,9 @@ PaneWidget::PaneWidget(commands::WorkspaceController *workspace, int paneIndex, 
       m_paneIndex(paneIndex)
 {
     setObjectName(QStringLiteral("paneWidget"));
-    setStyleSheet(QStringLiteral("QWidget#paneWidget { border: 1px solid %1; } QWidget#paneWidget[active=\"true\"] { border: 1px solid %2; }").arg(separatorColorName(palette()), palette().color(QPalette::Highlight).name()));
+    // 焦点栏用主题高亮色加粗边框，非焦点栏用分隔线色，双栏时一眼可辨当前操作栏。
+    setStyleSheet(QStringLiteral("QWidget#paneWidget { border: 2px solid %1; } QWidget#paneWidget[active=\"true\"] { border: 2px solid %2; }")
+                      .arg(separatorColorName(palette()), palette().color(QPalette::Highlight).name()));
     buildUi();
     m_fileView->setDragSourceId(QString::number(m_paneIndex));
     connectSignals();
@@ -275,6 +277,10 @@ void PaneWidget::connectSignals()
     if (commands::PreviewController *preview = m_workspace->previewController(m_paneIndex)) {
         connect(preview, &commands::PreviewController::previewUpdated, this,
                 &PaneWidget::onPreviewUpdated);
+        connect(m_previewPanel, &PreviewPanel::morePagesRequested, this,
+                [preview](int firstPage, int lastPage) {
+                    preview->requestPreviewRange(firstPage, lastPage);
+                });
     }
     connectExtraSignals(ctrl);
 }

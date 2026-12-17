@@ -16,6 +16,9 @@ domain::PreviewData makeMarkdownPreview(const QString &path);
 domain::PreviewData makeImagePreview(const QString &path);
 domain::PreviewData makeDocumentPreview(const QString &path, const QString &suffix);
 domain::PreviewData makePdfPreview(const QString &path);
+// 渲染 PDF 指定页区间 [firstPage, lastPage]（1 起，闭区间），返回按页排列的图片；
+// appendPages 置 true，供预览面板按需追加。lastPage 会被截断到文档实际页数。
+domain::PreviewData makePdfPreviewRange(const QString &path, int firstPage, int lastPage);
 domain::PreviewData makeArchivePreview(const QString &path);
 // 压缩包伪路径 archive:<包>!/<条目> 的只读预览（包内文本/图片，或子目录提示）。
 domain::PreviewData makeArchiveEntryPreview(const QString &pseudoPath);

@@ -17,6 +17,7 @@ PreviewController::PreviewController(services::PreviewService *service, QObject 
 
 void PreviewController::requestPreview(const QString &path)
 {
+    m_highlightTerms.clear();
     const quint64 sequence = ++m_sequence;
     m_currentPath = path;
     if (path.isEmpty() || !m_service) {
@@ -26,10 +27,33 @@ void PreviewController::requestPreview(const QString &path)
     m_service->requestPreview(sequence, path);
 }
 
+void PreviewController::requestPreview(const QString &path, const QStringList &highlightTerms)
+{
+    m_highlightTerms = highlightTerms;
+    const quint64 sequence = ++m_sequence;
+    m_currentPath = path;
+    if (path.isEmpty() || !m_service) {
+        emit previewUpdated(sequence, domain::PreviewData());
+        m_highlightTerms.clear();
+        return;
+    }
+    m_service->requestPreview(sequence, path);
+}
+
+void PreviewController::requestPreviewRange(int firstPage, int lastPage)
+{
+    if (m_currentPath.isEmpty() || !m_service) {
+        return;
+    }
+    const quint64 sequence = ++m_sequence;
+    m_service->requestPreviewRange(sequence, m_currentPath, firstPage, lastPage);
+}
+
 void PreviewController::clear()
 {
     ++m_sequence;
     m_currentPath.clear();
+    m_highlightTerms.clear();
     emit previewUpdated(m_sequence, domain::PreviewData());
 }
 
@@ -38,7 +62,9 @@ void PreviewController::onPreviewReady(quint64 requestId, const domain::PreviewD
     if (requestId != m_sequence) {
         return;
     }
-    emit previewUpdated(requestId, data);
+    domain::PreviewData enriched = data;
+    enriched.highlightTerms = m_highlightTerms;
+    emit previewUpdated(requestId, enriched);
 }
 
 } // namespace commands

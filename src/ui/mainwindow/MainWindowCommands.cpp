@@ -13,13 +13,16 @@
 #include <QApplication>
 #include <QCloseEvent>
 #include <QCoreApplication>
+#include <QEvent>
 #include <QKeySequence>
 #include <QLabel>
 #include <QMessageBox>
+#include <QMouseEvent>
 #include <QShortcut>
 #include <QSignalBlocker>
 #include <QSplitter>
 #include <QStackedWidget>
+#include <QWidget>
 
 namespace miaolan {
 namespace ui {
@@ -67,6 +70,9 @@ void MainWindow::connectSignals()
         }
     });
     connect(qApp, &QApplication::focusChanged, this, &MainWindow::onFocusChanged);
+    // 鼠标按下即切换焦点栏：QTableView/QListView 的视口通常不接受焦点，
+    // 仅靠 focusChanged 无法覆盖“点击左栏/右栏任意位置即切换焦点”的诉求。
+    qApp->installEventFilter(this);
     connect(m_commands, &commands::CommandRegistry::shortcutsChanged, this,
             [this](const QString &id) {
                 if (QAction *action = m_commandActions.value(id)) {
@@ -168,6 +174,23 @@ void MainWindow::onFocusChanged(QWidget *oldWidget, QWidget *nowWidget)
     } else if (m_rightPane && m_rightPane->isAncestorOf(nowWidget)) {
         m_workspace->setActivePane(1);
     }
+}
+
+bool MainWindow::eventFilter(QObject *watched, QEvent *event)
+{
+    if (event->type() == QEvent::MouseButtonPress && m_workspace) {
+        auto *widget = qobject_cast<QWidget *>(watched);
+        if (widget && widget->isVisible()) {
+            // 只要落在某栏内（含视口、地址栏、标签栏、预览区），按下即令该栏成为焦点栏。
+            // 单栏模式下 WorkspaceController::setActivePane 会拒绝索引 1，天然只有单栏焦点。
+            if (m_leftPane && (widget == m_leftPane || m_leftPane->isAncestorOf(widget))) {
+                m_workspace->setActivePane(0);
+            } else if (m_rightPane && (widget == m_rightPane || m_rightPane->isAncestorOf(widget))) {
+                m_workspace->setActivePane(1);
+            }
+        }
+    }
+    return QMainWindow::eventFilter(watched, event);
 }
 
 void MainWindow::enterSearchPage()
