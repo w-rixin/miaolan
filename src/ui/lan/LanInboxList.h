@@ -17,8 +17,8 @@ public:
     explicit LanInboxList(QWidget *parent = nullptr);
 
 protected:
-    QMimeData *mimeData(const QList<QListWidgetItem *> &items) const override;
-    Qt::DropActions supportedDragActions() const override;
+    // Qt 5.12 下 QListWidget::mimeData(items) 非虚函数，改从虚函数 startDrag 构造拖放数据。
+    void startDrag(Qt::DropActions supportedActions) override;
 };
 
 } // namespace ui

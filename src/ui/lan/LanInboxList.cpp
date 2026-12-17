@@ -1,6 +1,7 @@
 #include "ui/lan/LanInboxList.h"
 
 #include <QAbstractItemView>
+#include <QDrag>
 #include <QListWidgetItem>
 #include <QMimeData>
 #include <QStringList>
@@ -17,10 +18,11 @@ LanInboxList::LanInboxList(QWidget *parent)
     setSelectionMode(QAbstractItemView::ExtendedSelection);
 }
 
-QMimeData *LanInboxList::mimeData(const QList<QListWidgetItem *> &items) const
+void LanInboxList::startDrag(Qt::DropActions supportedActions)
 {
-    auto *data = new QMimeData();
+    const QList<QListWidgetItem *> items = selectedItems();
     QList<QUrl> urls;
+    QStringList labels;
     for (QListWidgetItem *item : items) {
         if (!item) {
             continue;
@@ -32,26 +34,19 @@ QMimeData *LanInboxList::mimeData(const QList<QListWidgetItem *> &items) const
         const QUrl url = QUrl::fromLocalFile(path);
         if (!urls.contains(url)) {
             urls.append(url);
+            labels.append(item->text());
         }
     }
-    // 有可归档路径时只放 URL：FileView::handleDrop 识别 hasUrls 并按本地文件复制。
-    if (!urls.isEmpty()) {
-        data->setUrls(urls);
-    } else {
-        QStringList labels;
-        for (QListWidgetItem *item : items) {
-            if (item) {
-                labels.append(item->text());
-            }
-        }
-        data->setText(labels.join(QLatin1Char('\n')));
+    if (urls.isEmpty()) {
+        QListWidget::startDrag(supportedActions);
+        return;
     }
-    return data;
-}
-
-Qt::DropActions LanInboxList::supportedDragActions() const
-{
-    return Qt::CopyAction;
+    auto *data = new QMimeData();
+    data->setUrls(urls);
+    data->setText(labels.join(QLatin1Char('\n')));
+    auto *drag = new QDrag(this);
+    drag->setMimeData(data);
+    drag->exec(supportedActions, Qt::CopyAction);
 }
 
 } // namespace ui
