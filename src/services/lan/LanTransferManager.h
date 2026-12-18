@@ -33,6 +33,8 @@ public:
     quint16 tcpPort() const { return m_tcpPort; }
     QString inboxDir() const { return m_inboxDir; }
     void setInboxDir(const QString &dir) { m_inboxDir = dir; }
+    // 新建发送会话使用新名称（已在传输中的任务保持发起时的名称）。
+    void setDisplayName(const QString &name) { m_name = name; }
 
     int maxConcurrent() const { return m_maxConcurrent; }
     void setMaxConcurrent(int value);

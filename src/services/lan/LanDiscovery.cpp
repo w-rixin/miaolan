@@ -21,14 +21,26 @@ constexpr int kTimeoutMs = 12000;
 
 } // namespace
 
-LanDiscovery::LanDiscovery(const QString &deviceId, const QString &name, const QString &host,
-                           quint16 tcpPort, QObject *parent)
+LanDiscovery::LanDiscovery(const QString &deviceId, const QString &name, const QString &userName,
+                           const QString &host, quint16 tcpPort, QObject *parent)
     : QObject(parent),
       m_deviceId(deviceId),
       m_name(name),
+      m_userName(userName),
       m_host(host),
       m_tcpPort(tcpPort)
 {
+}
+
+void LanDiscovery::setIdentity(const QString &name, const QString &userName)
+{
+    if (m_name == name && m_userName == userName) {
+        return;
+    }
+    m_name = name;
+    m_userName = userName;
+    // 立即广播一次，对方无需等下一个 3 秒心跳即可看到新用户名。
+    broadcastHello();
 }
 
 LanDiscovery::~LanDiscovery()
@@ -120,6 +132,7 @@ void LanDiscovery::broadcastHello()
     domain::LanPeer self;
     self.deviceId = m_deviceId;
     self.name = m_name;
+    self.userName = m_userName;
     self.host = m_host;
     self.tcpPort = m_tcpPort;
     const QByteArray datagram = domain::lanPeerToJson(self).toUtf8();
@@ -161,6 +174,7 @@ void LanDiscovery::readDatagrams()
 
         const bool changed = !m_peers.contains(peer.deviceId) ||
                              m_peers.value(peer.deviceId).name != peer.name ||
+                             m_peers.value(peer.deviceId).userName != peer.userName ||
                              m_peers.value(peer.deviceId).address != peer.address ||
                              m_peers.value(peer.deviceId).tcpPort != peer.tcpPort ||
                              !m_peers.value(peer.deviceId).online;
@@ -197,7 +211,9 @@ QVector<domain::LanPeer> LanDiscovery::peers() const
         if (a.online != b.online) {
             return a.online;
         }
-        return a.name.localeAwareCompare(b.name) < 0;
+        const QString left = domain::lanPeerDisplayName(a);
+        const QString right = domain::lanPeerDisplayName(b);
+        return left.localeAwareCompare(right) < 0;
     });
     return result;
 }

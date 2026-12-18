@@ -46,6 +46,7 @@ void LanController::loadSettings()
         m_deviceId = QUuid::createUuid().toString(QUuid::WithoutBraces);
     }
     m_displayName = loadString(object, QStringLiteral("displayName"), QHostInfo::localHostName());
+    m_userName = loadString(object, QStringLiteral("userName"), QString());
     m_inboxDir = loadString(object, QStringLiteral("inboxDir"), defaultInboxDir());
     m_autoAccept = object.contains(QStringLiteral("autoAccept"))
                        ? object.value(QStringLiteral("autoAccept")).toBool(true)
@@ -69,6 +70,7 @@ void LanController::persist()
     QJsonObject object = m_settings->value(QString::fromLatin1(kKey)).toObject();
     object.insert(QStringLiteral("deviceId"), m_deviceId);
     object.insert(QStringLiteral("displayName"), m_displayName);
+    object.insert(QStringLiteral("userName"), m_userName);
     object.insert(QStringLiteral("inboxDir"), m_inboxDir);
     object.insert(QStringLiteral("autoAccept"), m_autoAccept);
     object.insert(QStringLiteral("notify"), m_notify);
@@ -84,6 +86,24 @@ QString LanController::defaultInboxDir() const
     return QDir(QDir::homePath()).filePath(QStringLiteral("秒览接收"));
 }
 
+QString LanController::effectiveDisplayName() const
+{
+    const QString name = m_userName.trimmed();
+    return name.isEmpty() ? m_displayName : name;
+}
+
+void LanController::applyIdentityToServices()
+{
+    const QString name = effectiveDisplayName();
+    if (m_discovery) {
+        m_discovery->setIdentity(m_displayName, m_userName.trimmed());
+    }
+    if (m_transfer) {
+        m_transfer->setDisplayName(name);
+    }
+    emit displayNameChanged(name);
+}
+
 bool LanController::start(QString *error)
 {
     if (m_discovery && m_discovery->isRunning()) {
@@ -91,9 +111,10 @@ bool LanController::start(QString *error)
     }
     QDir().mkpath(m_inboxDir);
 
-    m_discovery = new services::lan::LanDiscovery(m_deviceId, m_displayName,
+    m_discovery = new services::lan::LanDiscovery(m_deviceId, m_displayName, m_userName.trimmed(),
                                                   QHostInfo::localHostName(), m_tcpPort, this);
-    m_transfer = new services::lan::LanTransferManager(m_deviceId, m_displayName, m_inboxDir, this);
+    m_transfer = new services::lan::LanTransferManager(m_deviceId, effectiveDisplayName(),
+                                                       m_inboxDir, this);
     m_transfer->setMaxConcurrent(m_maxConcurrent);
 
     QString startError;
@@ -150,14 +171,18 @@ void LanController::setDisplayName(const QString &name)
     }
     m_displayName = trimmed;
     persist();
-    emit displayNameChanged(m_displayName);
-    // 下一条心跳即带上新昵称；如需立即生效可重启发现服务。
-    if (m_discovery && m_discovery->isRunning()) {
-        m_discovery->stop();
-        m_discovery->start(m_udpPort);
-        connect(m_discovery, &services::lan::LanDiscovery::peersChanged, this,
-                &LanController::peersChanged);
+    applyIdentityToServices();
+}
+
+void LanController::setUserName(const QString &name)
+{
+    const QString trimmed = name.trimmed();
+    if (trimmed == m_userName) {
+        return;
     }
+    m_userName = trimmed;
+    persist();
+    applyIdentityToServices();
 }
 
 void LanController::setAutoAccept(bool enabled)
@@ -240,7 +265,7 @@ quint64 LanController::sendFile(const QString &peerId, const QString &filePath, 
         return 0;
     }
     return m_transfer->sendFile(peer.address, peer.tcpPort, specs.first().sourcePath,
-                                peer.name, specs.first().relPath);
+                                domain::lanPeerDisplayName(peer), specs.first().relPath);
 }
 
 int LanController::sendFiles(const QString &peerId, const QStringList &filePaths, QString *error)
@@ -268,7 +293,7 @@ int LanController::sendFiles(const QString &peerId, const QStringList &filePaths
     int sent = 0;
     for (const services::lan::LanFileSpec &spec : specs) {
         if (m_transfer->sendFile(peer.address, peer.tcpPort, spec.sourcePath,
-                                 peer.name, spec.relPath) > 0) {
+                                 domain::lanPeerDisplayName(peer), spec.relPath) > 0) {
             ++sent;
         }
     }

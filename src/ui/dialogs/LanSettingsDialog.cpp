@@ -27,8 +27,12 @@ LanSettingsDialog::LanSettingsDialog(commands::LanController *controller, QWidge
     root->addWidget(note);
 
     auto *form = new QFormLayout();
+    m_userNameEdit = new QLineEdit(m_controller ? m_controller->userName() : QString(), this);
+    m_userNameEdit->setPlaceholderText(tr("例如：张三，对方设备将优先显示此名称"));
+    form->addRow(tr("本机用户名（对方看到）"), m_userNameEdit);
+
     m_nameEdit = new QLineEdit(m_controller ? m_controller->displayName() : QString(), this);
-    form->addRow(tr("本机昵称"), m_nameEdit);
+    form->addRow(tr("设备昵称（未设用户名时显示）"), m_nameEdit);
 
     auto *inboxRow = new QHBoxLayout();
     m_inboxEdit = new QLineEdit(m_controller ? m_controller->inboxDir() : QString(), this);
@@ -81,6 +85,7 @@ void LanSettingsDialog::chooseInboxDir()
 void LanSettingsDialog::acceptChanges()
 {
     if (m_controller) {
+        m_controller->setUserName(m_userNameEdit->text());
         m_controller->setDisplayName(m_nameEdit->text());
         m_controller->setInboxDir(m_inboxEdit->text());
         m_controller->setNotify(m_notifyCheck->isChecked());

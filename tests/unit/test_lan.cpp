@@ -1,7 +1,9 @@
+#include "commands/LanController.h"
 #include "domain/LanModels.h"
 #include "infra/PathUtils.h"
 #include "services/lan/LanPathList.h"
 #include "services/lan/LanProtocol.h"
+#include "services/settings/SettingsStore.h"
 
 #include <QDir>
 #include <QFile>
@@ -24,6 +26,8 @@ private slots:
     void frameBadMagic();
     void frameOversize();
     void peerJsonRoundTrip();
+    void displayNamePrefersUserName();
+    void userNamePersisted();
     void titlesNotEmpty();
     void pathSanitize();
     void resumeKeyAndAck();
@@ -109,6 +113,7 @@ void TestLan::peerJsonRoundTrip()
     LanPeer peer;
     peer.deviceId = QStringLiteral("uuid-123");
     peer.name = QStringLiteral("张三的电脑");
+    peer.userName = QStringLiteral("张三");
     peer.host = QStringLiteral("kylin-pc");
     peer.tcpPort = 28715;
     const QString json = lanPeerToJson(peer);
@@ -116,9 +121,40 @@ void TestLan::peerJsonRoundTrip()
     QVERIFY(lanPeerFromJson(json, &parsed));
     QCOMPARE(parsed.deviceId, peer.deviceId);
     QCOMPARE(parsed.name, peer.name);
+    QCOMPARE(parsed.userName, peer.userName);
     QCOMPARE(parsed.host, peer.host);
     QCOMPARE(parsed.tcpPort, peer.tcpPort);
     QVERIFY(!lanPeerFromJson(QStringLiteral("{not json"), &parsed));
+}
+
+void TestLan::displayNamePrefersUserName()
+{
+    using namespace miaolan::domain;
+    LanPeer peer;
+    peer.name = QStringLiteral("kylin-pc");
+    QCOMPARE(lanPeerDisplayName(peer), QStringLiteral("kylin-pc"));
+    peer.userName = QStringLiteral("张三");
+    QCOMPARE(lanPeerDisplayName(peer), QStringLiteral("张三"));
+    peer.userName = QStringLiteral("  ");
+    QCOMPARE(lanPeerDisplayName(peer), QStringLiteral("kylin-pc"));
+}
+
+void TestLan::userNamePersisted()
+{
+    using namespace miaolan;
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    services::SettingsStore store(dir.path());
+    QVERIFY(store.open());
+    {
+        commands::LanController controller(&store);
+        controller.setUserName(QStringLiteral("  张三  "));
+        QCOMPARE(controller.userName(), QStringLiteral("张三"));
+    }
+    services::SettingsStore reloaded(dir.path());
+    QVERIFY(reloaded.open());
+    commands::LanController controller(&reloaded);
+    QCOMPARE(controller.userName(), QStringLiteral("张三"));
 }
 
 void TestLan::titlesNotEmpty()

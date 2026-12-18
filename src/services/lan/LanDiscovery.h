@@ -24,9 +24,12 @@ class LanDiscovery : public QObject
     Q_OBJECT
 
 public:
-    explicit LanDiscovery(const QString &deviceId, const QString &name, const QString &host,
-                          quint16 tcpPort, QObject *parent = nullptr);
+    explicit LanDiscovery(const QString &deviceId, const QString &name, const QString &userName,
+                          const QString &host, quint16 tcpPort, QObject *parent = nullptr);
     ~LanDiscovery() override;
+
+    // 修改本机设备昵称/用户名后立即广播一次并覆盖后续心跳，无需重启发现服务。
+    void setIdentity(const QString &name, const QString &userName);
 
     bool start(quint16 udpPort, QString *error = nullptr);
     void stop();
@@ -50,6 +53,7 @@ private:
 
     QString m_deviceId;
     QString m_name;
+    QString m_userName;
     QString m_host;
     quint16 m_tcpPort = 0;
     quint16 m_udpPort = 0;

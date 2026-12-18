@@ -29,7 +29,8 @@ QString lanTransferStateTitle(LanTransferState state);
 // 在线设备（发现层产出）。deviceId 为持久化 UUID，仅用于去重与标识，不做信任判定。
 struct LanPeer {
     QString deviceId;
-    QString name;        // 昵称
+    QString name;        // 设备昵称（未设置用户名时展示）
+    QString userName;    // 本机自定义用户名（对方设备优先展示）
     QString host;        // 主机名
     QString address;     // 报文来源 IP（不信任载荷里的 IP）
     quint16 tcpPort = 0; // 对端 TCP 监听端口
@@ -56,6 +57,8 @@ struct LanTransfer {
 
 QString lanPeerToJson(const LanPeer &peer);
 bool lanPeerFromJson(const QString &json, LanPeer *peer);
+// 展示名：优先用对方自定义用户名，未设置时回退到设备昵称。
+QString lanPeerDisplayName(const LanPeer &peer);
 
 } // namespace domain
 } // namespace miaolan

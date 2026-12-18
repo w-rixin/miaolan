@@ -34,9 +34,11 @@ public:
     void stop();
     bool isRunning() const;
 
-    // 昵称（可改，随心跳广播）。
+    // 设备昵称与自定义用户名（均可改，随心跳广播）。
     QString displayName() const { return m_displayName; }
     void setDisplayName(const QString &name);
+    QString userName() const { return m_userName; }
+    void setUserName(const QString &name);
 
     QVector<domain::LanPeer> peers() const;
     QVector<domain::LanTransfer> tasks() const;
@@ -77,6 +79,8 @@ private:
     void loadSettings();
     void persist();
     QString defaultInboxDir() const;
+    QString effectiveDisplayName() const;
+    void applyIdentityToServices();
 
     services::SettingsStore *m_settings = nullptr;
     services::lan::LanDiscovery *m_discovery = nullptr;
@@ -84,6 +88,7 @@ private:
 
     QString m_deviceId;
     QString m_displayName;
+    QString m_userName;
     QString m_inboxDir;
     bool m_autoAccept = true;
     bool m_notify = true;

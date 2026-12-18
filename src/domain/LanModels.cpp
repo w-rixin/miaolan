@@ -39,6 +39,9 @@ QString lanPeerToJson(const LanPeer &peer)
     object.insert(QStringLiteral("v"), 1);
     object.insert(QStringLiteral("id"), peer.deviceId);
     object.insert(QStringLiteral("name"), peer.name);
+    if (!peer.userName.trimmed().isEmpty()) {
+        object.insert(QStringLiteral("user"), peer.userName.trimmed());
+    }
     object.insert(QStringLiteral("host"), peer.host);
     object.insert(QStringLiteral("tcp"), static_cast<int>(peer.tcpPort));
     return QString::fromUtf8(QJsonDocument(object).toJson(QJsonDocument::Compact));
@@ -60,9 +63,15 @@ bool lanPeerFromJson(const QString &text, LanPeer *peer)
     }
     peer->deviceId = object.value(QStringLiteral("id")).toString();
     peer->name = object.value(QStringLiteral("name")).toString();
+    peer->userName = object.value(QStringLiteral("user")).toString().trimmed();
     peer->host = object.value(QStringLiteral("host")).toString();
     peer->tcpPort = static_cast<quint16>(object.value(QStringLiteral("tcp")).toInt());
     return !peer->deviceId.isEmpty() && peer->tcpPort > 0;
+}
+
+QString lanPeerDisplayName(const LanPeer &peer)
+{
+    return peer.userName.trimmed().isEmpty() ? peer.name : peer.userName.trimmed();
 }
 
 } // namespace domain

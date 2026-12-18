@@ -134,10 +134,16 @@ void LanPane::refreshPeers()
     for (const domain::LanPeer &peer : peers) {
         auto *item = new QListWidgetItem(m_peerList);
         item->setData(Qt::UserRole, peer.deviceId);
+        const QString displayName = domain::lanPeerDisplayName(peer);
         const QString label = peer.online
-                                  ? tr("%1  —  %2").arg(peer.name).arg(peer.address)
-                                  : tr("%1  —  离线").arg(peer.name);
+                                  ? tr("%1  —  %2").arg(displayName).arg(peer.address)
+                                  : tr("%1  —  离线").arg(displayName);
         item->setText(label);
+        item->setToolTip(tr("用户名：%1\n设备昵称：%2\n主机名：%3\nIP：%4")
+                             .arg(peer.userName.isEmpty() ? tr("未设置") : peer.userName)
+                             .arg(peer.name)
+                             .arg(peer.host)
+                             .arg(peer.address));
         if (peer.online) {
             ++onlineCount;
         }
