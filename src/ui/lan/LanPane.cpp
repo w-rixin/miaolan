@@ -211,7 +211,7 @@ void LanPane::fillTransferList(LanInboxList *list, bool incoming)
         if (item.totalBytes > 0) {
             percent = static_cast<int>(item.doneBytes * 100 / item.totalBytes);
         }
-        QString detail = tr("%2 → %3  %4%  %5")
+        QString detail = tr("%1 → %2  %3%%  %4")
                              .arg(item.fileName, item.peerName)
                              .arg(percent)
                              .arg(state);
