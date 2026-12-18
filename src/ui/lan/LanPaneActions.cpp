@@ -20,10 +20,16 @@ namespace ui {
 domain::LanTransfer LanPane::selectedTransfer() const
 {
     domain::LanTransfer result;
-    if (!m_controller || !m_transferList) {
+    if (!m_controller) {
         return result;
     }
-    QListWidgetItem *item = m_transferList->currentItem();
+    // 从当前有选中项的列表读取（发送/接收两个列表共用右键菜单）。
+    QListWidgetItem *item = nullptr;
+    if (m_incomingList && m_incomingList->currentItem()) {
+        item = m_incomingList->currentItem();
+    } else if (m_outgoingList && m_outgoingList->currentItem()) {
+        item = m_outgoingList->currentItem();
+    }
     if (!item) {
         return result;
     }
@@ -40,14 +46,25 @@ domain::LanTransfer LanPane::selectedTransfer() const
 // 传输条目右键：失败任务可重试、终止；完成且已落盘的接收项可打开或定位到文件夹。
 void LanPane::onTransferContextMenu(const QPoint &pos)
 {
-    if (!m_controller || !m_transferList) {
+    if (!m_controller) {
         return;
     }
-    QListWidgetItem *item = m_transferList->itemAt(pos);
+    auto *list = qobject_cast<LanInboxList *>(sender());
+    if (!list) {
+        return;
+    }
+    QListWidgetItem *item = list->itemAt(pos);
     if (!item) {
         return;
     }
-    m_transferList->setCurrentItem(item);
+    // 清掉另一列表的选中，保证 selectedTransfer 读到的是本次右键的条目。
+    if (m_incomingList && list != m_incomingList) {
+        m_incomingList->clearSelection();
+    }
+    if (m_outgoingList && list != m_outgoingList) {
+        m_outgoingList->clearSelection();
+    }
+    list->setCurrentItem(item);
     const domain::LanTransfer task = selectedTransfer();
     QMenu menu(this);
     if (task.state == domain::LanTransferState::Failed) {
@@ -81,7 +98,7 @@ void LanPane::onTransferContextMenu(const QPoint &pos)
         hint->setEnabled(false);
     }
     if (!menu.isEmpty()) {
-        menu.exec(m_transferList->viewport()->mapToGlobal(pos));
+        menu.exec(list->viewport()->mapToGlobal(pos));
     }
 }
 

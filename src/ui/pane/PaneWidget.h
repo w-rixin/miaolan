@@ -11,6 +11,7 @@
 class QBoxLayout;
 class QButtonGroup;
 class QComboBox;
+class QFrame;
 class QLabel;
 class QLineEdit;
 class QMenu;
@@ -101,6 +102,7 @@ private:
     bool m_active = false;
 
     PaneTabBar *m_tabBar = nullptr;
+    QFrame *m_tabSeparator = nullptr;
     QToolButton *m_newTabButton = nullptr;
     AddressBar *m_addressBar = nullptr;
     QSplitter *m_splitter = nullptr;

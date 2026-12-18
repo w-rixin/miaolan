@@ -78,7 +78,8 @@ void PaneWidget::buildUi()
     m_tabBar->setElideMode(Qt::ElideMiddle);
     m_tabBar->setFixedHeight(kBarHeight);
     root->addWidget(m_tabBar);
-    root->addWidget(makeSeparatorLine(this));
+    m_tabSeparator = makeSeparatorLine(this);
+    root->addWidget(m_tabSeparator);
     m_newTabButton = new QToolButton(m_tabBar);
     m_newTabButton->setText(QStringLiteral("+"));
     m_newTabButton->setToolTip(tr("新标签页"));

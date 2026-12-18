@@ -8,6 +8,7 @@
 #include "ui/lan/LanInboxList.h"
 
 #include <QDesktopServices>
+#include <QHBoxLayout>
 #include <QLabel>
 #include <QListWidget>
 #include <QListWidgetItem>
@@ -23,40 +24,81 @@ namespace ui {
 LanPane::LanPane(QWidget *parent)
     : QWidget(parent)
 {
-    auto *layout = new QVBoxLayout(this);
-    layout->setContentsMargins(6, 6, 6, 6);
-    layout->setSpacing(6);
+    // 方案B：左侧设备列（同主侧边栏宽度），右侧上下分为发送区与接收区。
+    auto *root = new QHBoxLayout(this);
+    root->setContentsMargins(0, 0, 0, 0);
+    root->setSpacing(0);
 
+    auto *peerColumn = new QVBoxLayout();
+    peerColumn->setContentsMargins(4, 4, 2, 4);
+    peerColumn->setSpacing(4);
+    auto *peerTitle = new QLabel(tr("在线设备"), this);
+    peerTitle->setObjectName(QStringLiteral("lanSectionTitle"));
+    peerColumn->addWidget(peerTitle);
+    m_peerList = new QListWidget(this);
+    m_peerList->setObjectName(QStringLiteral("lanPeerList"));
+    m_peerList->setToolTip(tr("单击选中，双击可把待发文件发给该设备"));
+    connect(m_peerList, &QListWidget::itemDoubleClicked, this, &LanPane::onPeerDoubleClicked);
+    peerColumn->addWidget(m_peerList, 1);
+    auto *peerWidget = new QWidget(this);
+    peerWidget->setLayout(peerColumn);
+    peerWidget->setFixedWidth(160);
+    root->addWidget(peerWidget);
+
+    auto *rightColumn = new QVBoxLayout();
+    rightColumn->setContentsMargins(2, 4, 4, 4);
+    rightColumn->setSpacing(4);
     m_status = new QLabel(tr("局域网快传：发现即可发送（无需配对）"), this);
     m_status->setWordWrap(true);
-    layout->addWidget(m_status);
+    rightColumn->addWidget(m_status);
 
     auto *splitter = new QSplitter(Qt::Vertical, this);
-
-    m_peerList = new QListWidget(splitter);
-    m_peerList->setObjectName(QStringLiteral("lanPeerList"));
-    m_peerList->setToolTip(tr("在线设备：单击选中，双击直接发送待发文件"));
-    connect(m_peerList, &QListWidget::itemDoubleClicked, this, &LanPane::onPeerDoubleClicked);
-    splitter->addWidget(m_peerList);
-
-    m_dropZone = new LanDropZone(splitter);
-    splitter->addWidget(m_dropZone);
+    // 上：发送区（拖入 + 发送按钮 + 发送任务）。
+    auto *sendWidget = new QWidget(splitter);
+    auto *sendLayout = new QVBoxLayout(sendWidget);
+    sendLayout->setContentsMargins(0, 0, 0, 0);
+    sendLayout->setSpacing(4);
+    auto *sendTitle = new QLabel(tr("发送"), sendWidget);
+    sendTitle->setObjectName(QStringLiteral("lanSectionTitle"));
+    sendLayout->addWidget(sendTitle);
+    m_dropZone = new LanDropZone(sendWidget);
+    sendLayout->addWidget(m_dropZone);
     connect(m_dropZone, &LanDropZone::sendRequested, this, &LanPane::onSendRequested);
-
-    m_transferList = new LanInboxList(splitter);
-    m_transferList->setObjectName(QStringLiteral("lanTransferList"));
-    m_transferList->setContextMenuPolicy(Qt::CustomContextMenu);
-    connect(m_transferList, &QListWidget::customContextMenuRequested, this,
+    m_outgoingList = new LanInboxList(sendWidget);
+    m_outgoingList->setObjectName(QStringLiteral("lanOutgoingList"));
+    m_outgoingList->setToolTip(tr("发送任务：右键可取消或重试"));
+    m_outgoingList->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(m_outgoingList, &QListWidget::customContextMenuRequested, this,
             &LanPane::onTransferContextMenu);
-    splitter->addWidget(m_transferList);
-    splitter->setStretchFactor(0, 2);
-    splitter->setStretchFactor(1, 2);
-    splitter->setStretchFactor(2, 3);
-    layout->addWidget(splitter, 1);
+    sendLayout->addWidget(m_outgoingList, 1);
+    splitter->addWidget(sendWidget);
 
-    m_openInboxButton = new QPushButton(tr("打开接收箱"), this);
+    // 下：接收区（接收任务列表，完成的条目可拖出归档）。
+    auto *recvWidget = new QWidget(splitter);
+    auto *recvLayout = new QVBoxLayout(recvWidget);
+    recvLayout->setContentsMargins(0, 0, 0, 0);
+    recvLayout->setSpacing(4);
+    auto *recvTitle = new QLabel(tr("接收"), recvWidget);
+    recvTitle->setObjectName(QStringLiteral("lanSectionTitle"));
+    recvLayout->addWidget(recvTitle);
+    m_incomingList = new LanInboxList(recvWidget);
+    m_incomingList->setObjectName(QStringLiteral("lanIncomingList"));
+    m_incomingList->setToolTip(tr("接收任务：完成的条目可拖入文件栏归档"));
+    m_incomingList->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(m_incomingList, &QListWidget::customContextMenuRequested, this,
+            &LanPane::onTransferContextMenu);
+    recvLayout->addWidget(m_incomingList, 1);
+    m_openInboxButton = new QPushButton(tr("打开接收箱"), recvWidget);
     connect(m_openInboxButton, &QPushButton::clicked, this, &LanPane::onOpenInbox);
-    layout->addWidget(m_openInboxButton);
+    recvLayout->addWidget(m_openInboxButton);
+    splitter->addWidget(recvWidget);
+    splitter->setStretchFactor(0, 1);
+    splitter->setStretchFactor(1, 1);
+    rightColumn->addWidget(splitter, 1);
+
+    auto *rightWidget = new QWidget(this);
+    rightWidget->setLayout(rightColumn);
+    root->addWidget(rightWidget, 1);
 
     connect(m_dropZone, &LanDropZone::pathsDropped, this,
             [this](const QStringList &) { m_status->setText(tr("已选择待发文件，选设备后点「发送」")); });
@@ -143,31 +185,34 @@ void LanPane::onPeerDoubleClicked(QListWidgetItem *item)
     }
 }
 
-void LanPane::refreshTransfers(const domain::LanTransfer &task)
+void LanPane::fillTransferList(LanInboxList *list, bool incoming)
 {
-    if (!m_controller) {
+    if (!list || !m_controller) {
         return;
     }
-    // 全量重建保证顺序与状态一致；条目量小，成本可接受。
-    m_transferList->clear();
+    const QListWidgetItem *selected = list->currentItem();
+    const quint64 selectedId = selected ? selected->data(Qt::UserRole).toULongLong() : 0;
+    list->clear();
     const QVector<domain::LanTransfer> tasks = m_controller->tasks();
     for (const domain::LanTransfer &item : tasks) {
-        auto *row = new QListWidgetItem(m_transferList);
-        row->setData(Qt::UserRole, item.id);
         const bool received = item.direction == domain::LanDirection::Incoming;
+        if (received != incoming) {
+            continue;
+        }
+        auto *row = new QListWidgetItem(list);
+        row->setData(Qt::UserRole, item.id);
         if (received && item.state == domain::LanTransferState::Done
             && commands::FileActions::inspect(item.filePath).exists) {
             // 完成的接收条目携带本地路径，供拖拽归档到另一栏。
             row->setData(Qt::UserRole + 1, item.filePath);
         }
-        const QString direction = domain::lanDirectionTitle(item.direction);
         const QString state = domain::lanTransferStateTitle(item.state);
         int percent = 0;
         if (item.totalBytes > 0) {
             percent = static_cast<int>(item.doneBytes * 100 / item.totalBytes);
         }
-        QString detail = tr("[%1] %2 → %3  %4%  %5")
-                             .arg(direction, item.fileName, item.peerName)
+        QString detail = tr("%2 → %3  %4%  %5")
+                             .arg(item.fileName, item.peerName)
                              .arg(percent)
                              .arg(state);
         if (item.state == domain::LanTransferState::Transferring && item.speedBps > 0) {
@@ -181,7 +226,16 @@ void LanPane::refreshTransfers(const domain::LanTransfer &task)
         row->setToolTip(item.error.isEmpty()
                             ? item.filePath
                             : QStringLiteral("%1\n%2").arg(item.filePath, item.error));
+        if (item.id == selectedId) {
+            list->setCurrentItem(row);
+        }
     }
+}
+
+void LanPane::refreshTransfers(const domain::LanTransfer &task)
+{
+    fillTransferList(m_outgoingList, false);
+    fillTransferList(m_incomingList, true);
     Q_UNUSED(task);
 }
 

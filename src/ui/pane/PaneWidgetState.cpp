@@ -15,6 +15,7 @@
 #include "ui/pane/PaneTabBar.h"
 
 #include <QComboBox>
+#include <QFrame>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
@@ -157,6 +158,10 @@ void PaneWidget::refreshViewState()
         return;
     }
     const domain::TabState &tab = ctrl->currentTab();
+    m_fileView->setViewMode(tab.viewMode); // 模式须随 viewStateChanged 即时生效
+    const bool transferMode = tab.viewMode == domain::ViewMode::Transfer;
+    if (m_tabBar) m_tabBar->setVisible(!transferMode);       // 传输视图隐藏标签栏
+    if (m_tabSeparator) m_tabSeparator->setVisible(!transferMode);
     m_fileView->setSortState(tab.sortField, tab.sortOrder);
     m_fileView->applyColumnLayout(tab.columnWidths, tab.hiddenColumns);
 

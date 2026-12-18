@@ -21,7 +21,7 @@ namespace ui {
 class LanDropZone;
 class LanInboxList;
 
-// 传输视图面板：上=在线设备，中=拖发送区，下=传输/接收箱。
+// 传输视图面板（方案B）：左=在线设备列，右=上发送区/下接收区。
 // 局域网即信任边界：发现即可发，无配对、无信任审批。
 class LanPane : public QWidget
 {
@@ -46,10 +46,12 @@ private slots:
 private:
     QString selectedPeerId() const;
     domain::LanTransfer selectedTransfer() const;
+    void fillTransferList(LanInboxList *list, bool incoming);
 
     commands::LanController *m_controller = nullptr;
     QListWidget *m_peerList = nullptr;
-    LanInboxList *m_transferList = nullptr;
+    LanInboxList *m_outgoingList = nullptr; // 发送任务
+    LanInboxList *m_incomingList = nullptr; // 接收任务（可拖出归档）
     LanDropZone *m_dropZone = nullptr;
     QLabel *m_status = nullptr;
     QPushButton *m_openInboxButton = nullptr;
