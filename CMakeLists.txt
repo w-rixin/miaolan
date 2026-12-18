@@ -59,7 +59,6 @@ add_library(miaolan_core STATIC
     src/commands/FindToolsController.cpp
     src/commands/GlobalHotkeyController.cpp
     src/commands/IntegrationController.cpp
-    src/commands/LanController.cpp
     src/commands/LayoutController.cpp
     src/commands/MetadataController.cpp
     src/commands/PaneController.cpp
@@ -94,7 +93,6 @@ add_library(miaolan_core STATIC
     src/domain/FileTypes.cpp
     src/domain/GlobalShortcut.cpp
     src/domain/ImageConversion.cpp
-    src/domain/LanModels.cpp
     src/domain/LayoutConfig.cpp
     src/domain/MimeApps.cpp
     src/domain/NavigationHistory.cpp
@@ -127,12 +125,6 @@ add_library(miaolan_core STATIC
     src/platform/linux/SingleInstance.cpp
     src/platform/linux/Trash.cpp
     src/services/browse/Favorites.cpp
-    src/services/lan/LanDiscovery.cpp
-    src/services/lan/LanPathList.cpp
-    src/services/lan/LanProtocol.cpp
-    src/services/lan/LanTransferManager.cpp
-    src/services/lan/LanTransferSession.cpp
-    src/services/lan/LanTransferSessionReceiver.cpp
     src/services/browse/FileViewOrder.cpp
     src/services/browse/PlacesProvider.cpp
     src/services/filesystem/ArchiveNavigator.cpp
@@ -206,7 +198,6 @@ add_library(miaolan_core STATIC
     src/ui/dialogs/ImageViewerDialog.cpp
     src/ui/dialogs/IndexSettingsDialog.cpp
     src/ui/dialogs/IndexSettingsDialogRemote.cpp
-    src/ui/dialogs/LanSettingsDialog.cpp
     src/ui/dialogs/LayoutManagerDialog.cpp
     src/ui/dialogs/MetadataDialog.cpp
     src/ui/dialogs/OpenWithDialog.cpp
@@ -229,10 +220,6 @@ add_library(miaolan_core STATIC
     src/ui/fileview/FileListModel.cpp
     src/ui/fileview/FileListModelMeta.cpp
     src/ui/fileview/FileView.cpp
-    src/ui/lan/LanDropZone.cpp
-    src/ui/lan/LanInboxList.cpp
-    src/ui/lan/LanPane.cpp
-    src/ui/lan/LanPaneActions.cpp
     src/ui/fileview/FileViewAppearance.cpp
     src/ui/fileview/FileViewEmptyState.cpp
     src/ui/fileview/FileViewFade.cpp
@@ -250,7 +237,6 @@ add_library(miaolan_core STATIC
     src/ui/mainwindow/MainWindowTitle.cpp
     src/ui/mainwindow/MainWindowAppearance.cpp
     src/ui/mainwindow/MainWindowArchive.cpp
-    src/ui/mainwindow/MainWindowLan.cpp
     src/ui/mainwindow/MainWindowArchiveEdit.cpp
     src/ui/mainwindow/MainWindowBatchRename.cpp
     src/ui/mainwindow/MainWindowCommands.cpp
@@ -277,8 +263,6 @@ add_library(miaolan_core STATIC
     src/ui/pane/PaneWidgetAppearance.cpp
     src/ui/pane/PaneWidgetFilter.cpp
     src/ui/pane/PaneWidgetActions.cpp
-    src/ui/pane/PaneWidgetActionsLan.cpp
-    src/ui/pane/PaneWidgetLan.cpp
     src/ui/pane/PaneWidgetArchive.cpp
     src/ui/pane/PaneWidgetTabs.cpp
     src/ui/pane/PaneWidgetPreview.cpp
@@ -422,10 +406,6 @@ if(BUILD_TESTING)
     add_executable(test_remoteindex tests/unit/test_remoteindex.cpp)
     target_link_libraries(test_remoteindex PRIVATE miaolan_core Qt5::Test)
     add_test(NAME remoteindex COMMAND test_remoteindex)
-
-    add_executable(test_lan tests/unit/test_lan.cpp)
-    target_link_libraries(test_lan PRIVATE miaolan_core Qt5::Test)
-    add_test(NAME lan COMMAND test_lan)
 endif()
 
 include(cmake/MiaolanPackaging.cmake)

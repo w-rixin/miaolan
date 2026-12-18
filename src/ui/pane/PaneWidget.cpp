@@ -157,7 +157,6 @@ void PaneWidget::buildUi()
     statusRow->addWidget(m_detailsButton);
     statusRow->addWidget(m_iconsButton);
     statusRow->addWidget(m_columnsButton);
-    setupLanButton(statusRow, modeGroup);
     contentLayout->addWidget(makeSeparatorLine(content));
     contentLayout->addLayout(statusRow);
 

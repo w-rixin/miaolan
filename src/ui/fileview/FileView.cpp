@@ -2,7 +2,6 @@
 
 #include "domain/ColumnEntry.h"
 #include "ui/fileview/FileItemDelegate.h"
-#include "ui/lan/LanPane.h"
 #include "ui/fileview/IconGridDelegate.h"
 #include "ui/fileview/MillerView.h"
 
@@ -95,14 +94,10 @@ FileView::FileView(QWidget *parent)
     connect(m_miller, &MillerView::fileActivated, this, &FileView::millerFileActivated);
     connect(m_miller, &MillerView::directoryActivated, this, &FileView::millerDirectoryActivated);
 
-    m_lanPane = new LanPane(this);
-    connect(m_lanPane, &LanPane::notify, this, &FileView::lanNotify);
-
     m_stack = new QStackedWidget(this);
     m_stack->addWidget(m_details);
     m_stack->addWidget(m_icons);
     m_stack->addWidget(m_miller);
-    m_stack->addWidget(m_lanPane);
     setupEmptyState();
 
     auto *layout = new QVBoxLayout(this);
@@ -137,8 +132,6 @@ void FileView::setViewMode(domain::ViewMode mode)
         index = 1;
     } else if (mode == domain::ViewMode::Columns) {
         index = 2;
-    } else if (mode == domain::ViewMode::Transfer) {
-        index = 3;
     }
     m_stack->setCurrentIndex(index);
 }
@@ -147,13 +140,6 @@ void FileView::setMillerEntryProvider(
     std::function<QList<domain::ColumnEntry>(const QString &)> provider)
 {
     m_miller->setEntryProvider(std::move(provider));
-}
-
-void FileView::setLanController(commands::LanController *controller)
-{
-    if (m_lanPane) {
-        m_lanPane->setController(controller);
-    }
 }
 
 void FileView::setMetadataController(commands::MetadataController *metadata)

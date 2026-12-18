@@ -24,13 +24,11 @@ class QTableView;
 
 namespace miaolan {
 namespace commands {
-class LanController;
 class MetadataController;
 }
 namespace ui {
 class EmptyStateWidget;
 class IconGridDelegate;
-class LanPane;
 class MillerView;
 
 // 文件视图容器：详细信息（QTableView，支持组头/列配置/排序点击）与大图标（QListView）两页共用同一模型。
@@ -66,8 +64,6 @@ public:
     void setDragSourceId(const QString &id);
     void setMetadataController(commands::MetadataController *metadata);
     void refreshMetadata();
-    // 注入局域网快传控制器，并展示传输视图（第 4 页）。
-    void setLanController(commands::LanController *controller);
 
 signals:
     void sortRequested(domain::SortField field);
@@ -84,7 +80,6 @@ signals:
     void selectionChanged();
     void contextMenuRequested(const QPoint &globalPos, int entryIndex);
     void filesDropped(const QStringList &paths, const QString &targetDir, bool copy);
-    void lanNotify(const QString &text);
     // 分栏视图：单击文件/双击条目请求打开，双击目录请求进入。
     void millerFileActivated(const QString &path);
     void millerDirectoryActivated(const QString &path);
@@ -118,7 +113,6 @@ private:
     QTableView *m_details = nullptr;
     QListView *m_icons = nullptr;
     MillerView *m_miller = nullptr;
-    LanPane *m_lanPane = nullptr;
     IconGridDelegate *m_iconDelegate = nullptr;
     EmptyStateWidget *m_emptyState = nullptr;
     QWidget *m_fadeOverlay = nullptr;

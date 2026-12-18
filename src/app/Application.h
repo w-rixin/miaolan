@@ -20,7 +20,6 @@ class FileTypeController;
 class FindToolsController;
 class GlobalHotkeyController;
 class IntegrationController;
-class LanController;
 class LayoutController;
 class MetadataController;
 class QuickSearchController;
@@ -86,7 +85,6 @@ private:
     std::unique_ptr<commands::ScriptController> m_script;
     std::unique_ptr<commands::SyncController> m_sync;
     std::unique_ptr<commands::RemoteController> m_remote;
-    std::unique_ptr<commands::LanController> m_lan;
     std::unique_ptr<services::Favorites> m_favorites;
     std::unique_ptr<commands::CommandRegistry> m_commands;
     std::unique_ptr<commands::WorkspaceController> m_workspace;

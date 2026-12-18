@@ -45,7 +45,6 @@ void MainWindow::registerToolsMenu()
     connect(hotkeyAction, &QAction::triggered, this, &MainWindow::openGlobalHotkeyDialog);
     connect(toolsMenu->addAction(tr("文件类型…")), &QAction::triggered, this,
             &MainWindow::openFileTypeSettings);
-    addLanSettingsAction();
     if (m_fileTypes) {
         connect(m_fileTypes, &commands::FileTypeController::rulesChanged, this,
                 &MainWindow::refreshPanesForFileTypes);

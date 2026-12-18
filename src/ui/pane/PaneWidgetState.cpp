@@ -159,9 +159,6 @@ void PaneWidget::refreshViewState()
     }
     const domain::TabState &tab = ctrl->currentTab();
     m_fileView->setViewMode(tab.viewMode); // 模式须随 viewStateChanged 即时生效
-    const bool transferMode = tab.viewMode == domain::ViewMode::Transfer;
-    if (m_tabBar) m_tabBar->setVisible(!transferMode);       // 传输视图隐藏标签栏
-    if (m_tabSeparator) m_tabSeparator->setVisible(!transferMode);
     m_fileView->setSortState(tab.sortField, tab.sortOrder);
     m_fileView->applyColumnLayout(tab.columnWidths, tab.hiddenColumns);
 
@@ -174,11 +171,9 @@ void PaneWidget::refreshViewState()
         QSignalBlocker blockerDetails(m_detailsButton);
         QSignalBlocker blockerIcons(m_iconsButton);
         QSignalBlocker blockerColumns(m_columnsButton);
-        QSignalBlocker blockerTransfer(m_transferButton);
         m_detailsButton->setChecked(tab.viewMode == domain::ViewMode::Details);
         m_iconsButton->setChecked(tab.viewMode == domain::ViewMode::Icons);
         m_columnsButton->setChecked(tab.viewMode == domain::ViewMode::Columns);
-        m_transferButton->setChecked(tab.viewMode == domain::ViewMode::Transfer);
     }
     if (m_filterEdit->text() != tab.quickFilter && !m_filterTimer->isActive()) {
         QSignalBlocker blocker(m_filterEdit);
