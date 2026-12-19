@@ -1,5 +1,9 @@
 # 变更记录
 
+## 3.4.0 — 2026-12-19
+
+- **修复编译错误**：内置编辑器用了 Qt 5.15+ 才有的 `QPlainTextEdit::isModified/setModified`，改用 `QPlainTextEdit::document()->isModified/setModified` 以兼容 Qt 5.12 严格编译。
+
 ## 3.3.9 — 2026-12-19
 
 - **修复编译错误**：标签悬停预览与 F4 编辑对话框误将路径命名空间写成 `infra::path`（实际为 `miaolan::path`），且局部变量 `path` 遮蔽命名空间；改用完整限定 `miaolan::path::displayName`。Qt 5.12 严格编译下通过。

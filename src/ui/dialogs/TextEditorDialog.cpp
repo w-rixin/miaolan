@@ -10,6 +10,7 @@
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QShortcut>
+#include <QTextDocument>
 #include <QVBoxLayout>
 #include <QWidget>
 
@@ -27,7 +28,7 @@ TextEditorDialog::TextEditorDialog(const QString &path, const QString &displayNa
 
     m_edit = new QPlainTextEdit(this);
     m_edit->setPlainText(text);
-    m_edit->setModificationChanged(false);
+    m_edit->document()->setModified(false);
     // 等宽字体更适合脚本与代码编辑。
     QFont font = m_edit->font();
     font.setFamily(QStringLiteral("Monospace"));
@@ -66,7 +67,7 @@ void TextEditorDialog::onTextChanged()
     m_status->setText(tr("%1 行 · %2 字符%3")
                           .arg(lines)
                           .arg(chars)
-                          .arg(m_edit->isModified() ? tr(" · 未保存") : QString()));
+                          .arg(m_edit->document()->isModified() ? tr(" · 未保存") : QString()));
 }
 
 void TextEditorDialog::save()
@@ -78,7 +79,7 @@ void TextEditorDialog::save()
     }
     m_saved = true;
     m_savedPath = m_path;
-    m_edit->setModified(false);
+    m_edit->document()->setModified(false);
     accept();
 }
 
