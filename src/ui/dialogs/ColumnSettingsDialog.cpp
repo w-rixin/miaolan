@@ -11,6 +11,7 @@
 #include <QListWidget>
 #include <QListWidgetItem>
 #include <QPushButton>
+#include <QtGlobal>
 #include <QVBoxLayout>
 
 namespace miaolan {
@@ -104,7 +105,7 @@ void ColumnSettingsDialog::moveUp()
     if (row <= 0) {
         return;
     }
-    m_order.swap(row, row - 1);
+    qSwap(m_order[row], m_order[row - 1]);
     rebuildList();
     m_list->setCurrentRow(row - 1);
 }
@@ -115,7 +116,7 @@ void ColumnSettingsDialog::moveDown()
     if (row < 0 || row >= m_order.size() - 1) {
         return;
     }
-    m_order.swap(row, row + 1);
+    qSwap(m_order[row], m_order[row + 1]);
     rebuildList();
     m_list->setCurrentRow(row + 1);
 }

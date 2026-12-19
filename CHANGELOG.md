@@ -1,5 +1,9 @@
 # 变更记录
 
+## 3.2.5 — 2026-12-19
+
+- 修复 3.2.4 编译错误：`ColumnSettingsDialog` 的列上移/下移使用了 Qt 5.12 不支持的 `QVector<int>::swap(row, otherRow)` 元素交换重载；改为 `qSwap(m_order[row], m_order[otherRow])`，保持列顺序调整功能不变。CI 双作业重新验证。
+
 ## 3.2.4 — 2026-12-19
 
 功能与界面优化批次（8 项，按收益/成本分三梯队）：
