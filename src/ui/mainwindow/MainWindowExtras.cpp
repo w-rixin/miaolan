@@ -177,7 +177,7 @@ void MainWindow::editTextAction()
         QMessageBox::warning(this, tr("编辑"), error);
         return;
     }
-    TextEditorDialog dialog(path, infra::path::displayName(path), text, hadBom, this);
+    TextEditorDialog dialog(path, miaolan::path::displayName(path), text, hadBom, this);
     dialog.exec();
     if (dialog.saved()) {
         pane->refresh();

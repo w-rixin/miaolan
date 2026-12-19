@@ -21,7 +21,7 @@ QString TabPreviewController::tooltipFor(const QString &path, int maxItems)
     if (!dir.exists()) {
         return QString();
     }
-    const QString name = infra::path::displayName(path);
+    const QString name = miaolan::path::displayName(path);
     QFileInfoList list =
         dir.entryInfoList(QDir::Dirs | QDir::Files | QDir::NoDotAndDotDot,
                           QDir::DirsFirst | QDir::Name | QDir::IgnoreCase);
