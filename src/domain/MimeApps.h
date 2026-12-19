@@ -24,5 +24,14 @@ QString directoryDefault(const QString &content);
 // 当前默认值是否等于 desktopId。
 bool isDirectoryDefault(const QString &content, const QString &desktopId);
 
+// 在 [Added Associations] 段确保 inode/directory 的关联列表包含 desktopId（分号结尾）。
+// 部分麒麟/Peony 镜像除 Default Applications 外还需此项才认该处理器。
+QString addDirectoryAssociation(const QString &content, const QString &desktopId,
+                                bool *changed = nullptr);
+
+// 从 [Added Associations] 段移除 inode/directory 关联列表中的 desktopId。
+QString removeDirectoryAssociation(const QString &content, const QString &desktopId,
+                                   bool *changed = nullptr);
+
 } // namespace domain
 } // namespace miaolan

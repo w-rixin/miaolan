@@ -95,15 +95,36 @@ QString DefaultFileManager::filePath()
     return configDir + QStringLiteral("/mimeapps.list");
 }
 
+QString DefaultFileManager::desktopFilePath()
+{
+    QString configDir = QStandardPaths::writableLocation(QStandardPaths::ConfigLocation);
+    if (configDir.isEmpty()) {
+        configDir = QDir::homePath() + QStringLiteral("/.config");
+    }
+    // UKUI 下桌面专属文件优先于标准 mimeapps.list，必须一并写入才能覆盖系统默认。
+    return configDir + QStringLiteral("/ukui-mimeapps.list");
+}
+
 QString DefaultFileManager::legacyFilePath()
 {
     return QDir::homePath()
            + QStringLiteral("/.local/share/applications/mimeapps.list");
 }
 
+// 麒麟上 ~/.config 属主若为 root 会导致所有写入失败，给出可执行的自救提示。
+static void appendPermissionHint(QString *error)
+{
+    if (!error || error->isEmpty()) {
+        return;
+    }
+    error->append(QStringLiteral("\n若提示权限不足，请在终端执行：sudo chown -R $USER:$USER ~/.config"));
+}
+
 bool DefaultFileManager::isDefault(QString *error)
 {
-    if (isDefaultInFile(filePath(), error) || isDefaultInFile(legacyFilePath(), error)) {
+    // 桌面专属文件优先级最高，任一配置文件命中即视为已设置。
+    if (isDefaultInFile(desktopFilePath(), error) || isDefaultInFile(filePath(), error)
+        || isDefaultInFile(legacyFilePath(), error)) {
         return true;
     }
     // 文件未写入但 GIO 已改过默认时也应显示已设置。
@@ -121,7 +142,11 @@ bool DefaultFileManager::isDefault(QString *error)
 
 bool DefaultFileManager::setAsDefault(QString *error)
 {
+    // 先写全部配置文件（含桌面专属），再刷新系统关联；顺序无关，因为 gio 不改桌面专属文件。
     bool ok = true;
+    if (!setDefaultInFile(desktopFilePath(), true, error)) {
+        ok = false;
+    }
     if (!setDefaultInFile(filePath(), true, error)) {
         ok = false;
     }
@@ -129,18 +154,25 @@ bool DefaultFileManager::setAsDefault(QString *error)
         ok = false;
     }
     refreshSystemAssociation();
+    if (!ok) {
+        appendPermissionHint(error);
+    }
     return ok;
 }
 
 bool DefaultFileManager::restoreDefault(QString *error)
 {
     bool ok = true;
+    if (!setDefaultInFile(desktopFilePath(), false, error)) {
+        ok = false;
+    }
     if (!setDefaultInFile(filePath(), false, error)) {
         ok = false;
     }
     if (!setDefaultInFile(legacyFilePath(), false, error)) {
         ok = false;
     }
+    // 撤销时不调用 gio：refreshSystemAssociation 会把默认重新设回本程序，与撤销意图相反。
     return ok;
 }
 
@@ -159,11 +191,14 @@ bool DefaultFileManager::setDefaultInFile(const QString &path, bool enable, QStr
     if (!readTextFile(path, &content, error)) {
         return false;
     }
-    bool changed = false;
-    const QString updated = enable
-                                ? domain::setDirectoryDefault(content, desktopId(), &changed)
-                                : domain::clearDirectoryDefault(content, &changed);
-    if (!changed) {
+    bool defaultChanged = false;
+    QString updated = enable
+                          ? domain::setDirectoryDefault(content, desktopId(), &defaultChanged)
+                          : domain::clearDirectoryDefault(content, &defaultChanged);
+    bool assocChanged = false;
+    updated = enable ? domain::addDirectoryAssociation(updated, desktopId(), &assocChanged)
+                     : domain::removeDirectoryAssociation(updated, desktopId(), &assocChanged);
+    if (!defaultChanged && !assocChanged) {
         return true;
     }
     return writeTextFileAtomic(path, updated, error);

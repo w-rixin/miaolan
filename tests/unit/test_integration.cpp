@@ -92,6 +92,36 @@ void TestIntegration::mimeAppsEditing()
     QVERIFY(!domain::isValidDesktopId(QStringLiteral("a b.desktop")));
     QVERIFY(!domain::isValidDesktopId(QStringLiteral("sub/x.desktop")));
     QVERIFY(domain::isValidDesktopId(QStringLiteral("miaolan.desktop")));
+
+    // [Added Associations] 增删：保留已有项、去重、幂等。
+    const QString withAdded = QStringLiteral(
+        "[Added Associations]\n"
+        "inode/directory=peony-folder-handler.desktop;\n"
+        "text/plain=gedit.desktop\n");
+    bool assocChanged = false;
+    const QString assocUpdated = domain::addDirectoryAssociation(
+        withAdded, QStringLiteral("miaolan.desktop"), &assocChanged);
+    QVERIFY(assocChanged);
+    QVERIFY(assocUpdated.contains(QStringLiteral(
+        "inode/directory=peony-folder-handler.desktop;miaolan.desktop;")));
+    bool assocAgain = true;
+    QCOMPARE(domain::addDirectoryAssociation(assocUpdated, QStringLiteral("miaolan.desktop"),
+                                             &assocAgain),
+             assocUpdated);
+    QVERIFY(!assocAgain);
+    bool assocRemoved = false;
+    const QString assocClean = domain::removeDirectoryAssociation(
+        assocUpdated, QStringLiteral("miaolan.desktop"), &assocRemoved);
+    QVERIFY(assocRemoved);
+    QVERIFY(assocClean.contains(QStringLiteral("inode/directory=peony-folder-handler.desktop;")));
+    QVERIFY(!assocClean.contains(QStringLiteral("miaolan.desktop")));
+    bool assocEmpty = false;
+    const QString createdAssoc = domain::addDirectoryAssociation(
+        QStringLiteral("[Default Applications]\n"), QStringLiteral("miaolan.desktop"),
+        &assocEmpty);
+    QVERIFY(assocEmpty);
+    QVERIFY(createdAssoc.contains(QStringLiteral("[Added Associations]\n"
+                                                  "inode/directory=miaolan.desktop;")));
 }
 
 void TestIntegration::defaultFileManagerRegistration()
@@ -115,6 +145,8 @@ void TestIntegration::defaultFileManagerRegistration()
     QVERIFY(platform::DefaultFileManager::filePath().endsWith(QStringLiteral("/mimeapps.list")));
     QVERIFY(platform::DefaultFileManager::legacyFilePath().endsWith(
         QStringLiteral("/.local/share/applications/mimeapps.list")));
+    QVERIFY(platform::DefaultFileManager::desktopFilePath().endsWith(
+        QStringLiteral("/ukui-mimeapps.list")));
 
     // 已有用户配置：其他关联保留。
     {

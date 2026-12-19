@@ -1,5 +1,9 @@
 # 变更记录
 
+## 3.3.1 — 2026-12-19
+
+- **再次修复默认文件管理器不生效**：根因是 UKUI 桌面专属的 `~/.config/ukui-mimeapps.list` 优先级高于标准 `~/.config/mimeapps.list`，其中 `inode/directory=peony-folder-handler.desktop` 把上次写入的标准文件盖回去了。现在按 XDG 优先级同时写三处（桌面专属 `ukui-mimeapps.list`、标准 `mimeapps.list`、`~/.local/share/applications/mimeapps.list`），每处都同时写 `[Default Applications]` 与 `[Added Associations]`；状态判断覆盖三处；写入失败时给出 `sudo chown -R $USER:$USER ~/.config` 的权限自救提示（麒麟上属主异常是常见失效原因）。新增对应单测。
+
 ## 3.3.0 — 2026-12-19
 
 右键交互与系统集成批次（3 项）：
