@@ -19,8 +19,6 @@ void PaneWidget::showArchiveContextMenu(const QPoint &globalPos, int entryIndex)
     }
     m_workspace->setActivePane(m_paneIndex);
     QMenu menu(this);
-    menu.setStyleSheet(QStringLiteral(
-        "QMenu { padding: 2px; } QMenu::item { padding: 3px 20px 3px 8px; }"));
     auto add = [this, &menu](const QString &id, const QString &text) -> QAction * {
         QAction *action = menu.addAction(text);
         action->setIcon(MenuIcons::forCommand(id));

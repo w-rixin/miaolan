@@ -72,8 +72,6 @@ void PaneWidget::showTabContextMenu(const QPoint &pos)
     const int count = ctrl->state().tabs.size();
 
     QMenu menu(this);
-    menu.setStyleSheet(QStringLiteral(
-        "QMenu { padding: 2px; } QMenu::item { padding: 3px 20px 3px 8px; }"));
 
     QAction *copyPath = menu.addAction(tr("复制标签路径"));
     connect(copyPath, &QAction::triggered, this, [path]() {

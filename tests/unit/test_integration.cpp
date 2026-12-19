@@ -113,6 +113,8 @@ void TestIntegration::defaultFileManagerRegistration()
 
     QCOMPARE(platform::DefaultFileManager::desktopId(), QStringLiteral("miaolan.desktop"));
     QVERIFY(platform::DefaultFileManager::filePath().endsWith(QStringLiteral("/mimeapps.list")));
+    QVERIFY(platform::DefaultFileManager::legacyFilePath().endsWith(
+        QStringLiteral("/.local/share/applications/mimeapps.list")));
 
     // 已有用户配置：其他关联保留。
     {

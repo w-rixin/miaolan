@@ -1,3 +1,4 @@
+#include "commands/LanchatSendController.h"
 #include "domain/TabState.h"
 #include "domain/TextDiff.h"
 #include "services/diff/TextDiff.h"
@@ -20,6 +21,7 @@ private slots:
     void tabStateColumnOrderRoundTrip();
     void tabStateColumnOrderInvalid();
     void readTextLinesUtf8AndBinary();
+    void lanchatSendRejectsEmptySelection();
 };
 
 void TestExtras::diffLinesBasic()
@@ -102,6 +104,14 @@ void TestExtras::readTextLinesUtf8AndBinary()
     binaryFile.write(QByteArray("a\0b", 3));
     binaryFile.close();
     QVERIFY(!services::readTextLines(binaryPath, &lines, &error));
+    QVERIFY(!error.isEmpty());
+}
+
+void TestExtras::lanchatSendRejectsEmptySelection()
+{
+    commands::LanchatSendController controller;
+    QString error;
+    QVERIFY(!controller.sendPaths(QStringList(), &error));
     QVERIFY(!error.isEmpty());
 }
 

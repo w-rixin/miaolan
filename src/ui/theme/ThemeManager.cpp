@@ -70,6 +70,7 @@ QString ThemeManager::buildStyleSheet(const domain::ThemeTokens &tokens)
     const domain::ThemeTokens t = domain::ThemeTokens::merged(domain::ThemeTokens::light(), tokens);
     QString qss = QStringLiteral(
         "QMainWindow, QDialog { background-color: {bgWindow}; color: {fgPrimary}; }\n"
+        "QMenu { padding: 6px 2px; }\n"
         "QMenuBar, QMenu, QToolBar, QStatusBar { background-color: {bgWindow}; color: {fgPrimary}; }\n"
         "QMenuBar::item { padding: 0px 8px; background: transparent; }\n"
         "QToolButton#flatMenuButton { background: transparent; border: none; padding: 0px 9px; color: {fgPrimary}; }\n"
@@ -78,7 +79,7 @@ QString ThemeManager::buildStyleSheet(const domain::ThemeTokens &tokens)
         "QToolButton#menuBarCornerButton:hover { background-color: {bgSelected}; }\n"
         "QToolButton#menuBarCornerButton:checked { background-color: {bgSelected}; border-color: {accent}; }\n"
         "QMenuBar::item:selected, QMenu::item:selected { background-color: {bgSelected}; color: {fgPrimary}; }\n"
-        "QMenu::item { padding: 4px 18px; color: {fgPrimary}; }\n"
+        "QMenu::item { padding: 4px 20px 4px 10px; color: {fgPrimary}; }\n"
         "QMenu::item:disabled { color: {fgMuted}; }\n"
         "QMenu::separator { height: 1px; background: {border}; margin: 4px 8px; }\n"
         "QToolBar { border-bottom: 1px solid {border}; spacing: 2px; padding: 2px; }\n"

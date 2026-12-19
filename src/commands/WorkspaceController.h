@@ -20,6 +20,7 @@ namespace commands {
 
 class CommandRegistry;
 class FileActions;
+class LanchatSendController;
 class MetadataController;
 class PaneController;
 class PreviewController;
@@ -76,6 +77,7 @@ public:
     bool executeCommand(const QString &id) const;
 
     FileActions *fileActions() const { return m_fileActions; }
+    LanchatSendController *lanchatSendController() const { return m_lanchatSend; }
     TreeController *treeController() const { return m_tree; }
     PreviewController *previewController(int index) const;
     MetadataController *metadataController() const { return m_metadata; }
@@ -104,6 +106,7 @@ private:
     PaneController *m_panes[2] = {nullptr, nullptr};
     TreeController *m_tree = nullptr;
     FileActions *m_fileActions = nullptr;
+    LanchatSendController *m_lanchatSend = nullptr;
     MetadataController *m_metadata = nullptr;
     RemoteController *m_remote = nullptr;
     PreviewController *m_previewControllers[2] = {nullptr, nullptr};

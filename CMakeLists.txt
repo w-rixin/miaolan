@@ -61,6 +61,7 @@ add_library(miaolan_core STATIC
     src/commands/GlobalHotkeyController.cpp
     src/commands/IntegrationController.cpp
     src/commands/LayoutController.cpp
+    src/commands/LanchatSendController.cpp
     src/commands/MetadataController.cpp
     src/commands/PaneController.cpp
     src/commands/PaneControllerRemote.cpp

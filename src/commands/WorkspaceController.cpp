@@ -2,6 +2,7 @@
 
 #include "commands/CommandRegistry.h"
 #include "commands/FileActions.h"
+#include "commands/LanchatSendController.h"
 #include "commands/PaneController.h"
 #include "commands/PreviewController.h"
 #include "commands/RemoteController.h"
@@ -54,6 +55,7 @@ WorkspaceController::WorkspaceController(services::DirectoryLoader *loader,
     m_panes[1] = new PaneController(loader, m_remote, initialPaneState(restored.panes[1]), this);
     m_tree = new TreeController(loader, this);
     m_fileActions = new FileActions(engine, this, this);
+    m_lanchatSend = new LanchatSendController(this);
     m_previewControllers[0] = new PreviewController(preview, this);
     m_previewControllers[1] = new PreviewController(preview, this);
     if (engine) {

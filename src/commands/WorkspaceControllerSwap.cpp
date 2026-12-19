@@ -1,8 +1,10 @@
 #include "commands/WorkspaceController.h"
 
 #include "commands/CommandRegistry.h"
+#include "commands/LanchatSendController.h"
 #include "commands/PaneController.h"
 
+#include <QDebug>
 #include <QKeySequence>
 
 namespace miaolan {
@@ -30,6 +32,18 @@ void WorkspaceController::registerExtraCommands(CommandRegistry *registry)
     registry->registerCommand(QStringLiteral("view.swap_panes"), tr("交换左右栏"), [this]() {
         swapPanes();
     }, QKeySequence(QStringLiteral("Ctrl+Shift+L")));
+    registry->registerCommand(QStringLiteral("file.send_via_lanchat"), tr("通过廉勤通发送"),
+                              [this]() {
+                                  PaneController *pane = activePaneController();
+                                  if (!pane || !m_lanchatSend) {
+                                      return;
+                                  }
+                                  QString error;
+                                  if (!m_lanchatSend->sendPaths(pane->selectedPaths(), &error)
+                                      && !error.isEmpty()) {
+                                      qWarning().noquote() << error;
+                                  }
+                              });
 }
 
 } // namespace commands

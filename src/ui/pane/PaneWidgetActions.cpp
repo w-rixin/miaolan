@@ -1,6 +1,7 @@
 #include "ui/pane/PaneWidget.h"
 
 #include "commands/FileActions.h"
+#include "commands/LanchatSendController.h"
 #include "commands/MetadataController.h"
 #include "commands/PaneController.h"
 #include "commands/WorkspaceController.h"
@@ -72,8 +73,6 @@ void PaneWidget::onContextMenuRequested(const QPoint &globalPos, int entryIndex)
         }
     };
     QMenu menu(this);
-    menu.setStyleSheet(QStringLiteral(
-        "QMenu { padding: 2px; } QMenu::item { padding: 3px 20px 3px 8px; }"));
     auto add = [this, &menu](const QString &id, const QString &text) {
         QAction *action = menu.addAction(text);
         action->setIcon(MenuIcons::forCommand(id));
@@ -122,6 +121,20 @@ void PaneWidget::onContextMenuRequested(const QPoint &globalPos, int entryIndex)
             openWith->addSeparator();
         }
         addTo(openWith, QStringLiteral("file.open_with"), tr("其他应用…"));
+        QAction *lanchatAction =
+            menu.addAction(MenuIcons::forCommand(QStringLiteral("file.send_via_lanchat")),
+                           tr("通过廉勤通发送"));
+        connect(lanchatAction, &QAction::triggered, this, [this, selected]() {
+            commands::LanchatSendController *sender =
+                m_workspace ? m_workspace->lanchatSendController() : nullptr;
+            if (!sender) {
+                return;
+            }
+            QString error;
+            if (!sender->sendPaths(selected, &error) && !error.isEmpty()) {
+                QMessageBox::warning(this, tr("通过廉勤通发送"), error);
+            }
+        });
         menu.addSeparator();
         add(QStringLiteral("file.cut"), tr("剪切"));
         add(QStringLiteral("file.copy"), tr("复制"));

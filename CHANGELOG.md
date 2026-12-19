@@ -1,5 +1,13 @@
 # 变更记录
 
+## 3.3.0 — 2026-12-19
+
+右键交互与系统集成批次（3 项）：
+
+- **右键菜单首尾留白**：把 `QMenu` 上下内边距统一到主题样式（6px），移除三处局部 `QMenu` 覆盖样式；主菜单与「打开方式」「复制为」等子菜单首尾均不再贴边。
+- **右键「通过廉勤通发送」**：选中本地文件或文件夹后可直接发送给廉勤通。新增 `commands::LanchatSendController`，复用廉勤通 `--send-to <路径...>` 协议；优先读取廉勤通生成的 `lanchat-send.desktop` 定位程序，回退 `/usr/bin/lanchat`、`/usr/local/bin/lanchat`、`/opt/lanchat/lanchat` 与 PATH；远程/压缩包伪路径会被过滤，未安装时给出明确提示。命令 ID `file.send_via_lanchat`。
+- **修复默认文件管理器不生效**：不再只写 `~/.config/mimeapps.list`，同时写兼容路径 `~/.local/share/applications/mimeapps.list`，并调用 `gio mime inode/directory miaolan.desktop`、`xdg-mime default`、`update-desktop-database` 让 UKUI/Peony 立即采用新关联；状态判断同时检查两个文件和 GIO 实际默认值。
+
 ## 3.2.7 — 2026-12-19
 
 - 修复 3.2.6 单测失败：`TextDiff` 的 LCS 回溯在替换行平局时先输出右侧差异，实际顺序为 `a, x, b, c`，与对照阅读期望的 `a, b, x, c` 不符；调整平局策略为「先左删、后右增」，差异统计不变。CI 双作业重新验证。

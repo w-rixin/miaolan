@@ -12,6 +12,7 @@ QIcon MenuIcons::forCommand(const QString &commandId)
     if (names.isEmpty()) {
         names.insert(QStringLiteral("file.open"), QStringLiteral("document-open"));
         names.insert(QStringLiteral("file.open_with"), QStringLiteral("system-run"));
+        names.insert(QStringLiteral("file.send_via_lanchat"), QStringLiteral("document-send"));
         names.insert(QStringLiteral("file.cut"), QStringLiteral("edit-cut"));
         names.insert(QStringLiteral("file.copy"), QStringLiteral("edit-copy"));
         names.insert(QStringLiteral("file.paste"), QStringLiteral("edit-paste"));
