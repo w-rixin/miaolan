@@ -54,7 +54,7 @@ AddressBar::AddressBar(QWidget *parent)
     m_edit->setVisible(false);
     m_edit->setFixedHeight(kFieldHeight);
     m_edit->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-    m_edit->setPlaceholderText(tr("输入路径后回车"));
+    m_edit->setPlaceholderText(tr("输入路径后回车；以 : 开头执行命令 ID"));
     layout->addWidget(m_edit, 1);
 
     m_favoriteButton = new QToolButton(this);

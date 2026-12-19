@@ -108,12 +108,22 @@ void FileListModel::refreshMetadata()
                                   MetadataDescriptionRole});
 }
 
-domain::FileMetadata FileListModel::metadataFor(const domain::FileEntry &entry) const
+domain::FileMetadata FileListModel::metadataFor(const QString &absPath) const
 {
-    if (!m_metadata || m_directoryPath.isEmpty()) {
+    if (!m_metadata || absPath.isEmpty()) {
         return domain::FileMetadata();
     }
-    return m_metadata->metadataFor(path::child(m_directoryPath, entry.name));
+    return m_metadata->metadataFor(absPath);
+}
+
+void FileListModel::setExpansion(const QHash<QString, QList<domain::FileEntry>> &children,
+                                 const QSet<QString> &expanded)
+{
+    m_children = children;
+    m_expanded = expanded;
+    beginResetModel();
+    rebuildRows();
+    endResetModel();
 }
 
 } // namespace ui

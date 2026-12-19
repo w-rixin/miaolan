@@ -1,12 +1,15 @@
 #include "services/browse/FileViewOrder.h"
 
+#include "domain/FileMetadata.h"
 #include "domain/FileTypes.h"
 #include "infra/NameFilter.h"
+#include "infra/PathUtils.h"
 #include "services/search/SearchFilter.h"
 
 #include <QVector>
 #include <algorithm>
 #include <array>
+#include <functional>
 
 namespace miaolan {
 namespace services {
@@ -70,15 +73,19 @@ bool entryMatches(const domain::FileEntry &entry, const domain::TabState &state)
 
 } // namespace
 
-domain::ViewOrder buildViewOrder(const QList<domain::FileEntry> &entries,
-                                 const domain::TabState &state)
+using ExtraAccept = std::function<bool(int, const domain::FileEntry &)>;
+
+domain::ViewOrder buildViewOrderImpl(const QList<domain::FileEntry> &entries,
+                                     const domain::TabState &state,
+                                     const ExtraAccept &extraAccept)
 {
     domain::ViewOrder view;
 
     QVector<int> filtered;
     filtered.reserve(entries.size());
     for (int i = 0; i < entries.size(); ++i) {
-        if (entryMatches(entries.at(i), state)) {
+        if (entryMatches(entries.at(i), state)
+            && (!extraAccept || extraAccept(i, entries.at(i)))) {
             filtered.append(i);
         }
     }
@@ -129,6 +136,43 @@ domain::ViewOrder buildViewOrder(const QList<domain::FileEntry> &entries,
         view.groups.append(group);
     }
     return view;
+}
+
+domain::ViewOrder buildViewOrder(const QList<domain::FileEntry> &entries,
+                                 const domain::TabState &state)
+{
+    return buildViewOrderImpl(entries, state, ExtraAccept());
+}
+
+domain::ViewOrder buildViewOrder(
+    const QList<domain::FileEntry> &entries, const domain::TabState &state,
+    const QHash<QString, domain::FileMetadata> &metadata, const QString &directoryPath)
+{
+    const bool anyFilter = state.starOnly || !state.colorFilter.isEmpty()
+                           || !state.tagFilter.isEmpty();
+    if (!anyFilter) {
+        return buildViewOrderImpl(entries, state, ExtraAccept());
+    }
+    const ExtraAccept accept = [&metadata, &state, &directoryPath](
+                                   int, const domain::FileEntry &entry) {
+        const QString absPath = path::child(directoryPath, entry.name);
+        const auto it = metadata.constFind(absPath);
+        if (it == metadata.constEnd()) {
+            return false;
+        }
+        const domain::FileMetadata &meta = it.value();
+        if (state.starOnly && meta.rating < 1) {
+            return false;
+        }
+        if (!state.colorFilter.isEmpty() && meta.color != state.colorFilter) {
+            return false;
+        }
+        if (!state.tagFilter.isEmpty() && !meta.tags.contains(state.tagFilter)) {
+            return false;
+        }
+        return true;
+    };
+    return buildViewOrderImpl(entries, state, accept);
 }
 
 } // namespace services

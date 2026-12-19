@@ -9,6 +9,7 @@
 #include <QFontMetrics>
 #include <QLineEdit>
 #include <QPainter>
+#include <QPoint>
 #include <QPalette>
 #include <QStyle>
 #include <QStyleOptionViewItem>
@@ -53,6 +54,31 @@ void FileItemDelegate::paint(QPainter *painter, const QStyleOptionViewItem &opti
     if (!index.data(FileListModel::GroupRowRole).toBool()) {
         QStyleOptionViewItem opt = option;
         initStyleOption(&opt, index);
+
+        // 文件夹内联展开：按层级缩进，折叠/展开三角绘制在名称列最左侧。
+        const int depth = index.data(FileListModel::TreeDepthRole).toInt();
+        const int expandState = index.data(FileListModel::ExpandStateRole).toInt();
+        const int indent = depth * 16;
+        const bool hasArrow = expandState > 0 && index.column() == 0;
+        if (indent > 0 || hasArrow) {
+            if (hasArrow) {
+                painter->save();
+                painter->setPen(opt.palette.color(QPalette::WindowText));
+                const int arrowX = option.rect.left() + 4 + indent;
+                const int arrowY = option.rect.center().y();
+                if (expandState == 2) {
+                    painter->drawLine(QPoint(arrowX, arrowY - 3), QPoint(arrowX + 6, arrowY - 3));
+                    painter->drawLine(QPoint(arrowX + 6, arrowY - 3), QPoint(arrowX + 3, arrowY + 3));
+                    painter->drawLine(QPoint(arrowX + 3, arrowY + 3), QPoint(arrowX, arrowY - 3));
+                } else {
+                    painter->drawLine(QPoint(arrowX, arrowY - 3), QPoint(arrowX + 6, arrowY));
+                    painter->drawLine(QPoint(arrowX + 6, arrowY), QPoint(arrowX, arrowY + 3));
+                    painter->drawLine(QPoint(arrowX, arrowY + 3), QPoint(arrowX, arrowY - 3));
+                }
+                painter->restore();
+            }
+            opt.rect.adjust(indent + (hasArrow ? 18 : 0), 0, 0, 0);
+        }
 
         const bool selected = (opt.state & QStyle::State_Selected) != 0;
         const QColor background = rowBackground(opt, opt.palette);

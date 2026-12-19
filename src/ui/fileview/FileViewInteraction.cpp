@@ -218,6 +218,22 @@ bool FileView::eventFilter(QObject *watched, QEvent *event)
             emit forwardRequested();
             return true;
         }
+        // 详情视图：点击文件夹左侧三角切换内联展开，不触发选中/双击进入。
+        if (mouseEvent && mouseEvent->button() == Qt::LeftButton && view == m_details) {
+            const QModelIndex index = m_details->indexAt(mouseEvent->pos());
+            if (index.isValid() && index.column() == 0) {
+                const int state = m_model->data(index, FileListModel::ExpandStateRole).toInt();
+                if (state > 0) {
+                    const int depth = m_model->data(index, FileListModel::TreeDepthRole).toInt();
+                    const int left = m_details->columnViewportPosition(0) + 4 + depth * 16;
+                    if (mouseEvent->pos().x() >= left && mouseEvent->pos().x() <= left + 12) {
+                        emit expandToggled(
+                            m_model->data(index, FileListModel::EntryPathRole).toString());
+                        return true;
+                    }
+                }
+            }
+        }
     }
     if (event->type() == QEvent::MouseButtonDblClick) {
         const auto *mouseEvent = static_cast<QMouseEvent *>(event);

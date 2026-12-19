@@ -1,6 +1,8 @@
 #include "commands/PaneController.h"
 
+#include "commands/MetadataController.h"
 #include "commands/RemoteController.h"
+#include "domain/FileMetadata.h"
 #include "domain/NavigationHistory.h"
 #include "domain/RemoteModels.h"
 #include "domain/Selection.h"
@@ -92,6 +94,7 @@ PaneController::PaneController(services::DirectoryLoader *loader, RemoteControll
     }
     m_state.activeTab = qBound(0, m_state.activeTab, m_state.tabs.size() - 1);
 
+    setupExpansion();
     setupWatcher();
     if (m_loader) {
         connect(m_loader, &services::DirectoryLoader::loadFinished, this,
@@ -291,6 +294,7 @@ void PaneController::refreshQuiet()
 void PaneController::reload(bool keepContent, bool quiet)
 {
     const domain::TabState &tab = currentTab();
+    syncExpansionForReload(tab);
     ++m_orderSeq;
     m_error.clear();
     if (tab.path.isEmpty()) {
@@ -365,9 +369,13 @@ void PaneController::scheduleOrder()
     const std::shared_ptr<std::atomic_bool> alive = m_alive;
     const QList<domain::FileEntry> entries = m_entries;
     const domain::TabState tab = currentTab();
-    infra::runInPool([self, alive, token, entries, tab]() {
+    const bool useMetadataFilter = hasMetadataFilter() && m_metadata != nullptr;
+    const QHash<QString, domain::FileMetadata> metadata =
+        useMetadataFilter ? m_metadata->allMetadata() : QHash<QString, domain::FileMetadata>();
+    infra::runInPool([self, alive, token, entries, tab, useMetadataFilter, metadata]() {
         auto order = std::make_shared<domain::ViewOrder>(
-            services::buildViewOrder(entries, tab));
+            useMetadataFilter ? services::buildViewOrder(entries, tab, metadata, tab.path)
+                              : services::buildViewOrder(entries, tab));
         if (!alive->load()) {
             return;
         }

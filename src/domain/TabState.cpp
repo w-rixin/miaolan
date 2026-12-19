@@ -103,6 +103,10 @@ QJsonObject TabState::toJson() const
     object.insert(key("columnWidths"), toIntArray(columnWidths));
     object.insert(key("hiddenColumns"), toIntArray(hiddenColumns));
     object.insert(key("columnOrder"), toIntArray(validColumnOrder(columnOrder)));
+    object.insert(key("expandedPaths"), toStringArray(expandedPaths));
+    object.insert(key("starOnly"), starOnly);
+    object.insert(key("colorFilter"), colorFilter);
+    object.insert(key("tagFilter"), tagFilter);
     return object;
 }
 
@@ -138,6 +142,19 @@ TabState TabState::fromJson(const QJsonObject &object)
         }
     }
     state.columnOrder = validColumnOrder(fromIntArray(object.value(key("columnOrder"))));
+    state.expandedPaths = fromStringArray(object.value(key("expandedPaths")));
+    // 过滤危险路径，避免恢复时展开到当前目录之外。
+    QStringList safePaths;
+    for (const QString &item : state.expandedPaths) {
+        if (!item.isEmpty() && !item.contains(QStringLiteral(".."))
+            && !item.startsWith(QLatin1Char('/'))) {
+            safePaths.append(item);
+        }
+    }
+    state.expandedPaths = safePaths;
+    state.starOnly = object.value(key("starOnly")).toBool(false);
+    state.colorFilter = object.value(key("colorFilter")).toString();
+    state.tagFilter = object.value(key("tagFilter")).toString();
     return state;
 }
 

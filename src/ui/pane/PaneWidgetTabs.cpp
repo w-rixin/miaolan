@@ -1,5 +1,6 @@
 #include "ui/pane/PaneWidget.h"
 
+#include "commands/ExpansionController.h"
 #include "commands/FileActions.h"
 #include "commands/PaneController.h"
 #include "commands/WorkspaceController.h"
@@ -17,6 +18,24 @@
 
 namespace miaolan {
 namespace ui {
+
+void PaneWidget::onAddressSubmitted(const QString &text)
+{
+    commands::PaneController *ctrl = controller();
+    if (!ctrl) {
+        return;
+    }
+    const QString trimmed = text.trimmed();
+    // 地址栏以 ":" 开头视为命令 ID（与命令面板互补：面板找命令，地址栏直接执行）。
+    if (trimmed.startsWith(QLatin1Char(':')) && trimmed.size() > 1) {
+        const QString id = trimmed.mid(1).trimmed();
+        if (m_workspace && !id.isEmpty()) {
+            m_workspace->executeCommand(id);
+        }
+        return;
+    }
+    ctrl->openPath(trimmed);
+}
 
 void PaneWidget::connectExtraSignals(commands::PaneController *ctrl)
 {
@@ -56,6 +75,14 @@ void PaneWidget::connectExtraSignals(commands::PaneController *ctrl)
                 m_fileView->model()->setFolderSize(name, bytes);
                 refreshStatus();
             });
+
+    // 文件夹内联展开：点击三角切换展开，展开数据变化后重建列表。
+    connect(m_fileView, &FileView::expandToggled, this, [ctrl](const QString &folderPath) {
+        if (commands::ExpansionController *expansion = ctrl->expansion()) {
+            expansion->toggle(folderPath);
+        }
+    });
+    connect(ctrl, &commands::PaneController::expansionChanged, this, &PaneWidget::refreshView);
 }
 
 void PaneWidget::showTabContextMenu(const QPoint &pos)

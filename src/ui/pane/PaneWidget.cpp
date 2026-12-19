@@ -198,8 +198,7 @@ void PaneWidget::connectSignals()
     connect(m_addressBar, &AddressBar::forwardRequested, this, [ctrl]() { ctrl->goForward(); });
     connect(m_addressBar, &AddressBar::upRequested, this, [ctrl]() { ctrl->goUp(); });
     connect(m_addressBar, &AddressBar::refreshRequested, this, [ctrl]() { ctrl->refresh(); });
-    connect(m_addressBar, &AddressBar::pathSubmitted, this,
-            [ctrl](const QString &path) { ctrl->openPath(path); });
+    connect(m_addressBar, &AddressBar::pathSubmitted, this, &PaneWidget::onAddressSubmitted);
     connect(m_addressBar, &AddressBar::favoriteToggled, this, [this, ctrl]() {
         m_workspace->toggleFavorite(ctrl->currentTab().path);
     });

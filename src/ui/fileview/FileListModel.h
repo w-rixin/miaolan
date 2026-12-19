@@ -7,6 +7,7 @@
 #include <QAbstractTableModel>
 #include <QHash>
 #include <QList>
+#include <QSet>
 #include <QStringList>
 #include <QVector>
 
@@ -32,11 +33,18 @@ public:
         MetadataTagsRole,
         MetadataColorRole,
         MetadataDescriptionRole,
+        // 文件夹内联展开：树缩进层级、展开三角状态（0 无/1 折叠/2 展开）、行绝对路径。
+        TreeDepthRole,
+        ExpandStateRole,
+        EntryPathRole,
     };
 
     struct Row {
         int entryIndex = -1; // 组头行为 -1
         int groupIndex = -1;
+        int childIndex = -1; // >=0 表示这是某个已展开文件夹的子项行
+        QString parentPath;  // 子项所属文件夹的绝对路径
+        int depth = 0;       // 树缩进层级
     };
 
     explicit FileListModel(QObject *parent = nullptr);
@@ -54,10 +62,15 @@ public:
     // 替换整个快照（entries 与 order 必须匹配）；hideGroupHeaders 用于大图标视图。
     void setContent(const QList<domain::FileEntry> &entries, const domain::ViewOrder &order,
                     bool hideGroupHeaders);
+    // 注入文件夹展开数据（子目录缓存 + 已展开集合），重建带缩进的树形行。
+    void setExpansion(const QHash<QString, QList<domain::FileEntry>> &children,
+                      const QSet<QString> &expanded);
 
     const QList<domain::FileEntry> &entries() const { return m_entries; }
     bool isGroupRow(int row) const;
     int entryIndexAt(int row) const;
+    // 该行对应条目的绝对路径（顶层条目与展开子项均有效）。
+    QString pathAt(int row) const;
     int rowForEntryIndex(int entryIndex) const;
     int rowForName(const QString &name) const;
 
@@ -85,7 +98,9 @@ signals:
 
 private:
     void rebuildRows();
-    domain::FileMetadata metadataFor(const domain::FileEntry &entry) const;
+    void appendEntryRow(int entryIndex, int groupIndex);
+    void appendChildRows(const QString &dirPath, int depth);
+    domain::FileMetadata metadataFor(const QString &absPath) const;
 
     QList<domain::FileEntry> m_entries;
     domain::ViewOrder m_order;
@@ -95,6 +110,8 @@ private:
     bool m_hideGroupHeaders = false;
     commands::MetadataController *m_metadata = nullptr;
     QHash<QString, qint64> m_folderSizes;
+    QHash<QString, QList<domain::FileEntry>> m_children;
+    QSet<QString> m_expanded;
 };
 
 } // namespace ui

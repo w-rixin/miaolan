@@ -42,7 +42,9 @@ add_library(miaolan_core STATIC
     src/app/Application.cpp
     src/commands/AppearanceController.cpp
     src/commands/CommandRegistry.cpp
+    src/commands/ContextMenuController.cpp
     src/commands/DiffController.cpp
+    src/commands/ExpansionController.cpp
     src/commands/FileActions.cpp
     src/commands/FileActionsBurn.cpp
     src/commands/FileActionsCompress.cpp
@@ -64,6 +66,8 @@ add_library(miaolan_core STATIC
     src/commands/LanchatSendController.cpp
     src/commands/MetadataController.cpp
     src/commands/PaneController.cpp
+    src/commands/PaneControllerExpansion.cpp
+    src/commands/PaneControllerMetadata.cpp
     src/commands/PaneControllerRemote.cpp
     src/commands/PaneControllerSelection.cpp
     src/commands/PaneControllerFolderSize.cpp
@@ -87,8 +91,11 @@ add_library(miaolan_core STATIC
     src/commands/ShortcutPresets.cpp
     src/commands/TreeController.cpp
     src/commands/ToolbarController.cpp
+    src/commands/TabPreviewController.cpp
     src/commands/TrashController.cpp
+    src/commands/TextEditController.cpp
     src/commands/WorkspaceController.cpp
+    src/commands/WorkspaceControllerMetadata.cpp
     src/commands/WorkspaceControllerColumns.cpp
     src/commands/WorkspaceControllerLayout.cpp
     src/commands/WorkspaceControllerSwap.cpp
@@ -196,6 +203,7 @@ add_library(miaolan_core STATIC
     src/ui/dialogs/ChecksumDialog.cpp
     src/ui/dialogs/ColumnSettingsDialog.cpp
     src/ui/dialogs/CommandPaletteDialog.cpp
+    src/ui/dialogs/ContextMenuDialog.cpp
     src/ui/dialogs/DiffDialog.cpp
     src/ui/dialogs/CompressDialog.cpp
     src/ui/dialogs/OperationHistoryDialog.cpp
@@ -210,6 +218,7 @@ add_library(miaolan_core STATIC
     src/ui/dialogs/IndexSettingsDialogRemote.cpp
     src/ui/dialogs/LayoutManagerDialog.cpp
     src/ui/dialogs/MetadataDialog.cpp
+    src/ui/dialogs/MetadataFilterDialog.cpp
     src/ui/dialogs/OpenWithDialog.cpp
     src/ui/dialogs/PropertiesDialog.cpp
     src/ui/dialogs/PropertiesDialogEdit.cpp
@@ -224,11 +233,13 @@ add_library(miaolan_core STATIC
     src/ui/dialogs/SyncDialogActions.cpp
     src/ui/dialogs/TaskQueueDialog.cpp
     src/ui/dialogs/TrashDialog.cpp
+    src/ui/dialogs/TextEditorDialog.cpp
     src/ui/dialogs/ShortcutSettingsDialog.cpp
     src/ui/dialogs/ShortcutSettingsDialogSchemes.cpp
     src/ui/fileview/FileItemDelegate.cpp
     src/ui/fileview/FileListModelEdit.cpp
     src/ui/fileview/FileListModel.cpp
+    src/ui/fileview/FileListModelTree.cpp
     src/ui/fileview/FileListModelMeta.cpp
     src/ui/fileview/FileView.cpp
     src/ui/fileview/FileViewAppearance.cpp
@@ -283,6 +294,7 @@ add_library(miaolan_core STATIC
     src/ui/pane/PaneWidgetRemoteUpload.cpp
     src/ui/pane/PaneTabBar.cpp
     src/ui/pane/PaneWidgetState.cpp
+    src/ui/pane/PaneWidgetStatus.cpp
     src/ui/preview/PreviewPanel.cpp
     src/ui/preview/PreviewPanelHighlight.cpp
     src/ui/preview/PreviewPanelPaging.cpp

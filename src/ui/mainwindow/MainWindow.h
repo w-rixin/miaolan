@@ -150,8 +150,9 @@ private:
     void registerExtraCommands();
     void addExtraToolActions();
     void openCommandPalette();
-    void openTrashDialog();
-    void openDiffDialog();
+    void openTrashDialog(); void openDiffDialog();
+    void editTextAction();
+    void openMetadataFilter(); void openContextMenuDialog();
     void openColumnSettings();
     void syncToolsMenu();
     void rebuildSendToMenu();

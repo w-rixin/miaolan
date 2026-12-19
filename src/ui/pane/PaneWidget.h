@@ -74,6 +74,7 @@ private slots:
     void refreshStatus();
     void refreshHistoryState();
     void onFilterTimeout();
+    void onAddressSubmitted(const QString &text);
     void onEntryActivated(int entryIndex);
     void onTreePathActivated(const QString &path);
     void onViewSelectionChanged();

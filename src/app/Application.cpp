@@ -2,6 +2,7 @@
 
 #include "commands/AppearanceController.h"
 #include "commands/CommandRegistry.h"
+#include "commands/ContextMenuController.h"
 #include "commands/FileTypeController.h"
 #include "commands/FindToolsController.h"
 #include "commands/GlobalHotkeyController.h"
@@ -133,6 +134,9 @@ int Application::run()
     m_shortcuts = std::make_unique<commands::ShortcutController>(m_commands.get(), m_settings.get());
     m_toolbarCustom =
         std::make_unique<commands::ToolbarController>(m_commands.get(), m_settings.get());
+    m_contextMenu =
+        std::make_unique<commands::ContextMenuController>(m_commands.get(), m_settings.get());
+    m_workspace->setContextMenuController(m_contextMenu.get());
     m_layouts = std::make_unique<commands::LayoutController>(m_workspace.get(), m_settings.get());
     m_sendTo = std::make_unique<commands::SendToController>(m_settings.get());
     m_sendTo->load();
@@ -176,8 +180,9 @@ int Application::run()
                                   m_shortcuts.get(), m_toolbarCustom.get(), m_layouts.get(),
                                   m_sendTo.get(), m_globalHotkey.get(), m_fileTypes.get(),
                                   m_script.get(), m_sync.get(), m_remote.get());
-    // 快捷键/工具栏覆盖须在主窗口注册完全部命令后载入：命令表补齐后校验才完整。
+    // 快捷键/工具栏/右键覆盖须在主窗口注册完全部命令后载入：命令表补齐后校验才完整。
     m_toolbarCustom->load();
+    m_contextMenu->load();
     m_shortcuts->load();
     m_layouts->load();
     m_globalHotkey->load();

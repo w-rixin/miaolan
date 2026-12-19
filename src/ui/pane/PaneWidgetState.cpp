@@ -1,13 +1,14 @@
 #include "ui/pane/PaneWidget.h"
 
+#include "commands/ExpansionController.h"
 #include "commands/FileActions.h"
 #include "commands/PaneController.h"
 #include "commands/RemoteController.h"
+#include "commands/TabPreviewController.h"
 #include "commands/WorkspaceController.h"
 #include "domain/FileEntry.h"
 #include "domain/RemoteModels.h"
 #include "domain/TabState.h"
-#include "infra/FormatUtils.h"
 #include "infra/PathUtils.h"
 #include "ui/fileview/FileListModel.h"
 #include "ui/fileview/FileView.h"
@@ -19,7 +20,6 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
-#include <QSet>
 #include <QSignalBlocker>
 #include <QStyle>
 #include <QTabBar>
@@ -76,7 +76,9 @@ void PaneWidget::refreshTabs()
             title = QStringLiteral("%1 · %2").arg(connectionName, leaf);
         }
         const int index = m_tabBar->addTab(title);
-        m_tabBar->setTabToolTip(index, tab.path);
+        // 悬停预览：目录显示前几个文件项；远程/伪路径回退到路径文本。
+        const QString preview = commands::TabPreviewController::tooltipFor(tab.path);
+        m_tabBar->setTabToolTip(index, preview.isEmpty() ? tab.path : preview);
     }
     m_tabBar->setCurrentIndex(state.activeTab);
     m_tabBar->setTabsClosable(state.tabs.size() > 1);
@@ -146,6 +148,9 @@ void PaneWidget::refreshView()
     m_fileView->setDirectoryPath(tab.path);
     m_syncingSelection = true;
     m_fileView->model()->setContent(ctrl->entries(), ctrl->viewOrder(), iconMode);
+    if (commands::ExpansionController *expansion = ctrl->expansion()) {
+        m_fileView->model()->setExpansion(expansion->children(), expansion->expanded());
+    }
     m_syncingSelection = false;
     syncSelectionFromController();
     refreshStatus();
@@ -185,66 +190,6 @@ void PaneWidget::refreshViewState()
         const int index = m_typeCombo->findData(tab.typeFilter);
         m_typeCombo->setCurrentIndex(index >= 0 ? index : 0);
     }
-}
-
-void PaneWidget::refreshStatus()
-{
-    commands::PaneController *ctrl = controller();
-    if (!ctrl) {
-        return;
-    }
-    QString text;
-    if (!ctrl->loadError().isEmpty()) {
-        text = ctrl->loadError();
-    } else if (ctrl->isLoading()) {
-        text = tr("正在加载…");
-    } else {
-        const int total = ctrl->entries().size();
-        const int shown = ctrl->viewOrder().order.size();
-        const int selected = ctrl->selectedCount();
-        if (shown != total) {
-            text = tr("显示 %1 / 共 %2 项，已选 %3 项").arg(shown).arg(total).arg(selected);
-        } else {
-            text = tr("共 %1 项，已选 %2 项").arg(total).arg(selected);
-        }
-        // 已选文件的大小合计（文件夹不计入）。
-        if (selected > 0) {
-            QSet<QString> selectedSet;
-            const QStringList &selectedNames = ctrl->selectedNames();
-            for (const QString &name : selectedNames) {
-                selectedSet.insert(name);
-            }
-            qint64 bytes = 0;
-            bool hasSize = false;
-            const QList<domain::FileEntry> &entries = ctrl->entries();
-            for (const domain::FileEntry &entry : entries) {
-                if (!selectedSet.contains(entry.name)) {
-                    continue;
-                }
-                if (!entry.isDir) {
-                    bytes += entry.size;
-                    hasSize = true;
-                } else {
-                    const qint64 dirSize = ctrl->cachedFolderSize(entry.name);
-                    if (dirSize >= 0) {
-                        bytes += dirSize;
-                        hasSize = true;
-                    }
-                }
-            }
-            if (hasSize) {
-                text += tr("（%1）").arg(infra::formatByteSize(bytes));
-            }
-        }
-    }
-    if (ctrl->isRemoteTab()) {
-        text = tr("远程 · %1").arg(text);
-    }
-    const qint64 available = ctrl->availableBytes();
-    if (available >= 0) {
-        text += tr("  ·  可用 %1").arg(infra::formatByteSize(available));
-    }
-    m_statusLabel->setText(text);
 }
 
 void PaneWidget::onFilterTimeout()

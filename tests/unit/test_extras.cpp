@@ -1,6 +1,9 @@
 #include "commands/LanchatSendController.h"
+#include "commands/TextEditController.h"
+#include "domain/FileMetadata.h"
 #include "domain/TabState.h"
 #include "domain/TextDiff.h"
+#include "services/browse/FileViewOrder.h"
 #include "services/diff/TextDiff.h"
 
 #include <QDir>
@@ -22,6 +25,9 @@ private slots:
     void tabStateColumnOrderInvalid();
     void readTextLinesUtf8AndBinary();
     void lanchatSendRejectsEmptySelection();
+    void tabStateMetadataFilterRoundTrip();
+    void textEditReadWriteAndBinary();
+    void buildViewOrderMetadataFilter();
 };
 
 void TestExtras::diffLinesBasic()
@@ -113,6 +119,72 @@ void TestExtras::lanchatSendRejectsEmptySelection()
     QString error;
     QVERIFY(!controller.sendPaths(QStringList(), &error));
     QVERIFY(!error.isEmpty());
+}
+
+void TestExtras::tabStateMetadataFilterRoundTrip()
+{
+    domain::TabState state;
+    state.starOnly = true;
+    state.colorFilter = QStringLiteral("blue");
+    state.tagFilter = QStringLiteral("重要");
+    const domain::TabState restored = domain::TabState::fromJson(state.toJson());
+    QVERIFY(restored.starOnly);
+    QCOMPARE(restored.colorFilter, QStringLiteral("blue"));
+    QCOMPARE(restored.tagFilter, QStringLiteral("重要"));
+}
+
+void TestExtras::textEditReadWriteAndBinary()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString path = dir.path() + QStringLiteral("/note.txt");
+    QVERIFY(commands::TextEditController::isEditableText(path) == false); // 文件尚不存在
+
+    QString error;
+    QVERIFY(commands::TextEditController::write(path, QStringLiteral("你好 hello"), false, &error));
+    QString text;
+    bool hadBom = false;
+    QVERIFY(commands::TextEditController::read(path, &text, &hadBom, &error));
+    QCOMPARE(text, QStringLiteral("你好 hello"));
+    QVERIFY(!hadBom);
+    QVERIFY(commands::TextEditController::isEditableText(path));
+
+    const QString binaryPath = dir.path() + QStringLiteral("/data.bin");
+    QFile binary(binaryPath);
+    QVERIFY(binary.open(QIODevice::WriteOnly));
+    binary.write(QByteArray("a\0b", 3));
+    binary.close();
+    QVERIFY(!commands::TextEditController::read(binaryPath, &text, &hadBom, &error));
+    QVERIFY(!error.isEmpty());
+}
+
+void TestExtras::buildViewOrderMetadataFilter()
+{
+    QList<domain::FileEntry> entries;
+    domain::FileEntry a;
+    a.name = QStringLiteral("a.txt");
+    domain::FileEntry b;
+    b.name = QStringLiteral("b.txt");
+    entries << a << b;
+
+    domain::TabState state;
+    state.starOnly = true;
+    QHash<QString, domain::FileMetadata> metadata;
+    domain::FileMetadata meta;
+    meta.absPath = QStringLiteral("/tmp/b.txt");
+    meta.rating = 3;
+    metadata.insert(meta.absPath, meta);
+
+    const domain::ViewOrder order =
+        services::buildViewOrder(entries, state, metadata, QStringLiteral("/tmp"));
+    QVERIFY(order.order.size() >= 1);
+    // 只有带星标的 b.txt 命中（下标 1）。
+    QCOMPARE(order.order, QVector<int>() << 1);
+
+    // 无筛选条件时行为与两参数版本一致：两项全在。
+    domain::TabState plain;
+    const domain::ViewOrder all = services::buildViewOrder(entries, plain, metadata, QStringLiteral("/tmp"));
+    QCOMPARE(all.order.size(), 2);
 }
 
 QTEST_GUILESS_MAIN(TestExtras)

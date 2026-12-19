@@ -1,7 +1,8 @@
 #include "ui/pane/PaneWidget.h"
 
+#include "commands/CommandRegistry.h"
+#include "commands/ContextMenuController.h"
 #include "commands/FileActions.h"
-#include "commands/LanchatSendController.h"
 #include "commands/MetadataController.h"
 #include "commands/PaneController.h"
 #include "commands/WorkspaceController.h"
@@ -92,6 +93,7 @@ void PaneWidget::onContextMenuRequested(const QPoint &globalPos, int entryIndex)
         // 选中对象菜单：只包含对选中项目本身的操作。
         const QStringList selected = ctrl ? ctrl->selectedPaths() : QStringList();
         add(QStringLiteral("file.open"), tr("打开"));
+        add(QStringLiteral("file.edit_text"), tr("编辑"));
         QMenu *openWith = menu.addMenu(tr("打开方式"));
         bool listed = false;
         if (selected.size() == 1 && m_workspace && m_workspace->fileActions()) {
@@ -121,20 +123,26 @@ void PaneWidget::onContextMenuRequested(const QPoint &globalPos, int entryIndex)
             openWith->addSeparator();
         }
         addTo(openWith, QStringLiteral("file.open_with"), tr("其他应用…"));
-        QAction *lanchatAction =
-            menu.addAction(MenuIcons::forCommand(QStringLiteral("file.send_via_lanchat")),
-                           tr("通过廉勤通发送"));
-        connect(lanchatAction, &QAction::triggered, this, [this, selected]() {
-            commands::LanchatSendController *sender =
-                m_workspace ? m_workspace->lanchatSendController() : nullptr;
-            if (!sender) {
-                return;
+        // 自定义附加命令（默认含「通过廉勤通发送」）：由 ContextMenuController 驱动，
+        // 避免硬编码，用户可在设置中增删；统一走命令总线由 activePane 选中项执行。
+        if (m_workspace && m_workspace->contextMenuController()) {
+            const QStringList extra = m_workspace->contextMenuController()->items();
+            if (!extra.isEmpty()) {
+                menu.addSeparator();
             }
-            QString error;
-            if (!sender->sendPaths(selected, &error) && !error.isEmpty()) {
-                QMessageBox::warning(this, tr("通过廉勤通发送"), error);
+            for (const QString &id : extra) {
+                QString title = id;
+                if (m_workspace->registry()) {
+                    const QString registered = m_workspace->registry()->title(id);
+                    if (!registered.isEmpty()) {
+                        title = registered;
+                    }
+                }
+                QAction *extraAction = menu.addAction(MenuIcons::forCommand(id), title);
+                connect(extraAction, &QAction::triggered, this,
+                        [this, id]() { m_workspace->executeCommand(id); });
             }
-        });
+        }
         menu.addSeparator();
         add(QStringLiteral("file.cut"), tr("剪切"));
         add(QStringLiteral("file.copy"), tr("复制"));

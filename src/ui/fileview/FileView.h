@@ -73,6 +73,8 @@ signals:
     void columnVisibilityChanged(int column, bool hidden);
     // 表头被用户拖动排序后发出，携带新的列顺序（逻辑列索引序列）。
     void columnOrderChanged(const QVector<int> &order);
+    // 点击文件夹展开/折叠三角：携带该文件夹绝对路径。
+    void expandToggled(const QString &folderPath);
     void entryActivated(int entryIndex);
     // 双击空白区域（无条目处）：请求返回上一级目录。
     void blankDoubleClicked();

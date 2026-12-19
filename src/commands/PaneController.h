@@ -25,6 +25,8 @@ class DirectorySizeCounter;
 
 namespace commands {
 
+class ExpansionController;
+class MetadataController;
 class RemoteController;
 
 // 单侧面板控制器：标签页、导航历史、异步目录加载、后台排序/过滤、inotify 自动刷新。
@@ -42,6 +44,14 @@ public:
 
     const domain::PaneState &state() const { return m_state; }
     const domain::TabState &currentTab() const { return m_state.tabs.at(m_state.activeTab); }
+    // 文件夹内联展开控制器（每个面板独立）；仅本地目录有效。
+    ExpansionController *expansion() const { return m_expansion; }
+    // 元数据筛选：注入元数据控制器（由 Application 统一提供）。
+    void setMetadataController(MetadataController *metadata);
+    void setStarOnly(bool enabled);
+    void setColorFilter(const QString &colorKey);
+    void setTagFilter(const QString &tag);
+    bool hasMetadataFilter() const;
     const QList<domain::FileEntry> &entries() const { return m_entries; }
     const domain::ViewOrder &viewOrder() const { return m_order; }
     bool isLoading() const { return m_loading; }
@@ -126,6 +136,8 @@ signals:
     void selectionChanged();
     // 单个文件夹大小统计完成（本地目录）；按条目名回填到列表与状态行。
     void folderSizeReady(const QString &name, qint64 bytes);
+    // 文件夹内联展开状态变化（展开集合或子目录缓存更新）。
+    void expansionChanged();
 
 private slots:
     void onLoadFinished(quint64 requestId, const QString &path,
@@ -139,6 +151,8 @@ private slots:
 private:
     static QString parentDirectory(const QString &absPath);
     void setupWatcher();
+    void setupExpansion();
+    void syncExpansionForReload(const domain::TabState &tab);
     void reload(bool keepContent, bool quiet = false);
     static bool sameEntryLists(const QList<domain::FileEntry> &left,
                                const QList<domain::FileEntry> &right);
@@ -150,6 +164,8 @@ private:
     domain::TabState &activeTabState();
 
     services::DirectoryLoader *m_loader = nullptr;
+    ExpansionController *m_expansion = nullptr;
+    MetadataController *m_metadata = nullptr;
     services::DirectorySizeCounter *m_sizeCounter = nullptr;
     RemoteController *m_remote = nullptr;
     platform::InotifyWatcher *m_watcher = nullptr;

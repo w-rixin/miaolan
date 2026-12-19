@@ -19,6 +19,7 @@ class PreviewService;
 namespace commands {
 
 class CommandRegistry;
+class ContextMenuController;
 class FileActions;
 class LanchatSendController;
 class MetadataController;
@@ -82,7 +83,13 @@ public:
     PreviewController *previewController(int index) const;
     MetadataController *metadataController() const { return m_metadata; }
     RemoteController *remoteController() const { return m_remote; }
-    void setMetadataController(MetadataController *metadata) { m_metadata = metadata; }
+    ContextMenuController *contextMenuController() const { return m_contextMenu; }
+    CommandRegistry *registry() const { return m_registry; }
+    void setMetadataController(MetadataController *metadata);
+    void setContextMenuController(ContextMenuController *contextMenu)
+    {
+        m_contextMenu = contextMenu;
+    }
 
     bool previewVisible() const { return m_previewVisible; }
     void setPreviewVisible(bool visible);
@@ -108,6 +115,7 @@ private:
     FileActions *m_fileActions = nullptr;
     LanchatSendController *m_lanchatSend = nullptr;
     MetadataController *m_metadata = nullptr;
+    ContextMenuController *m_contextMenu = nullptr;
     RemoteController *m_remote = nullptr;
     PreviewController *m_previewControllers[2] = {nullptr, nullptr};
     QList<int> m_splitterSizes;

@@ -16,6 +16,7 @@ class GlobalHotkey;
 namespace commands {
 class AppearanceController;
 class CommandRegistry;
+class ContextMenuController;
 class FileTypeController;
 class FindToolsController;
 class GlobalHotkeyController;
@@ -77,6 +78,7 @@ private:
     std::unique_ptr<commands::IntegrationController> m_integration;
     std::unique_ptr<commands::ShortcutController> m_shortcuts;
     std::unique_ptr<commands::ToolbarController> m_toolbarCustom;
+    std::unique_ptr<commands::ContextMenuController> m_contextMenu;
     std::unique_ptr<commands::LayoutController> m_layouts;
     std::unique_ptr<commands::SendToController> m_sendTo;
     std::unique_ptr<platform::GlobalHotkey> m_hotkeyGrabber;

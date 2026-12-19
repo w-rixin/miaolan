@@ -11,6 +11,7 @@ QIcon MenuIcons::forCommand(const QString &commandId)
     static QHash<QString, QString> names;
     if (names.isEmpty()) {
         names.insert(QStringLiteral("file.open"), QStringLiteral("document-open"));
+        names.insert(QStringLiteral("file.edit_text"), QStringLiteral("accessories-text-editor"));
         names.insert(QStringLiteral("file.open_with"), QStringLiteral("system-run"));
         names.insert(QStringLiteral("file.send_via_lanchat"), QStringLiteral("document-send"));
         names.insert(QStringLiteral("file.cut"), QStringLiteral("edit-cut"));

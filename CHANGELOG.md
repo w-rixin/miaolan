@@ -1,5 +1,17 @@
 # 变更记录
 
+## 3.3.8 — 2026-12-19
+
+功能与界面优化批次（7 项，按用户确认清单：剔除清单导出 CSV、图片/二进制对比、宏录制回放，新增文件夹折叠展开）：
+
+- **文件列表文件夹内联折叠展开**：详情视图中文件夹左侧三角可展开/折叠，直接看到子文件夹与文件内容，无需双击进入；递归最大 4 层，按层级缩进绘制，拖放/右键/重命名/缩略图对展开子项同样有效。展开路径按相对路径写入标签状态，重启后恢复。新增 `commands::ExpansionController`（后台枚举子目录）+ `ui::FileListModelTree`（树形行构建），并拆分 PaneController/FileListModel 以满足行数闸门。
+- **普通文本 F4 原地编辑**：选中 txt/md/脚本等纯文本按 F4 或右键「编辑」打开内置轻量编辑器，Ctrl+S 保存后原子回写并刷新面板；按扩展名白名单 + 内容二进制检测，沿用 UTF-8/GB18030 编码识别并保留 BOM。新增 `commands::TextEditController` + `ui::TextEditorDialog`。
+- **颜色标签与星标筛选**：工具菜单「标注筛选…」可按星标/颜色/标签过滤当前列表，条件持久化到标签状态；与快速过滤、类型筛选叠加。新增 TabState 筛选字段、buildViewOrder 带元数据重载、PaneController 注入 MetadataController，`ui::MetadataFilterDialog`。
+- **状态栏增强**：常驻显示当前可见项总大小（未选中时合计，选中时显示选中大小）、标注筛选中提示；保留显示/共/已选、磁盘可用量。状态栏逻辑拆到 `ui::PaneWidgetStatus.cpp`。
+- **地址栏命令行**：地址栏输入以 `:` 开头的内容回车即执行命令 ID（与 Ctrl+Shift+P 命令面板互补：面板找命令、地址栏直接执行），其余按路径导航。
+- **标签悬停预览**：鼠标悬停目录标签浮出富文本气泡，显示目录名、项目数与前 8 个文件项（远程/压缩包伪路径回退为路径文本）。新增 `commands::TabPreviewController`。
+- **右键菜单自定义**：工具菜单「自定义右键菜单…」可勾选已注册命令附加到文件右键菜单，默认含「通过廉勤通发送」（改为数据驱动、可移除）；持久化到 settings.json 的 `contextMenu` 键。新增 `commands::ContextMenuController` + `ui::ContextMenuDialog`。
+
 ## 3.3.1 — 2026-12-19
 
 - **再次修复默认文件管理器不生效**：根因是 UKUI 桌面专属的 `~/.config/ukui-mimeapps.list` 优先级高于标准 `~/.config/mimeapps.list`，其中 `inode/directory=peony-folder-handler.desktop` 把上次写入的标准文件盖回去了。现在按 XDG 优先级同时写三处（桌面专属 `ukui-mimeapps.list`、标准 `mimeapps.list`、`~/.local/share/applications/mimeapps.list`），每处都同时写 `[Default Applications]` 与 `[Added Associations]`；状态判断覆盖三处；写入失败时给出 `sudo chown -R $USER:$USER ~/.config` 的权限自救提示（麒麟上属主异常是常见失效原因）。新增对应单测。
