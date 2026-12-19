@@ -33,7 +33,9 @@ QVector<DiffLine> diffLines(const QStringList &left, const QStringList &right)
             result.prepend(line);
             --i;
             --j;
-        } else if (dp[i - 1][j] >= dp[i][j - 1]) {
+        // 平局时先走右侧删除：结果使用 prepend，最终呈现为「先左删、后右增」，
+        // 与逐行对照的阅读顺序一致。
+        } else if (dp[i - 1][j] > dp[i][j - 1]) {
             DiffLine line;
             line.kind = DiffKind::LeftOnly;
             line.text = left.at(i - 1);

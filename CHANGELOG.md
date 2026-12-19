@@ -1,5 +1,9 @@
 # 变更记录
 
+## 3.2.7 — 2026-12-19
+
+- 修复 3.2.6 单测失败：`TextDiff` 的 LCS 回溯在替换行平局时先输出右侧差异，实际顺序为 `a, x, b, c`，与对照阅读期望的 `a, b, x, c` 不符；调整平局策略为「先左删、后右增」，差异统计不变。CI 双作业重新验证。
+
 ## 3.2.6 — 2026-12-19
 
 - 修复 3.2.5 编译错误：`MainWindowExtras.cpp` 的标签跨栏落点判断直接调用了 `PaneWidget::isVisible/rect/mapFromGlobal`，但该文件只包含 `PaneWidget` 前向声明，Qt 5.12 下报不完整类型。补齐 `ui/pane/PaneWidget.h` 完整定义，功能不变。CI 双作业重新验证。
