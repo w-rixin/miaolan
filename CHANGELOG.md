@@ -1,5 +1,9 @@
 # 变更记录
 
+## 3.2.6 — 2026-12-19
+
+- 修复 3.2.5 编译错误：`MainWindowExtras.cpp` 的标签跨栏落点判断直接调用了 `PaneWidget::isVisible/rect/mapFromGlobal`，但该文件只包含 `PaneWidget` 前向声明，Qt 5.12 下报不完整类型。补齐 `ui/pane/PaneWidget.h` 完整定义，功能不变。CI 双作业重新验证。
+
 ## 3.2.5 — 2026-12-19
 
 - 修复 3.2.4 编译错误：`ColumnSettingsDialog` 的列上移/下移使用了 Qt 5.12 不支持的 `QVector<int>::swap(row, otherRow)` 元素交换重载；改为 `qSwap(m_order[row], m_order[otherRow])`，保持列顺序调整功能不变。CI 双作业重新验证。

@@ -10,6 +10,7 @@
 #include "ui/dialogs/CommandPaletteDialog.h"
 #include "ui/dialogs/DiffDialog.h"
 #include "ui/dialogs/TrashDialog.h"
+#include "ui/pane/PaneWidget.h"
 
 #include <QAction>
 #include <QFileDialog>
