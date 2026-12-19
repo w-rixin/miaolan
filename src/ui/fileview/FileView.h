@@ -54,6 +54,8 @@ public:
     void setNavigateFade(bool enabled);
     void setSortState(domain::SortField field, domain::SortOrder order);
     void applyColumnLayout(const QVector<int> &widths, const QVector<int> &hiddenColumns);
+    // 应用列显示顺序（每个元素为逻辑列索引）；内部用 moveSection 重排表头，不改模型。
+    void applyColumnOrder(const QVector<int> &order);
     int selectedEntryCount() const;
 
     QStringList selectedEntryNames() const;
@@ -69,6 +71,8 @@ signals:
     void sortRequested(domain::SortField field);
     void columnWidthChanged(int column, int width);
     void columnVisibilityChanged(int column, bool hidden);
+    // 表头被用户拖动排序后发出，携带新的列顺序（逻辑列索引序列）。
+    void columnOrderChanged(const QVector<int> &order);
     void entryActivated(int entryIndex);
     // 双击空白区域（无条目处）：请求返回上一级目录。
     void blankDoubleClicked();

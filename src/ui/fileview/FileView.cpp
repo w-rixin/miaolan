@@ -48,6 +48,18 @@ FileView::FileView(QWidget *parent)
     connect(header, &QHeaderView::customContextMenuRequested, this,
             &FileView::onHeaderContextMenu);
     connect(header, &QHeaderView::sectionResized, this, &FileView::onSectionResized);
+    header->setSectionsMovable(true);
+    connect(header, &QHeaderView::sectionMoved, this, [this]() {
+        if (m_applyingColumns) {
+            return;
+        }
+        QVector<int> order;
+        const QHeaderView *h = m_details->horizontalHeader();
+        for (int visual = 0; visual < domain::kColumnCount; ++visual) {
+            order.append(h->logicalIndex(visual));
+        }
+        emit columnOrderChanged(order);
+    });
     connect(m_details, &QTableView::doubleClicked, this, &FileView::onDetailsDoubleClicked);
     m_details->setDragEnabled(true);
     m_details->setDragDropMode(QAbstractItemView::DragDrop);
@@ -169,6 +181,28 @@ void FileView::applyColumnLayout(const QVector<int> &widths, const QVector<int> 
             header->resizeSection(column, widths.at(column));
         }
         m_details->setColumnHidden(column, hiddenColumns.contains(column));
+    }
+    m_applyingColumns = false;
+}
+
+void FileView::applyColumnOrder(const QVector<int> &order)
+{
+    if (order.size() != domain::kColumnCount) {
+        return;
+    }
+    QHeaderView *header = m_details->horizontalHeader();
+    m_applyingColumns = true;
+    // 依次把目标逻辑列搬到当前视觉位置。
+    for (int visual = 0; visual < domain::kColumnCount; ++visual) {
+        const int wanted = order.at(visual);
+        if (wanted < 0 || wanted >= domain::kColumnCount) {
+            continue;
+        }
+        const int current = header->logicalIndex(visual);
+        if (current != wanted) {
+            const int from = header->visualIndex(wanted);
+            header->moveSection(from, visual);
+        }
     }
     m_applyingColumns = false;
 }

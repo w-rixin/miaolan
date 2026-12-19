@@ -249,6 +249,15 @@ QVariant FileListModel::data(const QModelIndex &index, int role) const
                 if (entry.isEmptyDir) {
                     return emptyFolderIcon();
                 }
+            } else if (hasThumbnailFetcher() && !m_directoryPath.isEmpty()
+                       && !domain::isRemoteTabPath(m_directoryPath)
+                       && !m_directoryPath.startsWith(QStringLiteral("archive:"))) {
+                // 回调内部仅对图片文件生成缩略图，非图片返回空图标后回退主题图标。
+                const QString imagePath = path::child(m_directoryPath, entry.name);
+                const QIcon thumb = thumbnailFor(imagePath, 64);
+                if (!thumb.isNull()) {
+                    return thumb;
+                }
             }
             return iconFor(entry);
         }

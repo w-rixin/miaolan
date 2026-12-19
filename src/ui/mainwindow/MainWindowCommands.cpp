@@ -99,6 +99,14 @@ void MainWindow::connectSignals()
         connect(m_sidebar, &SidebarWidget::removeFavoriteRequested, this,
                 [this](const QString &path) { m_workspace->toggleFavorite(path); });
     }
+    if (m_leftPane) {
+        connect(m_leftPane, &PaneWidget::tabDroppedToOtherPane, this,
+                &MainWindow::onTabDroppedToOtherPane);
+    }
+    if (m_rightPane) {
+        connect(m_rightPane, &PaneWidget::tabDroppedToOtherPane, this,
+                &MainWindow::onTabDroppedToOtherPane);
+    }
     if (m_searchPage) {
         connect(m_searchPage, &QuickSearchPanel::backRequested, this,
                 &MainWindow::leaveSearchPage);

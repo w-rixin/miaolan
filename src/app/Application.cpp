@@ -26,7 +26,9 @@
 #include "services/metadata/MetadataStore.h"
 #include "services/operations/OperationEngine.h"
 #include "services/preview/PreviewService.h"
+#include "services/preview/ThumbnailProvider.h"
 #include "services/search/SearchService.h"
+#include "ui/fileview/IconProvider.h"
 #include "ui/mainwindow/MainWindow.h"
 #include "ui/theme/ThemeManager.h"
 
@@ -87,6 +89,11 @@ int Application::run()
         qWarning().noquote() << QStringLiteral("配置初始化失败：%1").arg(settingsError);
     }
 
+    // 注入缩略图回调：UI 层不直接依赖 services，组合根在此桥接。
+    ui::setThumbnailFetcher([](const QString &sourcePath, int side) {
+        return services::ThumbnailProvider::thumbnail(sourcePath, side);
+    });
+
     // 主题须在窗口创建前应用：各面板构造时按当前调色板取色。
     m_appearance = std::make_unique<commands::AppearanceController>(m_settings.get());
     m_theme = std::make_unique<ui::ThemeManager>(m_appearance.get());
@@ -122,6 +129,7 @@ int Application::run()
         m_loader.get(), m_favorites.get(), m_engine.get(), m_preview.get(), restored,
         m_remote.get());
     m_workspace->registerCommands(m_commands.get());
+    m_workspace->registerExtraCommands(m_commands.get());
     m_shortcuts = std::make_unique<commands::ShortcutController>(m_commands.get(), m_settings.get());
     m_toolbarCustom =
         std::make_unique<commands::ToolbarController>(m_commands.get(), m_settings.get());

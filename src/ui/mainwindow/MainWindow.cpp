@@ -69,6 +69,7 @@ MainWindow::MainWindow(commands::WorkspaceController *workspace,
     m_commands->registerCommand(QStringLiteral("app.operation_history"), tr("操作历史…"),
                                 [this]() { openOperationHistoryDialog(); });
     registerSessionCommand();
+    registerExtraCommands();
     m_commands->registerCommand(QStringLiteral("search.in_folder"), tr("在当前文件夹中搜索"),
                                 [this]() { searchInCurrentFolder(); });
     m_commands->registerCommand(QStringLiteral("layout.save"), tr("另存当前布局…"),
@@ -193,6 +194,7 @@ void MainWindow::buildMenus()
 
     registerMenuBarCorner();
     registerToolsMenu();
+    addExtraToolActions();
 
     QMenu *helpMenu = m_menuBar->addMenu(tr("帮助(&H)"));
     QAction *aboutAction = helpMenu->addAction(tr("关于秒览(&A)"));

@@ -27,6 +27,8 @@ signals:
     void emptyDoubleClicked();
     // 拖拽标签排序：从 from 位置移动到 to 位置。
     void tabReorderRequested(int from, int to);
+    // 标签被拖出本栏（释放点不在本标签栏内）：携带被拖标签索引与全局释放坐标。
+    void tabDroppedOutside(int index, const QPoint &globalPos);
 
 protected:
     void resizeEvent(QResizeEvent *event) override;

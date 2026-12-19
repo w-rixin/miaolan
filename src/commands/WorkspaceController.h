@@ -44,6 +44,8 @@ public:
 
     bool dualPane() const { return m_dualPane; }
     void setDualPane(bool dual);
+    // 交换左右两栏的标签/路径状态（含活动标签），便于对照浏览。
+    void swapPanes();
 
     // 双栏联动浏览：一栏进入目录时，另一栏若有同名子目录则跟随。
     bool linkBrowse() const { return m_linkBrowse; }
@@ -69,6 +71,8 @@ public:
 
     void openLocations(const QStringList &paths);
     void registerCommands(CommandRegistry *registry);
+    // 扩展命令注册（左右栏互换等），独立文件避免主控制器超行数。
+    void registerExtraCommands(CommandRegistry *registry);
     bool executeCommand(const QString &id) const;
 
     FileActions *fileActions() const { return m_fileActions; }

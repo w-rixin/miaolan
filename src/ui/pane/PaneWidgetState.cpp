@@ -161,6 +161,7 @@ void PaneWidget::refreshViewState()
     m_fileView->setViewMode(tab.viewMode); // 模式须随 viewStateChanged 即时生效
     m_fileView->setSortState(tab.sortField, tab.sortOrder);
     m_fileView->applyColumnLayout(tab.columnWidths, tab.hiddenColumns);
+    m_fileView->applyColumnOrder(tab.columnOrder);
 
     {
         QSignalBlocker blocker(m_groupCombo);

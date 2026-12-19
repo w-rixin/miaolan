@@ -121,5 +121,25 @@ void PaneController::setColumnHidden(int column, bool hidden)
     emit viewStateChanged();
 }
 
+void PaneController::setColumnOrder(const QVector<int> &order)
+{
+    if (order.size() != domain::kColumnCount) {
+        return;
+    }
+    QVector<bool> seen(domain::kColumnCount, false);
+    for (int column : order) {
+        if (column < 0 || column >= domain::kColumnCount || seen[column]) {
+            return;
+        }
+        seen[column] = true;
+    }
+    domain::TabState &tab = activeTabState();
+    if (tab.columnOrder == order) {
+        return;
+    }
+    tab.columnOrder = order;
+    emit viewStateChanged();
+}
+
 } // namespace commands
 } // namespace miaolan

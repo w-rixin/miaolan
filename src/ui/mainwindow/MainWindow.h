@@ -25,6 +25,7 @@ namespace miaolan {
 namespace commands {
 class AppearanceController;
 class CommandRegistry;
+class DiffController;
 class FileActions;
 class FindToolsController;
 class FileTypeController;
@@ -40,6 +41,7 @@ class SendToController;
 class ShortcutController;
 class SyncController;
 class ToolbarController;
+class TrashController;
 class WorkspaceController;
 }
 
@@ -91,6 +93,7 @@ private slots:
     void syncCommandStates();
     void onActivePaneChanged(int index);
     void onFocusChanged(QWidget *oldWidget, QWidget *nowWidget);
+    void onTabDroppedToOtherPane(const QString &path, const QPoint &globalPos);
     void enterSearchPage();
     void leaveSearchPage();
 
@@ -143,6 +146,13 @@ private:
     void onLayoutApplied();
     void registerToolsMenu();
     void registerSessionCommand();
+    // 扩展命令注册与对话框（命令面板/回收站/文件对比），独立文件避免主窗口超行数。
+    void registerExtraCommands();
+    void addExtraToolActions();
+    void openCommandPalette();
+    void openTrashDialog();
+    void openDiffDialog();
+    void openColumnSettings();
     void syncToolsMenu();
     void rebuildSendToMenu();
     void sendSelectionTo(const QString &id);
@@ -201,6 +211,8 @@ private:
     commands::ScriptController *m_script = nullptr;
     commands::SyncController *m_sync = nullptr;
     commands::RemoteController *m_remote = nullptr;
+    commands::TrashController *m_trash = nullptr;
+    commands::DiffController *m_diff = nullptr;
     QHash<QString, QAction *> m_commandActions;
     QList<QAction *> m_toolBarSeparators;
     QToolBar *m_toolBar = nullptr;
@@ -209,6 +221,7 @@ private:
     QAction *m_fadeAction = nullptr;
     QMenu *m_layoutMenu = nullptr;
     QMenu *m_sendToMenu = nullptr;
+    QMenu *m_toolsMenu = nullptr;
     QAction *m_defaultManagerAction = nullptr;
     QStackedWidget *m_stack = nullptr;
     QWidget *m_browsePage = nullptr;

@@ -25,6 +25,8 @@ struct TabState {
     QStringList forwardStack;
     QVector<int> columnWidths{280, 96, 140, 150};
     QVector<int> hiddenColumns;
+    // 详情视图列的显示顺序：每个元素为逻辑列索引（0..kColumnCount-1）的排列。
+    QVector<int> columnOrder;
 
     QJsonObject toJson() const;
     static TabState fromJson(const QJsonObject &object);

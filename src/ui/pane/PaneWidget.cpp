@@ -220,6 +220,8 @@ void PaneWidget::connectSignals()
             [ctrl](int column, int width) { ctrl->setColumnWidth(column, width); });
     connect(m_fileView, &FileView::columnVisibilityChanged, this,
             [ctrl](int column, bool hidden) { ctrl->setColumnHidden(column, hidden); });
+    connect(m_fileView, &FileView::columnOrderChanged, this,
+            [ctrl](const QVector<int> &order) { ctrl->setColumnOrder(order); });
     connect(m_fileView, &FileView::entryActivated, this, &PaneWidget::onEntryActivated);
     connect(m_fileView, &FileView::blankDoubleClicked, this, [ctrl]() { ctrl->goUp(); });
     connect(m_fileView, &FileView::selectionChanged, this, &PaneWidget::onViewSelectionChanged);

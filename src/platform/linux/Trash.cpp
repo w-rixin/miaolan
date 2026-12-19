@@ -10,6 +10,7 @@
 #include <QStringList>
 #include <QUrl>
 
+#include <algorithm>
 #include <cerrno>
 #include <cstring>
 #include <sys/stat.h>
@@ -260,6 +261,90 @@ bool Trash::restore(const QString &infoPath, QString *restoredPath, QString *err
         *restoredPath = originalPath;
     }
     return true;
+}
+
+// 解析单个 .trashinfo：读取 Path/DeletionDate，并推导 files 中的实体名。
+TrashItem parseInfo(const QString &infoPath)
+{
+    TrashItem item;
+    item.infoPath = infoPath;
+    const QString infoName = QFileInfo(infoPath).fileName();
+    item.name = infoName.left(infoName.size() - static_cast<int>(qstrlen(".trashinfo")));
+
+    QFile infoFile(infoPath);
+    if (!infoFile.open(QIODevice::ReadOnly)) {
+        return item;
+    }
+    const QList<QByteArray> lines = infoFile.readAll().split('\n');
+    for (const QByteArray &rawLine : lines) {
+        const QByteArray line = rawLine.trimmed();
+        if (line.startsWith("Path=")) {
+            item.originalPath =
+                QUrl::fromPercentEncoding(QByteArray(line.mid(5)).trimmed());
+        } else if (line.startsWith("DeletionDate=")) {
+            item.deletionDate = QString::fromLatin1(line.mid(13).trimmed());
+        }
+    }
+    return item;
+}
+
+QVector<TrashItem> Trash::listItems()
+{
+    QVector<TrashItem> items;
+    const QDir infoDirObject(infoDir());
+    if (!infoDirObject.exists()) {
+        return items;
+    }
+    const QStringList infoFiles =
+        infoDirObject.entryList(QStringList() << QStringLiteral("*.trashinfo"),
+                                QDir::Files | QDir::NoSymLinks, QDir::Name);
+    for (const QString &fileName : infoFiles) {
+        const TrashItem item = parseInfo(infoDir() + QLatin1Char('/') + fileName);
+        if (!item.originalPath.isEmpty()) {
+            items.append(item);
+        }
+    }
+    // 按删除时间倒序（字符串 ISO 格式可直接比较）。
+    std::sort(items.begin(), items.end(), [](const TrashItem &a, const TrashItem &b) {
+        return a.deletionDate > b.deletionDate;
+    });
+    return items;
+}
+
+bool Trash::permanentDelete(const QString &infoPath, QString *error)
+{
+    const QString infoName = QFileInfo(infoPath).fileName();
+    const QString candidate = infoName.left(infoName.size()
+                                             - static_cast<int>(qstrlen(".trashinfo")));
+    const QString trashedPath = filesDir() + QLatin1Char('/') + candidate;
+    if (pathExists(trashedPath) && !removeRecursive(trashedPath)) {
+        if (error) {
+            *error = QStringLiteral("无法永久删除项目：%1").arg(candidate);
+        }
+        return false;
+    }
+    if (!QFile::remove(infoPath)) {
+        if (error) {
+            *error = QStringLiteral("无法删除回收站信息：%1").arg(infoName);
+        }
+        return false;
+    }
+    return true;
+}
+
+int Trash::empty(QString *error)
+{
+    const QVector<TrashItem> items = listItems();
+    int removed = 0;
+    for (const TrashItem &item : items) {
+        QString itemError;
+        if (permanentDelete(item.infoPath, &itemError)) {
+            ++removed;
+        } else if (error && itemError.isEmpty()) {
+            *error = itemError;
+        }
+    }
+    return removed;
 }
 
 } // namespace platform

@@ -78,8 +78,16 @@ void PaneTabBar::mouseMoveEvent(QMouseEvent *event)
 
 void PaneTabBar::mouseReleaseEvent(QMouseEvent *event)
 {
+    const int draggedIndex = m_pressIndex;
+    const bool wasDragging = m_dragging;
     m_pressIndex = -1;
     m_dragging = false;
+    if (wasDragging && draggedIndex >= 0 && event) {
+        // 拖动过程中 m_pressIndex 会随排序更新为当前位置，释放点若在本栏外则通知跨栏处理。
+        if (!rect().contains(event->pos())) {
+            emit tabDroppedOutside(draggedIndex, mapToGlobal(event->pos()));
+        }
+    }
     QTabBar::mouseReleaseEvent(event);
 }
 

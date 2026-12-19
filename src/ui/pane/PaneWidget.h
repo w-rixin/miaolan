@@ -61,6 +61,10 @@ public:
     // 聚焦当前面板的快速过滤框（Ctrl+F）。
     void focusFilter();
 
+signals:
+    // 标签被拖出本栏：携带该标签路径与全局释放坐标，由主窗口决定在哪一栏打开。
+    void tabDroppedToOtherPane(const QString &path, const QPoint &globalPos);
+
 private slots:
     void refreshTabs();
     void refreshCurrentTab();

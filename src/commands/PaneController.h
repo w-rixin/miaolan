@@ -10,6 +10,7 @@
 #include <QObject>
 #include <QSet>
 #include <QStringList>
+#include <QVector>
 #include <memory>
 #include <atomic>
 
@@ -114,6 +115,7 @@ public:
     void setTreeVisible(bool visible);
     void setColumnWidth(int column, int width);
     void setColumnHidden(int column, bool hidden);
+    void setColumnOrder(const QVector<int> &order);
 
 signals:
     void tabListChanged();

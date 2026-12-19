@@ -27,6 +27,13 @@ void PaneWidget::connectExtraSignals(commands::PaneController *ctrl)
     m_tabBar->setContextMenuPolicy(Qt::CustomContextMenu);
     connect(m_tabBar, &PaneTabBar::tabReorderRequested, this,
             [ctrl](int from, int to) { ctrl->moveTab(from, to); });
+    connect(m_tabBar, &PaneTabBar::tabDroppedOutside, this,
+            [this, ctrl](int index, const QPoint &globalPos) {
+                if (index < 0 || index >= ctrl->state().tabs.size()) {
+                    return;
+                }
+                emit tabDroppedToOtherPane(ctrl->state().tabs.at(index).path, globalPos);
+            });
     connect(m_tabBar, &PaneTabBar::emptyDoubleClicked, this,
             [ctrl]() { ctrl->openInNewTab(ctrl->currentTab().path); });
     connect(m_tabBar, &QWidget::customContextMenuRequested, this, &PaneWidget::showTabContextMenu);

@@ -42,6 +42,10 @@ void MainWindow::registerDensityMenu(QMenu *viewMenu)
             &MainWindow::applyViewDensity);
 
     densityMenu->addSeparator();
+    QMenu *iconPresetMenu = densityMenu->addMenu(tr("大图标尺寸"));
+    iconPresetMenu->addAction(bindCommand(QStringLiteral("view.icon_size.small")));
+    iconPresetMenu->addAction(bindCommand(QStringLiteral("view.icon_size.normal")));
+    iconPresetMenu->addAction(bindCommand(QStringLiteral("view.icon_size.large")));
     QAction *resetIconSize = densityMenu->addAction(tr("恢复默认图标大小"));
     connect(resetIconSize, &QAction::triggered, this,
             [this]() { m_appearance->setIconSide(0); });

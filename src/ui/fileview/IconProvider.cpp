@@ -10,9 +10,17 @@
 #include <QHash>
 #include <QStyle>
 
+#include <utility>
+
 namespace miaolan {
 namespace ui {
 namespace {
+
+ThumbnailFetcher &thumbnailFetcherRef()
+{
+    static ThumbnailFetcher fetcher;
+    return fetcher;
+}
 
 QIcon fromThemeOrFallback(const QString &themeName, QStyle::StandardPixmap fallback)
 {
@@ -135,6 +143,24 @@ QIcon iconFor(const domain::FileEntry &entry)
     const QIcon icon = fromThemeOrFallback(themeName, standardIconForKind(kind));
     cache.insert(themeName, icon);
     return icon;
+}
+
+void setThumbnailFetcher(ThumbnailFetcher fetcher)
+{
+    thumbnailFetcherRef() = std::move(fetcher);
+}
+
+bool hasThumbnailFetcher()
+{
+    return static_cast<bool>(thumbnailFetcherRef());
+}
+
+QIcon thumbnailFor(const QString &sourcePath, int side)
+{
+    if (!thumbnailFetcherRef() || sourcePath.isEmpty()) {
+        return QIcon();
+    }
+    return thumbnailFetcherRef()(sourcePath, side);
 }
 
 } // namespace ui

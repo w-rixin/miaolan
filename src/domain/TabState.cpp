@@ -46,6 +46,26 @@ QVector<int> fromIntArray(const QJsonValue &value)
     return result;
 }
 
+// 校验列顺序是否为 0..kColumnCount-1 的一个排列；非法时回退默认顺序。
+QVector<int> validColumnOrder(const QVector<int> &raw)
+{
+    QVector<int> fallback;
+    for (int i = 0; i < kColumnCount; ++i) {
+        fallback.append(i);
+    }
+    if (raw.size() != kColumnCount) {
+        return fallback;
+    }
+    QVector<bool> seen(kColumnCount, false);
+    for (int column : raw) {
+        if (column < 0 || column >= kColumnCount || seen[column]) {
+            return fallback;
+        }
+        seen[column] = true;
+    }
+    return raw;
+}
+
 QJsonArray toStringArray(const QStringList &values)
 {
     QJsonArray array;
@@ -82,6 +102,7 @@ QJsonObject TabState::toJson() const
     object.insert(key("forwardStack"), toStringArray(forwardStack));
     object.insert(key("columnWidths"), toIntArray(columnWidths));
     object.insert(key("hiddenColumns"), toIntArray(hiddenColumns));
+    object.insert(key("columnOrder"), toIntArray(validColumnOrder(columnOrder)));
     return object;
 }
 
@@ -116,6 +137,7 @@ TabState TabState::fromJson(const QJsonObject &object)
             state.hiddenColumns.append(column);
         }
     }
+    state.columnOrder = validColumnOrder(fromIntArray(object.value(key("columnOrder"))));
     return state;
 }
 

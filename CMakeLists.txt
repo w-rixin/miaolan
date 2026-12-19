@@ -42,6 +42,7 @@ add_library(miaolan_core STATIC
     src/app/Application.cpp
     src/commands/AppearanceController.cpp
     src/commands/CommandRegistry.cpp
+    src/commands/DiffController.cpp
     src/commands/FileActions.cpp
     src/commands/FileActionsBurn.cpp
     src/commands/FileActionsCompress.cpp
@@ -85,14 +86,17 @@ add_library(miaolan_core STATIC
     src/commands/ShortcutPresets.cpp
     src/commands/TreeController.cpp
     src/commands/ToolbarController.cpp
+    src/commands/TrashController.cpp
     src/commands/WorkspaceController.cpp
     src/commands/WorkspaceControllerColumns.cpp
     src/commands/WorkspaceControllerLayout.cpp
+    src/commands/WorkspaceControllerSwap.cpp
     src/domain/AttributeChanges.cpp
     src/domain/FileTypeRule.cpp
     src/domain/FileTypes.cpp
     src/domain/GlobalShortcut.cpp
     src/domain/ImageConversion.cpp
+    src/domain/TextDiff.cpp
     src/domain/LayoutConfig.cpp
     src/domain/MimeApps.cpp
     src/domain/NavigationHistory.cpp
@@ -124,6 +128,7 @@ add_library(miaolan_core STATIC
     src/platform/linux/InotifyWatcher.cpp
     src/platform/linux/SingleInstance.cpp
     src/platform/linux/Trash.cpp
+    src/services/diff/TextDiff.cpp
     src/services/browse/Favorites.cpp
     src/services/browse/FileViewOrder.cpp
     src/services/browse/PlacesProvider.cpp
@@ -154,6 +159,7 @@ add_library(miaolan_core STATIC
     src/services/preview/PreviewPdf.cpp
     src/services/preview/PreviewService.cpp
     src/services/preview/PreviewText.cpp
+    src/services/preview/ThumbnailProvider.cpp
     src/services/preview/ThumbnailCache.cpp
     src/services/preview/WordDocText.cpp
     src/services/rename/RenamePlan.cpp
@@ -187,6 +193,9 @@ add_library(miaolan_core STATIC
     src/ui/dialogs/BatchRenameDialog.cpp
     src/ui/dialogs/BurnDialog.cpp
     src/ui/dialogs/ChecksumDialog.cpp
+    src/ui/dialogs/ColumnSettingsDialog.cpp
+    src/ui/dialogs/CommandPaletteDialog.cpp
+    src/ui/dialogs/DiffDialog.cpp
     src/ui/dialogs/CompressDialog.cpp
     src/ui/dialogs/OperationHistoryDialog.cpp
     src/ui/dialogs/ConflictDialog.cpp
@@ -213,6 +222,7 @@ add_library(miaolan_core STATIC
     src/ui/dialogs/SyncDialog.cpp
     src/ui/dialogs/SyncDialogActions.cpp
     src/ui/dialogs/TaskQueueDialog.cpp
+    src/ui/dialogs/TrashDialog.cpp
     src/ui/dialogs/ShortcutSettingsDialog.cpp
     src/ui/dialogs/ShortcutSettingsDialogSchemes.cpp
     src/ui/fileview/FileItemDelegate.cpp
@@ -248,6 +258,7 @@ add_library(miaolan_core STATIC
     src/ui/mainwindow/MainWindowTerminal.cpp
     src/ui/mainwindow/MainWindowToast.cpp
     src/ui/mainwindow/MainWindowFileOps.cpp
+    src/ui/mainwindow/MainWindowExtras.cpp
     src/ui/mainwindow/MainWindowImage.cpp
     src/ui/mainwindow/MainWindowLayout.cpp
     src/ui/mainwindow/MainWindowRemote.cpp
@@ -406,6 +417,10 @@ if(BUILD_TESTING)
     add_executable(test_remoteindex tests/unit/test_remoteindex.cpp)
     target_link_libraries(test_remoteindex PRIVATE miaolan_core Qt5::Test)
     add_test(NAME remoteindex COMMAND test_remoteindex)
+
+    add_executable(test_extras tests/unit/test_extras.cpp)
+    target_link_libraries(test_extras PRIVATE miaolan_core Qt5::Test)
+    add_test(NAME extras COMMAND test_extras)
 endif()
 
 include(cmake/MiaolanPackaging.cmake)
