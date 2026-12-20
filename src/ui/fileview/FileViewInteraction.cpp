@@ -225,8 +225,9 @@ bool FileView::eventFilter(QObject *watched, QEvent *event)
                 const int state = m_model->data(index, FileListModel::ExpandStateRole).toInt();
                 if (state > 0) {
                     const int depth = m_model->data(index, FileListModel::TreeDepthRole).toInt();
-                    const int left = m_details->columnViewportPosition(0) + 4 + depth * 16;
-                    if (mouseEvent->pos().x() >= left && mouseEvent->pos().x() <= left + 12) {
+                    // 与 FileItemDelegate 的 PE_IndicatorBranch 绘制区域（3..19）对齐。
+                    const int left = m_details->columnViewportPosition(0) + 3 + depth * 16;
+                    if (mouseEvent->pos().x() >= left && mouseEvent->pos().x() <= left + 16) {
                         emit expandToggled(
                             m_model->data(index, FileListModel::EntryPathRole).toString());
                         return true;

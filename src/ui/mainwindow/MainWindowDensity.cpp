@@ -41,6 +41,25 @@ void MainWindow::registerDensityMenu(QMenu *viewMenu)
     connect(m_appearance, &commands::AppearanceController::viewDensityChanged, this,
             &MainWindow::applyViewDensity);
 
+    // 界面字体档位：0 跟随系统，其余 9/10/11/12/14/16/18 磅。
+    QMenu *fontMenu = densityMenu->addMenu(tr("界面字体(&F)"));
+    m_fontGroup = new QActionGroup(fontMenu);
+    m_fontGroup->setExclusive(true);
+    const int fontSizes[] = {0, 9, 10, 11, 12, 14, 16, 18};
+    for (int size : fontSizes) {
+        const QString label = size == 0 ? tr("跟随系统")
+                                        : tr("%1 磅").arg(size);
+        QAction *action = fontMenu->addAction(label);
+        action->setCheckable(true);
+        action->setData(size);
+        m_fontGroup->addAction(action);
+        connect(action, &QAction::triggered, this, [this, action]() {
+            m_appearance->setUiFontPointSize(action->data().toInt());
+        });
+    }
+    connect(m_appearance, &commands::AppearanceController::uiFontChanged, this,
+            &MainWindow::applyViewDensity);
+
     densityMenu->addSeparator();
     QMenu *iconPresetMenu = densityMenu->addMenu(tr("大图标尺寸"));
     iconPresetMenu->addAction(bindCommand(QStringLiteral("view.icon_size.small")));
@@ -67,7 +86,8 @@ void MainWindow::applyViewDensity()
         return;
     }
     const int density = m_appearance->density();
-    const int rowHeight = domain::rowHeightForDensity(density);
+    const int rowHeight = domain::rowHeightForDensityAndFont(density,
+                                                             m_appearance->uiFontPointSize());
     const int iconSide = m_appearance->iconSide() > 0 ? m_appearance->iconSide()
                                                      : domain::iconSideForDensity(density);
     if (m_leftPane) {
@@ -85,6 +105,12 @@ void MainWindow::applyViewDensity()
         const QList<QAction *> actions = m_densityGroup->actions();
         for (QAction *action : actions) {
             action->setChecked(action->data().toInt() == density);
+        }
+    }
+    if (m_fontGroup) {
+        const QList<QAction *> actions = m_fontGroup->actions();
+        for (QAction *action : actions) {
+            action->setChecked(action->data().toInt() == m_appearance->uiFontPointSize());
         }
     }
 }

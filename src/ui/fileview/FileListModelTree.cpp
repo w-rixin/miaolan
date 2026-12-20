@@ -25,7 +25,12 @@ void FileListModel::appendEntryRow(int entryIndex, int groupIndex)
     if (!entry.isDir) {
         return;
     }
-    appendChildRows(path::child(m_directoryPath, entry.name), 1);
+    // 只有处于展开状态的文件夹才接上子行；m_children 只是缓存，
+    // 折叠后缓存仍在，若无条件追加会导致「展开后无法折叠」。
+    const QString childPath = path::child(m_directoryPath, entry.name);
+    if (m_expanded.contains(childPath)) {
+        appendChildRows(childPath, 1);
+    }
 }
 
 void FileListModel::appendChildRows(const QString &dirPath, int depth)

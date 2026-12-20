@@ -133,8 +133,7 @@ private:
     void registerFileCommands();
     void registerFindToolsMenu(QMenu *searchMenu);
     void registerAppearanceMenu(QMenu *viewMenu);
-    void registerDensityMenu(QMenu *viewMenu);
-    void applyViewDensity();
+    void registerDensityMenu(QMenu *viewMenu); void applyViewDensity();
     void connectDensitySignals();
     void registerMenuBarCorner();
     void syncAppearanceMenu();
@@ -219,6 +218,7 @@ private:
     QToolBar *m_toolBar = nullptr;
     QActionGroup *m_appearanceGroup = nullptr;
     QActionGroup *m_densityGroup = nullptr;
+    QActionGroup *m_fontGroup = nullptr;
     QAction *m_fadeAction = nullptr;
     QMenu *m_layoutMenu = nullptr;
     QMenu *m_sendToMenu = nullptr;

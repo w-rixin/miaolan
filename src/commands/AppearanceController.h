@@ -29,6 +29,9 @@ public:
     // 大图标边长（像素，0 表示跟随密度档位默认值）；Ctrl+滚轮调整后持久化。
     int iconSide() const { return m_iconSide; }
     void setIconSide(int side);
+    // 界面字号（磅，0 表示跟随系统默认，8–20 为可选档位）；影响全局字体与详情行高。
+    int uiFontPointSize() const { return m_fontPointSize; }
+    void setUiFontPointSize(int size);
     // 目录切换淡入过渡（低配机器可关闭），默认开启。
     bool navigateFade() const { return m_navigateFade; }
     void setNavigateFade(bool enabled);
@@ -46,6 +49,7 @@ public:
 signals:
     void themeChanged();
     void viewDensityChanged();
+    void uiFontChanged();
 
 private:
     void load();
@@ -59,6 +63,7 @@ private:
     bool m_restoreSession = true;
     int m_density = 1;
     int m_iconSide = 0;
+    int m_fontPointSize = 0; // 0 跟随系统
     bool m_navigateFade = true;
 };
 

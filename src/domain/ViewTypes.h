@@ -34,6 +34,15 @@ inline int rowHeightForDensity(int density)
     }
 }
 
+// 详情行高：以密度档位为下限，字号变大时按 96dpi 下 1pt≈4/3px 撑高并留 8px 内边距，
+// 保证文字放大后不被裁切、行距与字号协调。fontPointSize<=0 表示跟随系统字号。
+inline int rowHeightForDensityAndFont(int density, int fontPointSize)
+{
+    const int base = rowHeightForDensity(density);
+    const int fromFont = fontPointSize <= 0 ? 0 : (fontPointSize * 4 / 3 + 8);
+    return fromFont > base ? fromFont : base;
+}
+
 inline int iconSideForDensity(int density)
 {
     switch (density) {

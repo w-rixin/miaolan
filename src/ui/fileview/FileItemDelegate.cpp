@@ -11,6 +11,7 @@
 #include <QPainter>
 #include <QPoint>
 #include <QPalette>
+#include <QRect>
 #include <QStyle>
 #include <QStyleOptionViewItem>
 
@@ -62,19 +63,20 @@ void FileItemDelegate::paint(QPainter *painter, const QStyleOptionViewItem &opti
         const bool hasArrow = expandState > 0 && index.column() == 0;
         if (indent > 0 || hasArrow) {
             if (hasArrow) {
+                // 与左侧边栏 QTreeWidget 使用同一系统主题箭头（PE_IndicatorBranch），
+                // 避免手绘三角与侧栏风格不一致；命中区域与绘制区域保持对齐。
                 painter->save();
-                painter->setPen(opt.palette.color(QPalette::WindowText));
-                const int arrowX = option.rect.left() + 4 + indent;
-                const int arrowY = option.rect.center().y();
+                QStyleOptionViewItem branch(opt);
+                branch.state &= ~(QStyle::State_Selected | QStyle::State_MouseOver);
+                branch.state |= QStyle::State_Children;
                 if (expandState == 2) {
-                    painter->drawLine(QPoint(arrowX, arrowY - 3), QPoint(arrowX + 6, arrowY - 3));
-                    painter->drawLine(QPoint(arrowX + 6, arrowY - 3), QPoint(arrowX + 3, arrowY + 3));
-                    painter->drawLine(QPoint(arrowX + 3, arrowY + 3), QPoint(arrowX, arrowY - 3));
-                } else {
-                    painter->drawLine(QPoint(arrowX, arrowY - 3), QPoint(arrowX + 6, arrowY));
-                    painter->drawLine(QPoint(arrowX + 6, arrowY), QPoint(arrowX, arrowY + 3));
-                    painter->drawLine(QPoint(arrowX, arrowY + 3), QPoint(arrowX, arrowY - 3));
+                    branch.state |= QStyle::State_Open;
                 }
+                const int arrowX = option.rect.left() + 3 + indent;
+                const QRect branchRect(arrowX, option.rect.center().y() - 8, 16, 16);
+                branch.rect = branchRect;
+                QApplication::style()->drawPrimitive(QStyle::PE_IndicatorBranch, &branch, painter,
+                                                     option.widget);
                 painter->restore();
             }
             opt.rect.adjust(indent + (hasArrow ? 18 : 0), 0, 0, 0);

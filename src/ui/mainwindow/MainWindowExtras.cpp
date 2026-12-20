@@ -63,6 +63,24 @@ void MainWindow::registerExtraCommands()
                                 [setIconPreset]() { setIconPreset(48); });
     m_commands->registerCommand(QStringLiteral("view.icon_size.large"), tr("图标·大"),
                                 [setIconPreset]() { setIconPreset(72); });
+    auto stepFont = [this](int delta) {
+        if (!m_appearance) {
+            return;
+        }
+        const int current = m_appearance->uiFontPointSize();
+        const int base = current > 0 ? current : 9;
+        m_appearance->setUiFontPointSize(base + delta);
+    };
+    m_commands->registerCommand(QStringLiteral("view.font.larger"), tr("字体·放大"),
+                                [stepFont]() { stepFont(1); });
+    m_commands->registerCommand(QStringLiteral("view.font.smaller"), tr("字体·缩小"),
+                                [stepFont]() { stepFont(-1); });
+    m_commands->registerCommand(QStringLiteral("view.font.reset"), tr("字体·跟随系统"),
+                                [this]() {
+                                    if (m_appearance) {
+                                        m_appearance->setUiFontPointSize(0);
+                                    }
+                                });
 }
 
 void MainWindow::addExtraToolActions()

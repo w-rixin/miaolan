@@ -14,11 +14,14 @@ ThemeManager::ThemeManager(commands::AppearanceController *appearance, QObject *
 {
     if (qApp) {
         m_originalPalette = qApp->palette();
+        m_originalFont = qApp->font();
         m_originalStyleSheet = qApp->styleSheet();
     }
     if (m_appearance) {
         connect(m_appearance, &commands::AppearanceController::themeChanged, this,
                 &ThemeManager::applyCurrent);
+        connect(m_appearance, &commands::AppearanceController::uiFontChanged, this,
+                &ThemeManager::applyUiFont);
     }
 }
 
@@ -96,7 +99,7 @@ QString ThemeManager::buildStyleSheet(const domain::ThemeTokens &tokens)
         "QPushButton:hover { background-color: {bgSelected}; }\n"
         "QPushButton:pressed { background-color: {border}; }\n"
         "QPushButton:disabled { color: {fgMuted}; }\n"
-        "QTabBar::tab { background-color: {bgWindow}; color: {fgMuted}; border: 1px solid {border}; padding: 0px 10px; height: 26px; }\n"
+        "QTabBar::tab { background-color: {bgWindow}; color: {fgMuted}; border: 1px solid {border}; padding: 2px 10px; min-height: 22px; }\n"
         "QTabBar::tab:selected { background-color: {bgSurface}; color: {fgPrimary}; }\n"
         "QToolTip { background-color: {bgSurface}; color: {fgPrimary}; border: 1px solid {border}; padding: 3px 6px; }\n"
         "QGroupBox { border: 1px solid {border}; border-radius: 2px; margin-top: 8px; padding-top: 6px; }\n"
@@ -120,11 +123,25 @@ QString ThemeManager::buildStyleSheet(const domain::ThemeTokens &tokens)
     return qss;
 }
 
+void ThemeManager::applyUiFont()
+{
+    if (!qApp) {
+        return;
+    }
+    QFont font = m_originalFont;
+    const int pointSize = m_appearance ? m_appearance->uiFontPointSize() : 0;
+    if (pointSize > 0) {
+        font.setPointSize(pointSize);
+    }
+    qApp->setFont(font);
+}
+
 void ThemeManager::applyCurrent()
 {
     if (!qApp) {
         return;
     }
+    applyUiFont();
     const domain::ThemeMode mode =
         m_appearance ? m_appearance->mode() : domain::ThemeMode::System;
     const domain::ThemeTokens custom =

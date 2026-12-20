@@ -20,6 +20,7 @@ const char kRestoreKey[] = "restore";
 const char kViewKey[] = "view";
 const char kDensityKey[] = "density";
 const char kIconSideKey[] = "iconSide";
+const char kFontPointSizeKey[] = "fontPointSize";
 const char kNavigateFadeKey[] = "navigateFade";
 
 } // namespace
@@ -78,6 +79,18 @@ void AppearanceController::setIconSide(int side)
     emit viewDensityChanged();
 }
 
+void AppearanceController::setUiFontPointSize(int size)
+{
+    // 0 = 跟随系统默认；有效档位 8–20 磅。
+    size = size <= 0 ? 0 : qBound(8, size, 20);
+    if (m_fontPointSize == size) {
+        return;
+    }
+    m_fontPointSize = size;
+    persistView();
+    emit uiFontChanged();
+}
+
 void AppearanceController::setNavigateFade(bool enabled)
 {
     if (m_navigateFade == enabled) {
@@ -127,6 +140,8 @@ void AppearanceController::load()
         if (m_iconSide > 0) {
             m_iconSide = qBound(20, m_iconSide, 128);
         }
+        const int fontPointSize = view.value(QString::fromLatin1(kFontPointSizeKey)).toInt(0);
+        m_fontPointSize = fontPointSize <= 0 ? 0 : qBound(8, fontPointSize, 20);
         m_navigateFade = view.value(QString::fromLatin1(kNavigateFadeKey)).toBool(true);
     }
 }
@@ -154,6 +169,7 @@ void AppearanceController::persistView()
     QJsonObject object;
     object.insert(QString::fromLatin1(kDensityKey), m_density);
     object.insert(QString::fromLatin1(kIconSideKey), m_iconSide);
+    object.insert(QString::fromLatin1(kFontPointSizeKey), m_fontPointSize);
     object.insert(QString::fromLatin1(kNavigateFadeKey), m_navigateFade);
     m_settings->setValue(QString::fromLatin1(kViewKey), object);
     QString error;

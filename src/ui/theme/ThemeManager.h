@@ -2,6 +2,7 @@
 
 #include "domain/ThemeTokens.h"
 
+#include <QFont>
 #include <QObject>
 #include <QPalette>
 #include <QString>
@@ -24,6 +25,8 @@ public:
 
     // 按当前外观设置应用主题（启动时与外观设置变化时调用）。
     void applyCurrent();
+    // 应用界面字号到 QApplication 全局字体（0 表示恢复启动时系统字体）。
+    void applyUiFont();
 
     bool isDarkActive() const { return m_darkActive; }
     domain::ThemeTokens currentTokens() const { return m_tokens; }
@@ -41,6 +44,7 @@ private:
 
     commands::AppearanceController *m_appearance = nullptr;
     QPalette m_originalPalette;
+    QFont m_originalFont;
     QString m_originalStyleSheet;
     domain::ThemeTokens m_tokens;
     bool m_darkActive = false;

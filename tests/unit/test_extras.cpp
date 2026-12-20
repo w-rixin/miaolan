@@ -1,10 +1,12 @@
 #include "commands/LanchatSendController.h"
 #include "commands/TextEditController.h"
+#include "domain/FileEntry.h"
 #include "domain/FileMetadata.h"
 #include "domain/TabState.h"
 #include "domain/TextDiff.h"
 #include "services/browse/FileViewOrder.h"
 #include "services/diff/TextDiff.h"
+#include "ui/fileview/FileListModel.h"
 
 #include <QDir>
 #include <QFile>
@@ -28,6 +30,7 @@ private slots:
     void tabStateMetadataFilterRoundTrip();
     void textEditReadWriteAndBinary();
     void buildViewOrderMetadataFilter();
+    void expansionCollapseRemovesChildRows();
 };
 
 void TestExtras::diffLinesBasic()
@@ -185,6 +188,45 @@ void TestExtras::buildViewOrderMetadataFilter()
     domain::TabState plain;
     const domain::ViewOrder all = services::buildViewOrder(entries, plain, metadata, QStringLiteral("/tmp"));
     QCOMPARE(all.order.size(), 2);
+}
+
+void TestExtras::expansionCollapseRemovesChildRows()
+{
+    domain::FileEntry folder;
+    folder.name = QStringLiteral("docs");
+    folder.isDir = true;
+    domain::FileEntry file;
+    file.name = QStringLiteral("a.txt");
+    file.isDir = false;
+
+    const QList<domain::FileEntry> entries = QList<domain::FileEntry>() << folder;
+    domain::ViewOrder order;
+    order.order = QVector<int>() << 0;
+
+    ui::FileListModel model;
+    model.setDirectoryPath(QStringLiteral("/tmp"));
+    model.setContent(entries, order, false);
+
+    QHash<QString, QList<domain::FileEntry>> children;
+    children.insert(QStringLiteral("/tmp/docs"), QList<domain::FileEntry>() << file);
+    QSet<QString> expanded;
+    expanded.insert(QStringLiteral("/tmp/docs"));
+
+    // 展开：顶层 1 行 + 子项 1 行。
+    model.setExpansion(children, expanded);
+    QCOMPARE(model.rowCount(), 2);
+    QCOMPARE(model.data(model.index(0, 0), ui::FileListModel::ExpandStateRole).toInt(), 2);
+
+    // 折叠：m_children 缓存仍在，但子行必须随 m_expanded 移除而消失。
+    expanded.clear();
+    model.setExpansion(children, expanded);
+    QCOMPARE(model.rowCount(), 1);
+    QCOMPARE(model.data(model.index(0, 0), ui::FileListModel::ExpandStateRole).toInt(), 1);
+
+    // 再次展开仍可恢复。
+    expanded.insert(QStringLiteral("/tmp/docs"));
+    model.setExpansion(children, expanded);
+    QCOMPARE(model.rowCount(), 2);
 }
 
 QTEST_GUILESS_MAIN(TestExtras)

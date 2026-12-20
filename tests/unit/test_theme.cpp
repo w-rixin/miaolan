@@ -1,5 +1,6 @@
 #include "commands/AppearanceController.h"
 #include "domain/ThemeTokens.h"
+#include "domain/ViewTypes.h"
 #include "services/settings/SettingsStore.h"
 
 #include <QFile>
@@ -22,6 +23,8 @@ private slots:
     void jsonRoundTrip();
     void modeKeys();
     void controllerPersistsAcrossReload();
+    void fontPointSizePersistsAndClamps();
+    void rowHeightTracksFontSize();
 };
 
 void TestTheme::colorNormalization()
@@ -161,6 +164,61 @@ void TestTheme::controllerPersistsAcrossReload()
     QString blockedError;
     QVERIFY(!blocked.open(&blockedError));
     QVERIFY(!blockedError.isEmpty());
+}
+
+void TestTheme::fontPointSizePersistsAndClamps()
+{
+    QTemporaryDir temp;
+    QVERIFY(temp.isValid());
+    const QString configDir = temp.path() + QStringLiteral("/cfg");
+    QString error;
+    {
+        services::SettingsStore store(configDir);
+        QVERIFY(store.open(&error));
+        commands::AppearanceController controller(&store);
+        QCOMPARE(controller.uiFontPointSize(), 0); // 默认跟随系统
+
+        QSignalSpy changed(&controller, &commands::AppearanceController::uiFontChanged);
+        controller.setUiFontPointSize(14);
+        QCOMPARE(controller.uiFontPointSize(), 14);
+        QCOMPARE(changed.count(), 1);
+        controller.setUiFontPointSize(14); // 值未变不重复通知
+        QCOMPARE(changed.count(), 1);
+        controller.setUiFontPointSize(3); // 低于下限钳到 8
+        QCOMPARE(controller.uiFontPointSize(), 8);
+        controller.setUiFontPointSize(99); // 高于上限钳到 20
+        QCOMPARE(controller.uiFontPointSize(), 20);
+        controller.setUiFontPointSize(12);
+    }
+    {
+        services::SettingsStore store(configDir);
+        QVERIFY(store.open(&error));
+        commands::AppearanceController reloaded(&store);
+        QCOMPARE(reloaded.uiFontPointSize(), 12);
+        reloaded.setUiFontPointSize(0); // 恢复跟随系统
+        QCOMPARE(reloaded.uiFontPointSize(), 0);
+    }
+}
+
+void TestTheme::rowHeightTracksFontSize()
+{
+    // 跟随系统时保持密度基准行高。
+    QCOMPARE(rowHeightForDensityAndFont(kDensityCompact, 0), 20);
+    QCOMPARE(rowHeightForDensityAndFont(kDensityNormal, 0), 24);
+    QCOMPARE(rowHeightForDensityAndFont(kDensityRelaxed, 0), 32);
+
+    // 字号变大后行高随之增长，且不小于密度基准。
+    QVERIFY(rowHeightForDensityAndFont(kDensityNormal, 12) > rowHeightForDensity(kDensityNormal));
+    QVERIFY(rowHeightForDensityAndFont(kDensityNormal, 18) > rowHeightForDensityAndFont(kDensityNormal, 12));
+    QCOMPARE(rowHeightForDensityAndFont(kDensityCompact, 9), 20);
+
+    // 行高随字号单调递增（各档位）。
+    int previous = 0;
+    for (int pt = 8; pt <= 20; ++pt) {
+        const int h = rowHeightForDensityAndFont(kDensityNormal, pt);
+        QVERIFY(h >= previous);
+        previous = h;
+    }
 }
 
 QTEST_GUILESS_MAIN(TestTheme)
