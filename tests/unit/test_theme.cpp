@@ -184,18 +184,27 @@ void TestTheme::fontPointSizePersistsAndClamps()
         QCOMPARE(changed.count(), 1);
         controller.setUiFontPointSize(14); // 值未变不重复通知
         QCOMPARE(changed.count(), 1);
-        controller.setUiFontPointSize(3); // 低于下限钳到 8
-        QCOMPARE(controller.uiFontPointSize(), 8);
-        controller.setUiFontPointSize(99); // 高于上限钳到 20
-        QCOMPARE(controller.uiFontPointSize(), 20);
-        controller.setUiFontPointSize(12);
     }
     {
         services::SettingsStore store(configDir);
         QVERIFY(store.open(&error));
         commands::AppearanceController reloaded(&store);
-        QCOMPARE(reloaded.uiFontPointSize(), 12);
-        reloaded.setUiFontPointSize(0); // 恢复跟随系统
+        QCOMPARE(reloaded.uiFontPointSize(), 14);
+    }
+    {
+        services::SettingsStore store(configDir);
+        QVERIFY(store.open(&error));
+        commands::AppearanceController controller(&store);
+        controller.setUiFontPointSize(3); // 低于下限钳到 8
+        QCOMPARE(controller.uiFontPointSize(), 8);
+        controller.setUiFontPointSize(99); // 高于上限钳到 20
+        QCOMPARE(controller.uiFontPointSize(), 20);
+        controller.setUiFontPointSize(0); // 恢复跟随系统，值 0 持久化
+    }
+    {
+        services::SettingsStore store(configDir);
+        QVERIFY(store.open(&error));
+        commands::AppearanceController reloaded(&store);
         QCOMPARE(reloaded.uiFontPointSize(), 0);
     }
 }
@@ -208,8 +217,8 @@ void TestTheme::rowHeightTracksFontSize()
     QCOMPARE(rowHeightForDensityAndFont(kDensityRelaxed, 0), 32);
 
     // 字号变大后行高随之增长，且不小于密度基准。
-    QVERIFY(rowHeightForDensityAndFont(kDensityNormal, 12) > rowHeightForDensity(kDensityNormal));
-    QVERIFY(rowHeightForDensityAndFont(kDensityNormal, 18) > rowHeightForDensityAndFont(kDensityNormal, 12));
+    QVERIFY(rowHeightForDensityAndFont(kDensityNormal, 14) > rowHeightForDensity(kDensityNormal));
+    QVERIFY(rowHeightForDensityAndFont(kDensityNormal, 18) > rowHeightForDensityAndFont(kDensityNormal, 14));
     QCOMPARE(rowHeightForDensityAndFont(kDensityCompact, 9), 20);
 
     // 行高随字号单调递增（各档位）。
