@@ -117,15 +117,16 @@ void AppearanceController::load()
         return;
     }
     const QJsonValue value = m_settings->value(QString::fromLatin1(kAppearanceKey));
-    if (!value.isObject()) {
-        return;
+    if (value.isObject()) {
+        const QJsonObject object = value.toObject();
+        m_mode = domain::themeModeFromKey(object.value(QString::fromLatin1(kModeKey)).toString());
+        const QJsonValue customValue = object.value(QString::fromLatin1(kCustomKey));
+        if (customValue.isObject()) {
+            m_custom = domain::ThemeTokens::fromJson(customValue.toObject());
+        }
     }
-    const QJsonObject object = value.toObject();
-    m_mode = domain::themeModeFromKey(object.value(QString::fromLatin1(kModeKey)).toString());
-    const QJsonValue customValue = object.value(QString::fromLatin1(kCustomKey));
-    if (customValue.isObject()) {
-        m_custom = domain::ThemeTokens::fromJson(customValue.toObject());
-    }
+    // 注意：外观对象缺省时不能提前返回——view/session 是独立顶层对象，
+    // 否则未设置过主题时行高/字号/会话等设置全部读不到。
     const QJsonValue sessionValue = m_settings->value(QString::fromLatin1(kSessionKey));
     if (sessionValue.isObject()) {
         m_restoreSession =
