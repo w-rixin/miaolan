@@ -6,11 +6,14 @@
 #include "ui/dialogs/LayoutManagerDialog.h"
 
 #include <QAction>
+#include <QGuiApplication>
 #include <QInputDialog>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMenu>
 #include <QMessageBox>
+#include <QScreen>
+#include <QShowEvent>
 #include <QSignalBlocker>
 #include <QSplitter>
 
@@ -127,6 +130,34 @@ void MainWindow::onLayoutApplied()
     }
     syncCommandStates();
     onActivePaneChanged(m_workspace->activePane());
+}
+
+void MainWindow::showEvent(QShowEvent *event)
+{
+    QMainWindow::showEvent(event);
+    if (isMaximized() || isFullScreen()) {
+        return;
+    }
+    QScreen *screen = QGuiApplication::screenAt(frameGeometry().center());
+    if (!screen) {
+        screen = QGuiApplication::primaryScreen();
+    }
+    if (!screen) {
+        return;
+    }
+    const QRect avail = screen->availableGeometry();
+    QRect g = geometry();
+    if (g.width() > avail.width()) {
+        g.setWidth(avail.width());
+    }
+    if (g.height() > avail.height()) {
+        g.setHeight(avail.height());
+    }
+    g.moveLeft(qBound(avail.left(), g.left(), avail.right() - g.width()));
+    g.moveTop(qBound(avail.top(), g.top(), avail.bottom() - g.height()));
+    if (g != geometry()) {
+        setGeometry(g);
+    }
 }
 
 } // namespace ui

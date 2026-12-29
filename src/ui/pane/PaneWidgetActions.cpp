@@ -168,6 +168,17 @@ void PaneWidget::onContextMenuRequested(const QPoint &globalPos, int entryIndex)
                 }
             }
         }
+        // 3.4.5：右键单个文件夹可直接收藏/取消收藏（与地址栏星标同步）。
+        if (onlyDirs && selected.size() == 1 && m_workspace) {
+            const QString folder = selected.first();
+            const bool starred = m_workspace->isFavorite(folder);
+            QAction *favAction = menu.addAction(
+                MenuIcons::forCommand(QStringLiteral("nav.favorite")),
+                starred ? tr("取消收藏此文件夹") : tr("收藏此文件夹"));
+            connect(favAction, &QAction::triggered, this,
+                    [this, folder]() { m_workspace->toggleFavorite(folder); });
+            menu.addSeparator();
+        }
         const QString terminalDir = onlyDirs ? selected.first()
                                              : (ctrl ? ctrl->currentTab().path : QString());
         QAction *terminalAction =

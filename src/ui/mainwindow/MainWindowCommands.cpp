@@ -14,8 +14,10 @@
 #include <QCloseEvent>
 #include <QCoreApplication>
 #include <QEvent>
+#include <QInputDialog>
 #include <QKeySequence>
 #include <QLabel>
+#include <QLineEdit>
 #include <QMessageBox>
 #include <QMouseEvent>
 #include <QShortcut>
@@ -91,10 +93,31 @@ void MainWindow::connectSignals()
     }
     if (m_sidebar) {
         connect(m_sidebar, &SidebarWidget::placeActivated, this, [this](const QString &path) {
-            if (commands::PaneController *pane =
-                    m_workspace->pane(m_workspace->activePane())) {
-                pane->openPath(path);
+            commands::PaneController *pane =
+                m_workspace->pane(m_workspace->activePane());
+            if (!pane) {
+                return;
             }
+            if (path == QStringLiteral("network://add")) {
+                bool accepted = false;
+                const QString url = QInputDialog::getText(
+                    this, tr("添加网络位置"),
+                    tr("输入网络共享地址（如 smb://192.168.1.10/share、ftp://host）："),
+                    QLineEdit::Normal, QStringLiteral("smb://"), &accepted);
+                if (!accepted) {
+                    return;
+                }
+                QString error;
+                const QString mounted = m_workspace->mountNetworkLocation(url, &error);
+                if (mounted.isEmpty()) {
+                    QMessageBox::warning(this, tr("添加网络位置"), error);
+                    return;
+                }
+                m_sidebar->setPlaces(m_workspace->places());
+                pane->openPath(mounted);
+                return;
+            }
+            pane->openPath(path);
         });
         connect(m_sidebar, &SidebarWidget::removeFavoriteRequested, this,
                 [this](const QString &path) { m_workspace->toggleFavorite(path); });

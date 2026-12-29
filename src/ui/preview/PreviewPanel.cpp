@@ -29,7 +29,7 @@ enum PreviewPage { kMessagePage = 0, kImagePage = 1, kTextPage = 2, kListPage = 
 PreviewPanel::PreviewPanel(QWidget *parent) : QWidget(parent)
 {
     setObjectName(QStringLiteral("previewPanel"));
-    setMinimumWidth(220);
+    setMinimumWidth(180);
 
     auto *root = new QVBoxLayout(this);
     root->setContentsMargins(6, 4, 6, 4);

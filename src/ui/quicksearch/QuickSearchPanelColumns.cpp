@@ -3,10 +3,12 @@
 #include "ui/quicksearch/SearchResultModel.h"
 
 #include <QAction>
+#include <QList>
 #include <QMenu>
 #include <QPoint>
 #include <QPushButton>
 #include <QStringList>
+#include <QSplitter>
 
 namespace miaolan {
 namespace ui {
@@ -48,6 +50,22 @@ void QuickSearchPanel::showColumnsMenu()
         });
     }
     menu.exec(m_columnsButton->mapToGlobal(QPoint(0, m_columnsButton->height())));
+}
+
+void QuickSearchPanel::applyInitialSplitterSizes()
+{
+    // 首次显示时按实际窗口宽度分配：预览窗约占 30%（240~380），
+    // 余下空间留给结果表，避免固定 720/300 在小屏上把名称列压扁。
+    if (!m_splitter || !m_previewPanel) {
+        return;
+    }
+    const int total = m_splitter->width();
+    if (total <= 0) {
+        return;
+    }
+    const int preview =
+        qBound(qMax(240, m_previewPanel->minimumWidth()), total * 3 / 10, 380);
+    m_splitter->setSizes(QList<int>{qMax(240, total - preview), preview});
 }
 
 } // namespace ui

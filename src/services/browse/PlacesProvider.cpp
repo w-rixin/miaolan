@@ -1,9 +1,9 @@
 #include "services/browse/PlacesProvider.h"
 
+#include "services/browse/MountScanner.h"
+
 #include <QFileInfo>
-#include <QPair>
 #include <QStandardPaths>
-#include <QStorageInfo>
 
 namespace miaolan {
 namespace services {
@@ -30,6 +30,34 @@ void appendUnique(QList<domain::Place> &places, const QString &section, const QS
     place.iconName = iconName;
     place.isFavorite = favorite;
     places.append(place);
+}
+
+QString friendlyNetworkName(const MountEntry &entry)
+{
+    QString source = entry.device;
+    if (source.isEmpty() || source.startsWith(QStringLiteral("/dev/"))) {
+        source = QFileInfo(entry.root).fileName();
+    }
+    while (source.startsWith(QStringLiteral("//"))) {
+        source.remove(0, 1);
+    }
+    for (const char *scheme : {"smb:", "ftp:", "sftp:", "dav:", "davs:", "http:", "https:",
+                               "ssh:", "afp:", "nfs:", "cifs"}) {
+        if (source.startsWith(QString::fromLatin1(scheme), Qt::CaseInsensitive)) {
+            source.remove(0, QString::fromLatin1(scheme).size());
+            break;
+        }
+    }
+    while (source.startsWith(QLatin1Char('/'))) {
+        source.remove(0, 1);
+    }
+    if (source.isEmpty()) {
+        source = QFileInfo(entry.root).fileName();
+    }
+    if (source.isEmpty()) {
+        source = QStringLiteral("网络共享");
+    }
+    return source;
 }
 
 } // namespace
@@ -63,61 +91,54 @@ QList<domain::Place> PlacesProvider::build(const Favorites &favorites)
                      location, QString::fromLatin1(entry.icon), false);
     }
 
-    // 设备分组只保留用户能理解的类别：数据盘、系统文件系统盘与光驱；
-    // 过滤掉 snap/run/boot 与虚拟文件系统挂载，避免侧栏出现大量无意义盘符。
-    QList<QPair<QString, QString>> dataDisks;
-    QList<QPair<QString, QString>> systemVolumes;
-    QList<QPair<QString, QString>> opticalVolumes;
-    const QList<QStorageInfo> volumes = QStorageInfo::mountedVolumes();
-    for (const QStorageInfo &volume : volumes) {
-        if (!volume.isValid() || !volume.isReady()) {
+    // 设备分组：真实块设备（数据盘、系统盘、光驱），按 mount 源去重避免"假盘"。
+    // 光驱若已放入光盘但未挂载，先尝试 udisksctl / gio 自动挂载再扫描。
+    QString mountError;
+    MountScanner::ensureOpticalMounted(&mountError);
+    const QList<MountEntry> mounts = MountScanner::scan();
+    QList<QString> dataDisks;
+    QList<QString> systemVolumes;
+    QList<QString> opticalVolumes;
+    for (const MountEntry &entry : mounts) {
+        if (entry.optical) {
+            opticalVolumes.append(entry.root);
+        } else if (entry.network) {
             continue;
-        }
-        const QString root = volume.rootPath();
-        if (root.isEmpty() || root.startsWith(QStringLiteral("/snap"))
-            || root.startsWith(QStringLiteral("/run"))
-            || root.startsWith(QStringLiteral("/boot"))) {
-            continue;
-        }
-        const QString fsType = QString::fromLatin1(volume.fileSystemType()).toLower();
-        if (fsType == QStringLiteral("squashfs") || fsType == QStringLiteral("overlay")
-            || fsType == QStringLiteral("tmpfs") || fsType == QStringLiteral("devtmpfs")
-            || fsType == QStringLiteral("proc") || fsType == QStringLiteral("sysfs")
-            || fsType == QStringLiteral("efivarfs") || fsType == QStringLiteral("autofs")
-            || fsType.startsWith(QStringLiteral("cgroup"))
-            || fsType.startsWith(QStringLiteral("fuse"))) {
-            continue;
-        }
-        const QString device = volume.device();
-        if (device.startsWith(QStringLiteral("/dev/loop"))) {
-            continue;
-        }
-        const bool optical = device.startsWith(QStringLiteral("/dev/sr"))
-                             || fsType == QStringLiteral("iso9660")
-                             || fsType == QStringLiteral("udf");
-        if (optical) {
-            opticalVolumes.append(qMakePair(QStringLiteral("光驱"), root));
-        } else if (root == QStringLiteral("/")) {
-            systemVolumes.append(qMakePair(QStringLiteral("文件系统"), root));
+        } else if (entry.root == QStringLiteral("/")) {
+            systemVolumes.append(entry.root);
         } else {
-            dataDisks.append(qMakePair(QString(), root));
+            dataDisks.append(entry.root);
         }
     }
     for (int index = 0; index < dataDisks.size(); ++index) {
         const QString name = dataDisks.size() == 1
                                  ? QStringLiteral("数据盘")
                                  : QStringLiteral("数据盘 %1").arg(index + 1);
-        appendUnique(places, QStringLiteral("设备"), name, dataDisks.at(index).second,
+        appendUnique(places, QStringLiteral("设备"), name, dataDisks.at(index),
                      QStringLiteral("drive-harddisk"), false);
     }
-    for (const auto &item : systemVolumes) {
-        appendUnique(places, QStringLiteral("设备"), item.first, item.second,
+    for (const QString &root : systemVolumes) {
+        appendUnique(places, QStringLiteral("设备"), QStringLiteral("文件系统"), root,
                      QStringLiteral("drive-harddisk"), false);
     }
-    for (const auto &item : opticalVolumes) {
-        appendUnique(places, QStringLiteral("设备"), item.first, item.second,
+    for (int index = 0; index < opticalVolumes.size(); ++index) {
+        const QString name = opticalVolumes.size() == 1
+                                 ? QStringLiteral("光驱")
+                                 : QStringLiteral("光驱 %1").arg(index + 1);
+        appendUnique(places, QStringLiteral("设备"), name, opticalVolumes.at(index),
                      QStringLiteral("media-optical"), false);
     }
+
+    // 网络分组：系统已挂载 / gvfs 已连接的网络共享（SMB、NFS、WebDAV、FTP 等）。
+    for (const MountEntry &entry : mounts) {
+        if (!entry.network) {
+            continue;
+        }
+        appendUnique(places, QStringLiteral("网络"), friendlyNetworkName(entry), entry.root,
+                     QStringLiteral("network-server"), false);
+    }
+    appendUnique(places, QStringLiteral("网络"), QStringLiteral("添加网络位置…"),
+                 QStringLiteral("network://add"), QStringLiteral("list-add"), false);
     return places;
 }
 

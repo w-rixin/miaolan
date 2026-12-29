@@ -135,6 +135,13 @@ void AddressBar::addTrailingWidget(QWidget *widget)
 void AddressBar::setPath(const QString &path)
 {
     m_path = path;
+    // 地址栏处于手输编辑态时，若用户直接点文件夹切换目录，会只更新隐藏的面包屑，
+    // 屏幕上仍停着旧的空输入框——这里同步退出编辑态并显示新路径。
+    if (m_edit && m_edit->isVisible()) {
+        m_edit->setText(path);
+        m_edit->setVisible(false);
+        m_crumbArea->setVisible(true);
+    }
     rebuildCrumbs();
 }
 

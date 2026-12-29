@@ -66,6 +66,7 @@ add_library(miaolan_core STATIC
     src/commands/LanchatSendController.cpp
     src/commands/MetadataController.cpp
     src/commands/PaneController.cpp
+    src/commands/PaneControllerPath.cpp
     src/commands/PaneControllerExpansion.cpp
     src/commands/PaneControllerMetadata.cpp
     src/commands/PaneControllerRemote.cpp
@@ -139,6 +140,8 @@ add_library(miaolan_core STATIC
     src/services/diff/TextDiff.cpp
     src/services/browse/Favorites.cpp
     src/services/browse/FileViewOrder.cpp
+    src/services/browse/MountScanner.cpp
+    src/services/browse/MountScannerActions.cpp
     src/services/browse/PlacesProvider.cpp
     src/services/filesystem/ArchiveNavigator.cpp
     src/services/filesystem/ArchiveReader.cpp

@@ -69,5 +69,14 @@ void WorkspaceController::applyLayout(const domain::LayoutConfig &config)
     emit layoutChanged();
 }
 
+void WorkspaceController::setSplitterSizes(const QList<int> &sizes)
+{
+    if (sizes == m_splitterSizes || sizes.size() != 2) {
+        return;
+    }
+    m_splitterSizes = sizes;
+    emit layoutChanged();
+}
+
 } // namespace commands
 } // namespace miaolan

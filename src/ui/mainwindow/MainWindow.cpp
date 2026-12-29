@@ -14,10 +14,12 @@
 #include <QAction>
 #include <QKeySequence>
 #include <QCoreApplication>
+#include <QGuiApplication>
 #include <QIcon>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QMenu>
+#include <QScreen>
 #include <QSplitter>
 #include <QStackedWidget>
 #include <QToolBar>
@@ -60,7 +62,9 @@ MainWindow::MainWindow(commands::WorkspaceController *workspace,
       m_remote(remote)
 {
     setWindowTitle(tr("秒览"));
-    resize(1200, 760);
+    // 初始尺寸按主屏可用区域钳制（小屏上固定 1200×760 会超出屏幕）
+    const QRect avail = QGuiApplication::primaryScreen()->availableGeometry();
+    resize(qMin(1200, qMax(640, avail.width() - 40)), qMin(760, qMax(480, avail.height() - 40)));
     m_commands->registerCommand(QStringLiteral("app.find"), tr("快速检索"),
                                 [this]() { enterSearchPage(); },
                                 QKeySequence(QStringLiteral("Ctrl+Shift+F")));
@@ -88,7 +92,6 @@ MainWindow::MainWindow(commands::WorkspaceController *workspace,
     onActivePaneChanged(m_workspace->activePane());
     syncCommandStates();
 }
-
 void MainWindow::buildUi()
 {
     buildMenus();
@@ -211,9 +214,7 @@ void MainWindow::buildCentral()
     auto *outerSplitter = new QSplitter(Qt::Horizontal, central);
     outerSplitter->setChildrenCollapsible(false);
     outerSplitter->addWidget(createSidebar(outerSplitter));
-
     m_stack = new QStackedWidget(outerSplitter);
-
     m_browsePage = new QWidget(m_stack);
     auto *browseLayout = new QVBoxLayout(m_browsePage);
     browseLayout->setContentsMargins(0, 0, 0, 0);
@@ -232,7 +233,6 @@ void MainWindow::buildCentral()
     m_paneSplitter->setSizes(sizes);
     browseLayout->addWidget(m_paneSplitter);
     m_stack->addWidget(m_browsePage);
-
     m_searchPage = new QuickSearchPanel(m_quickSearch, m_searchPresets, m_stack);
     m_stack->addWidget(m_searchPage);
 

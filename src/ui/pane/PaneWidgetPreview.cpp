@@ -25,10 +25,13 @@ void PaneWidget::setPreviewVisible(bool visible)
             }
             int total = m_splitter->width();
             if (total <= 0) {
-                total = 600 + 300;
+                total = m_splitter->sizeHint().width();
             }
-            const int half = qMax(220, total / 2);
-            m_splitter->setSizes(QList<int>{total - half, half});
+            const int minPreview = m_previewPanel->minimumWidth();
+            // 不按固定 900 强设 sizes，否则小屏/双栏下会把主窗口撑出屏幕。
+            const int half = qBound(minPreview, total / 2,
+                                    qMax(minPreview, total - 160));
+            m_splitter->setSizes(QList<int>{qMax(120, total - half), half});
         });
         schedulePreviewUpdate();
     }

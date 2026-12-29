@@ -8,6 +8,7 @@
 #include "commands/RemoteController.h"
 #include "commands/TreeController.h"
 #include "infra/PathUtils.h"
+#include "services/browse/MountScanner.h"
 #include "services/browse/PlacesProvider.h"
 #include "services/filesystem/DirectoryLoader.h"
 #include "services/operations/OperationEngine.h"
@@ -251,11 +252,12 @@ QList<domain::Place> WorkspaceController::places() const
         return QList<domain::Place>();
     }
     QList<domain::Place> places = services::PlacesProvider::build(*m_favorites);
-    // 已配置的远程连接（FTP/SFTP/WebDAV 等）显示在侧栏「网络」分组，点击直接在面板打开。
+    // 已配置的远程连接（FTP/SFTP/WebDAV 等）挂到「设备」分组末尾，
+    // 与本地磁盘/光驱放在一起，点击直接在面板打开（3.4.5：原「网络」分组不易发现）。
     if (m_remote) {
         for (const domain::RemoteConnection &connection : m_remote->connections()) {
             domain::Place place;
-            place.section = QStringLiteral("网络");
+            place.section = QStringLiteral("设备");
             place.name = connection.name.trimmed().isEmpty() ? connection.host
                                                              : connection.name.trimmed();
             place.path = domain::makeRemoteTabPath(connection.id, QStringLiteral("/"));
@@ -264,6 +266,11 @@ QList<domain::Place> WorkspaceController::places() const
         }
     }
     return places;
+}
+
+QString WorkspaceController::mountNetworkLocation(const QString &url, QString *error) const
+{
+    return services::MountScanner::mountNetworkLocation(url, error);
 }
 
 void WorkspaceController::noteVisitedPath(const QString &path)
@@ -280,15 +287,6 @@ void WorkspaceController::noteVisitedPath(const QString &path)
         m_recentPaths.removeLast();
     }
     emit recentPathsChanged();
-}
-
-void WorkspaceController::setSplitterSizes(const QList<int> &sizes)
-{
-    if (sizes == m_splitterSizes || sizes.size() != 2) {
-        return;
-    }
-    m_splitterSizes = sizes;
-    emit layoutChanged();
 }
 
 void WorkspaceController::openLocations(const QStringList &paths)

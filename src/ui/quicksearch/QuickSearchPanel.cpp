@@ -135,6 +135,7 @@ void QuickSearchPanel::buildUi()
 
     auto *splitter = new QSplitter(Qt::Horizontal, this);
     splitter->setChildrenCollapsible(false);
+    m_splitter = splitter;
 
     m_table = new QTableView(splitter);
     m_model = new SearchResultModel(this);
@@ -150,24 +151,26 @@ void QuickSearchPanel::buildUi()
     m_table->setContextMenuPolicy(Qt::CustomContextMenu);
     QHeaderView *header = m_table->horizontalHeader();
     header->setStretchLastSection(false);
-    header->setSectionResizeMode(0, QHeaderView::Interactive);
-    header->setSectionResizeMode(1, QHeaderView::Stretch);
+    // 3.4.5：名称列自适应拉伸，路径列限宽可拖动（不再让长路径吃满表格，
+    // 把名称列和右侧预览窗挤窄）。
+    header->setSectionResizeMode(0, QHeaderView::Stretch);
+    header->setSectionResizeMode(1, QHeaderView::Interactive);
     header->setSectionResizeMode(2, QHeaderView::Interactive);
     header->setSectionResizeMode(3, QHeaderView::Interactive);
     header->setSectionResizeMode(4, QHeaderView::Interactive);
-    m_table->setColumnWidth(0, 220);
-    m_table->setColumnWidth(2, 90);
-    m_table->setColumnWidth(3, 140);
-    m_table->setColumnWidth(4, 110);
+    m_table->setColumnWidth(1, 260);
+    m_table->setColumnWidth(2, 80);
+    m_table->setColumnWidth(3, 120);
+    m_table->setColumnWidth(4, 100);
 
     m_previewPanel = new PreviewPanel(splitter);
-    m_previewPanel->setMinimumWidth(240);
+    m_previewPanel->setMinimumWidth(180);
 
     splitter->addWidget(m_table);
     splitter->addWidget(m_previewPanel);
     splitter->setStretchFactor(0, 1);
     splitter->setStretchFactor(1, 0);
-    splitter->setSizes(QList<int>{720, 300});
+    splitter->setSizes(QList<int>{700, 280});
     root->addWidget(splitter, 1);
 
     auto *footer = new QHBoxLayout();
@@ -267,6 +270,7 @@ void QuickSearchPanel::showEvent(QShowEvent *event)
     QWidget::showEvent(event);
     if (!m_initialSearchDone) {
         m_initialSearchDone = true;
+        applyInitialSplitterSizes();
         runSearch();
     }
     focusSearch();

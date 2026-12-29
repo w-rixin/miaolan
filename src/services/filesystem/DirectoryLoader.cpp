@@ -58,6 +58,13 @@ void enumerateDirectory(const QString &path, LoadResult &result)
 {
     const QByteArray encoded = QFile::encodeName(path);
     DIR *directory = ::opendir(encoded.constData());
+    if (!directory && errno == ENOENT) {
+        // 非 UTF-8 locale 下，中文挂载点路径按本地编码可能打不开，回退 UTF-8 再试。
+        const QByteArray utf8 = path.toUtf8();
+        if (utf8 != encoded) {
+            directory = ::opendir(utf8.constData());
+        }
+    }
     if (!directory) {
         const int savedErrno = errno;
         if (savedErrno == EACCES) {

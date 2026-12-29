@@ -9,6 +9,7 @@
 #include "infra/NameFilter.h"
 #include "infra/WildcardMatcher.h"
 #include "services/browse/FileViewOrder.h"
+#include "services/browse/MountScanner.h"
 
 #include <QJsonObject>
 #include <QtTest>
@@ -62,6 +63,7 @@ private slots:
     void stateSerialization();
     void columnsViewModeSerialization();
     void emptyOrder();
+    void networkUrlNormalization();
 };
 
 void TestBrowse::historyNavigation()
@@ -390,6 +392,22 @@ void TestBrowse::emptyOrder()
     view = buildViewOrder(entries, state);
     QVERIFY(view.order.isEmpty());
     QVERIFY(view.groups.isEmpty());
+}
+
+void TestBrowse::networkUrlNormalization()
+{
+    QCOMPARE(MountScanner::normalizeNetworkUrl(QStringLiteral("smb://192.168.1.10/share")),
+             QStringLiteral("smb://192.168.1.10/share"));
+    QCOMPARE(MountScanner::normalizeNetworkUrl(QStringLiteral("\\\\192.168.1.10\\share")),
+             QStringLiteral("smb://192.168.1.10/share"));
+    QCOMPARE(MountScanner::normalizeNetworkUrl(QStringLiteral("//192.168.1.10/share")),
+             QStringLiteral("smb://192.168.1.10/share"));
+    QCOMPARE(MountScanner::normalizeNetworkUrl(QStringLiteral("192.168.1.10/share")),
+             QStringLiteral("smb://192.168.1.10/share"));
+    QCOMPARE(MountScanner::normalizeNetworkUrl(QStringLiteral("ftp://files.local/pub")),
+             QStringLiteral("ftp://files.local/pub"));
+    QVERIFY(MountScanner::normalizeNetworkUrl(QString()).isEmpty());
+    QVERIFY(MountScanner::normalizeNetworkUrl(QStringLiteral("smb://")).isEmpty());
 }
 
 QTEST_GUILESS_MAIN(TestBrowse)

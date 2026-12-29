@@ -15,6 +15,7 @@ class QModelIndex;
 class QPoint;
 class QPushButton;
 class QShowEvent;
+class QSplitter;
 class QTableView;
 class QTimer;
 class QToolButton;
@@ -53,6 +54,7 @@ signals:
 
 protected:
     void showEvent(QShowEvent *event) override;
+    void applyInitialSplitterSizes();
 
 private slots:
     void onQueryChanged();
@@ -101,6 +103,7 @@ private:
     QLabel *m_scopeLabel = nullptr;
     QPushButton *m_clearScopeButton = nullptr;
     QString m_pathPrefix;
+    QSplitter *m_splitter = nullptr;
     QTableView *m_table = nullptr;
     SearchResultModel *m_model = nullptr;
     PreviewPanel *m_previewPanel = nullptr;

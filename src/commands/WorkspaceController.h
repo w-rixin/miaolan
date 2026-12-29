@@ -56,6 +56,8 @@ public:
     bool isFavorite(const QString &path) const;
     void toggleFavorite(const QString &path);
     QList<domain::Place> places() const;
+    // 挂载网络共享地址（smb://、ftp://、dav://、nfs:// 等），返回可浏览的本地路径。
+    QString mountNetworkLocation(const QString &url, QString *error = nullptr) const;
     // 列出指定目录的直接子目录名（排序、最多 limit 条），供侧栏收藏文件夹展开使用。
     QStringList subdirectories(const QString &path, int limit = 300) const;
     // 列出指定目录的直接子项（目录在前、按名排序；支持压缩包伪路径），供分栏视图逐级展开使用。

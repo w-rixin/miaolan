@@ -46,6 +46,7 @@ QIcon MenuIcons::forCommand(const QString &commandId)
         names.insert(QStringLiteral("nav.back"), QStringLiteral("go-previous"));
         names.insert(QStringLiteral("nav.forward"), QStringLiteral("go-next"));
         names.insert(QStringLiteral("nav.up"), QStringLiteral("go-up"));
+        names.insert(QStringLiteral("nav.favorite"), QStringLiteral("starred"));
         names.insert(QStringLiteral("app.task_queue"), QStringLiteral("view-list-tree"));
         names.insert(QStringLiteral("app.operation_history"), QStringLiteral("document-recent"));
     }

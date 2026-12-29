@@ -44,7 +44,8 @@ QTreeWidgetItem *SidebarWidget::createDirectoryItem(const QString &name, const Q
     item->setData(0, FavoriteRole, favorite);
     item->setData(0, LoadedRole, false);
     item->setIcon(0, icon);
-    if (!path.isEmpty()) {
+    // 操作类伪路径（如「添加网络位置…」）不显示展开箭头。
+    if (!path.isEmpty() && !path.startsWith(QStringLiteral("network://"))) {
         // 占位子项让节点显示展开箭头，首次展开时再真正枚举子目录。
         auto *placeholder = new QTreeWidgetItem(item);
         placeholder->setData(0, PlaceholderRole, true);

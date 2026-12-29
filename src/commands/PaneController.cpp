@@ -17,63 +17,13 @@
 #include <QFileInfo>
 #include <QMetaObject>
 #include <QThreadPool>
+#include <QUrl>
 
 namespace miaolan {
 namespace commands {
-namespace {
 
-QString normalizePath(const QString &rawPath, const QString &baseDir)
-{
-    const QString home = QDir::homePath();
-    const QString trimmed = rawPath.trimmed();
-    if (services::ArchiveNavigator::isArchivePath(trimmed)) {
-        QString archiveFile;
-        QString inner;
-        if (!services::ArchiveNavigator::parsePath(trimmed, &archiveFile, &inner)) {
-            return QString();
-        }
-        return services::ArchiveNavigator::makePath(archiveFile, inner);
-    }
-    if (domain::isRemoteTabPath(trimmed)) {
-        QString connectionId;
-        QString remotePath;
-        if (!domain::parseRemoteTabPath(trimmed, &connectionId, &remotePath)) {
-            return QString();
-        }
-        return domain::makeRemoteTabPath(connectionId, remotePath);
-    }
-    // 远程面板内输入相对路径：相对当前远程目录解析。
-    if (domain::isRemoteTabPath(baseDir) && !trimmed.startsWith(QLatin1Char('/'))
-        && !trimmed.startsWith(QLatin1Char('~'))) {
-        QString connectionId;
-        QString remotePath;
-        if (domain::parseRemoteTabPath(baseDir, &connectionId, &remotePath)) {
-            QString combined;
-            if (domain::normalizeRemotePath(remotePath + QLatin1Char('/') + trimmed, &combined,
-                                            nullptr)) {
-                return domain::makeRemoteTabPath(connectionId, combined);
-            }
-        }
-        return QString();
-    }
-    QString cleaned = path::clean(path::expandHome(trimmed, home));
-    if (cleaned.isEmpty()) {
-        return QString();
-    }
-    if (!QDir::isAbsolutePath(cleaned)) {
-        cleaned = path::clean(path::child(baseDir, cleaned));
-    }
-    // 本地压缩包文件：进入只读浏览伪路径（列表由 DirectoryLoader 映射包内条目）。
-    if (services::ArchiveNavigator::isArchiveFileName(path::displayName(cleaned))) {
-        const QFileInfo info(cleaned);
-        if (info.exists() && info.isFile()) {
-            return services::ArchiveNavigator::makePath(cleaned, QString());
-        }
-    }
-    return cleaned;
-}
-
-} // namespace
+// 定义在 PaneControllerPath.cpp（粘贴路径清洗与远程/压缩包伪路径识别）
+QString normalizePathForPane(const QString &rawPath, const QString &baseDir);
 
 PaneController::PaneController(services::DirectoryLoader *loader,
                                const domain::PaneState &initial, QObject *parent)
@@ -144,7 +94,7 @@ bool PaneController::canGoUp() const
 
 void PaneController::openPath(const QString &rawPath, bool recordHistory)
 {
-    const QString cleaned = normalizePath(rawPath, currentTab().path);
+    const QString cleaned = normalizePathForPane(rawPath, currentTab().path);
     if (cleaned.isEmpty() || cleaned == currentTab().path) {
         return;
     }
@@ -162,7 +112,7 @@ void PaneController::openPath(const QString &rawPath, bool recordHistory)
 
 void PaneController::openInNewTab(const QString &rawPath, bool activate)
 {
-    const QString cleaned = normalizePath(rawPath, currentTab().path);
+    const QString cleaned = normalizePathForPane(rawPath, currentTab().path);
     if (cleaned.isEmpty()) {
         return;
     }
