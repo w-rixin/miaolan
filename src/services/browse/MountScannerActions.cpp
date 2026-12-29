@@ -91,7 +91,7 @@ QString MountScanner::normalizeNetworkUrl(const QString &raw)
         if (url.startsWith(QStringLiteral("\\\\")) || url.startsWith(QStringLiteral("//"))) {
             QString clean = url;
             clean.replace(QLatin1Char('\\'), QLatin1Char('/'));
-            while (clean.startsWith(QStringLiteral("//"))) {
+            while (clean.startsWith(QLatin1Char('/'))) {
                 clean.remove(0, 1);
             }
             url = QStringLiteral("smb://") + clean;
